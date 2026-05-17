@@ -1,0 +1,124 @@
+import { useState, useEffect } from 'react'
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { LandingPage } from './landing/LandingPage'
+import { ScreenSignIn } from './app/screens/SignIn'
+import { ScreenDashboard } from './app/screens/Dashboard'
+import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
+import { ScreenNewProject } from './app/screens/NewProject'
+import { ScreenProposal } from './app/screens/Proposal'
+import { ScreenPayments } from './app/screens/Payments'
+import { ScreenNotifications } from './app/screens/Notifications'
+import { ScreenSettings } from './app/screens/Settings'
+import { Sidebar, Topbar } from './app/AppLayout'
+import { MOCK } from './data/mock'
+import { makeT } from './data/i18n'
+import type { AppLang } from './data/i18n'
+import type { Lang } from './data/copy'
+
+type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'new' | 'proposal' | 'payments' | 'notifications' | 'settings'
+
+const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => { title: string; sub?: string; breadcrumbs?: string[] }> = {
+  dashboard: (t) => ({ title: t('nav.dashboard') }),
+  projects: (t) => ({ title: t('nav.projects') }),
+  'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
+  new: (t) => ({ title: t('nav.newProject'), breadcrumbs: [t('nav.projects'), t('nav.newProject')] }),
+  proposal: (t) => ({ title: t('nav.proposal') }),
+  payments: (t) => ({ title: t('nav.payments') }),
+  notifications: (t) => ({ title: t('nav.notifications') }),
+  settings: (t) => ({ title: t('nav.settings') }),
+}
+
+function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } {
+  if (pathname === '/app' || pathname === '/app/' || pathname === '/app/dashboard') return { key: 'dashboard' }
+  if (pathname === '/app/projects/new') return { key: 'new' }
+  if (pathname === '/app/projects') return { key: 'projects' }
+  const detailMatch = pathname.match(/^\/app\/projects\/([^/]+)$/)
+  if (detailMatch) {
+    const projectName = MOCK.projects.find((p) => p.id === detailMatch[1])?.name
+    return { key: 'project-detail', projectName }
+  }
+  if (pathname === '/app/proposal') return { key: 'proposal' }
+  if (pathname === '/app/payments') return { key: 'payments' }
+  if (pathname === '/app/notifications') return { key: 'notifications' }
+  if (pathname === '/app/settings') return { key: 'settings' }
+  return { key: 'dashboard' }
+}
+
+function LandingRoute({ lang, setLang, dark }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean }) {
+  const navigate = useNavigate()
+  return <LandingPage lang={lang} setLang={setLang} dark={dark} onOpenApp={() => navigate('/login')} />
+}
+
+function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+  const navigate = useNavigate()
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} />
+}
+
+function AppShell({ dark, setDark, lang, setLang }: {
+  dark: boolean; setDark: (d: boolean) => void; lang: AppLang; setLang: (l: AppLang) => void
+}) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const t = makeT(lang)
+  const unread = MOCK.notifications.filter((n) => !n.read).length
+
+  const { key: routeKey, projectName } = deriveRoute(location.pathname)
+  const topbarMeta = TOPBAR[routeKey](t, projectName)
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
+      <Sidebar dark={dark} unread={unread} t={t} lang={lang} setLang={setLang} />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <Topbar
+          title={topbarMeta.title}
+          sub={topbarMeta.sub}
+          breadcrumbs={topbarMeta.breadcrumbs}
+          unread={unread}
+          onBell={() => navigate('/app/notifications')}
+          actions={
+            routeKey === 'dashboard' ? (
+              <button
+                onClick={() => setDark(!dark)}
+                style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: '1px solid var(--app-border)', color: 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}
+              >
+                {dark ? '☀' : '☾'}
+              </button>
+            ) : undefined
+          }
+        />
+        <main style={{ flex: 1, overflowY: 'auto' }}>
+          <Routes>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<ScreenDashboard t={t} />} />
+            <Route path="projects" element={<ScreenProjects t={t} />} />
+            <Route path="projects/new" element={<ScreenNewProject t={t} />} />
+            <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
+            <Route path="proposal" element={<ScreenProposal />} />
+            <Route path="payments" element={<ScreenPayments />} />
+            <Route path="notifications" element={<ScreenNotifications />} />
+            <Route path="settings" element={<ScreenSettings />} />
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  const [dark, setDark] = useState(false)
+  const [lang, setLang] = useState<AppLang>('vi')
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+  }, [dark])
+
+  return (
+    <Routes>
+      <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+      <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+      <Route path="/app/*" element={<AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

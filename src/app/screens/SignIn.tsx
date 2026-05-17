@@ -1,0 +1,104 @@
+import { FisMark, Ico, LangSwitch } from '../../components/shared'
+import type { TFn, AppLang } from '../../data/i18n'
+
+function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
+  return (
+    <div style={{
+      position: 'absolute', top, left, width: w, padding: '14px 16px', borderRadius: 14,
+      background: '#fff', color: '#0A0E1A',
+      boxShadow: '0 24px 60px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.15)',
+      transform: `rotate(${rotate})`,
+      fontFamily: 'var(--font-sans)',
+    }}>{children}</div>
+  )
+}
+
+export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void }) {
+  return (
+    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--app-bg)' }}>
+      {/* Left: form */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 48 }}>
+        <div style={{ width: '100%', maxWidth: 380 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 48 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <FisMark size={32} />
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
+            </div>
+            <LangSwitch lang={lang} setLang={setLang} />
+          </div>
+          <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
+          <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
+
+          <button onClick={onSignIn} style={{
+            width: '100%', padding: '14px 18px',
+            background: 'var(--app-surface)', color: 'var(--app-ink)',
+            border: '1px solid var(--app-border)', borderRadius: 12,
+            fontFamily: 'inherit', fontSize: 15, fontWeight: 600,
+            cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 12,
+            boxShadow: '0 1px 2px rgba(11,17,47,.04)',
+          }}>
+            <Ico.google style={{ fontSize: 20 }} /> {t('signin.google')}
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0', color: 'var(--app-ink3)', fontSize: 12 }}>
+            <div style={{ flex: 1, height: 1, background: 'var(--app-border)' }} />
+            <span>{t('signin.or')}</span>
+            <div style={{ flex: 1, height: 1, background: 'var(--app-border)' }} />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <input placeholder={t('signin.ph_email')} style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }} />
+            <button onClick={onSignIn} style={{ padding: '12px 18px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(11,95,255,.3)' }}>
+              {t('signin.magic')}
+            </button>
+          </div>
+
+          <div style={{ marginTop: 32, fontSize: 13, color: 'var(--app-ink2)' }}>
+            {t('signin.newQ')} <a href="#" style={{ color: 'var(--blue-600)', textDecoration: 'none', fontWeight: 600 }}>{t('signin.newCta')}</a>
+          </div>
+          <div style={{ marginTop: 64, fontSize: 11.5, color: 'var(--app-ink3)', lineHeight: 1.5 }}>
+            {t('signin.legal')} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.terms')}</a> {'and'} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.priv')}</a>.
+          </div>
+        </div>
+      </div>
+
+      {/* Right: visual */}
+      <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #03174A 0%, #0B5FFF 60%, #06B6D4 100%)', display: 'flex', alignItems: 'flex-end', padding: 48 }}>
+        <div style={{ position: 'absolute', inset: 0, opacity: .95 }}>
+          <FloatCard top="14%" left="12%" rotate="-4deg" w={300}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 4, background: '#10B981' }} />
+              <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '.06em' }}>BUILD · 68%</span>
+            </div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.01em' }}>{t('signin.cardTitle')}</div>
+            <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 3 }}>{t('signin.cardEst')}</div>
+            <div style={{ height: 5, background: '#F3F4F6', borderRadius: 3, marginTop: 12, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: '68%', background: '#0B5FFF', borderRadius: 3 }} />
+            </div>
+          </FloatCard>
+          <FloatCard top="38%" left="38%" rotate="3deg" w={280}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{t('signin.cardNew')}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.01em', marginBottom: 8 }}>{t('signin.cardNewBody')}</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ padding: '4px 10px', background: '#10B981', color: '#fff', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{t('signin.cardApprove')}</div>
+              <div style={{ padding: '4px 10px', background: '#F3F4F6', color: '#0A0E1A', borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{t('signin.cardRevise')}</div>
+            </div>
+          </FloatCard>
+          <FloatCard top="62%" left="14%" rotate="-2deg" w={240}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{t('signin.cardPaid')}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.02em' }}>$745</span>
+              <span style={{ fontSize: 11.5, color: '#6B7280' }}>{t('signin.cardPaidSub')}</span>
+            </div>
+          </FloatCard>
+        </div>
+        <div style={{ position: 'relative', color: '#fff' }}>
+          <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
+            {t('signin.visualTitle')}
+          </div>
+          <div style={{ fontSize: 14, opacity: .85, marginTop: 14, maxWidth: 380 }}>{t('signin.visualSub')}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
