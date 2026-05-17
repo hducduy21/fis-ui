@@ -1,0 +1,39 @@
+import { apiClient } from './client'
+
+export interface AuthResponse {
+  token: string
+  tokenType: string
+  refreshToken: string
+  userId: number
+  email: string
+  fullName: string
+  role: 'ADMIN' | 'CUSTOMER'
+}
+
+export interface ApiResult<T> {
+  success: boolean
+  message: string
+  data: T | null
+}
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    apiClient
+      .post<ApiResult<AuthResponse>>('/api/auth/login', { email, password })
+      .then((r) => r.data),
+
+  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) =>
+    apiClient
+      .post<ApiResult<AuthResponse>>('/api/auth/register', data)
+      .then((r) => r.data),
+
+  refresh: (refreshToken: string) =>
+    apiClient
+      .post<ApiResult<AuthResponse>>('/api/auth/refresh', { refreshToken })
+      .then((r) => r.data),
+
+  logout: (refreshToken: string) =>
+    apiClient
+      .post<ApiResult<null>>('/api/auth/logout', { refreshToken })
+      .then((r) => r.data),
+}

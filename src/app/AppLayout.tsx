@@ -17,10 +17,11 @@ const NAV_PATHS: Record<NavKey, string> = {
 }
 
 export function Sidebar({
-  dark, unread, t, lang, setLang,
+  dark, unread, t, lang, setLang, onLogout,
 }: {
   dark: boolean
   unread: number; t: TFn; lang: AppLang; setLang: (l: AppLang) => void
+  onLogout: () => void
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -101,9 +102,9 @@ export function Sidebar({
       </div>
 
       {/* User card */}
-      <div style={{ padding: '12px 14px', borderTop: '1px solid var(--app-border)' }}>
+      <div style={{ padding: '12px 14px', borderTop: '1px solid var(--app-border)', display: 'flex', alignItems: 'center', gap: 6 }}>
         <button onClick={() => navigate('/app/settings')} style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+          flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
           padding: 8, background: 'transparent', border: 'none',
           borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: 'var(--app-ink)',
         }}>
@@ -112,7 +113,19 @@ export function Sidebar({
             <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{MOCK.user.name}</div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{MOCK.user.email}</div>
           </div>
-          <Ico.cog style={{ fontSize: 16, color: 'var(--app-ink3)' }} />
+        </button>
+        <button
+          onClick={onLogout}
+          title={t('set.sign_out')}
+          style={{
+            flexShrink: 0, width: 32, height: 32, borderRadius: 8,
+            background: 'transparent', border: '1px solid var(--app-border)',
+            color: 'var(--app-ink3)', cursor: 'pointer',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 16,
+          }}
+        >
+          <Ico.signOut />
         </button>
       </div>
     </aside>

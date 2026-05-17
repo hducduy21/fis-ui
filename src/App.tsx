@@ -9,7 +9,10 @@ import { ScreenProposal } from './app/screens/Proposal'
 import { ScreenPayments } from './app/screens/Payments'
 import { ScreenNotifications } from './app/screens/Notifications'
 import { ScreenSettings } from './app/screens/Settings'
+import { ScreenRegister } from './app/screens/Register'
 import { Sidebar, Topbar } from './app/AppLayout'
+import { AuthProvider, useAuth } from './auth/AuthContext'
+import { ProtectedRoute } from './auth/ProtectedRoute'
 import { MOCK } from './data/mock'
 import { makeT } from './data/i18n'
 import type { AppLang } from './data/i18n'
@@ -51,7 +54,16 @@ function LandingRoute({ lang, setLang, dark }: { lang: Lang; setLang: (l: AppLan
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
+  const { session } = useAuth()
+  if (session) return <Navigate to="/app" replace />
   return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} />
+}
+
+function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+  const navigate = useNavigate()
+  const { session } = useAuth()
+  if (session) return <Navigate to="/app" replace />
+  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate('/app')} />
 }
 
 function AppShell({ dark, setDark, lang, setLang }: {
@@ -59,15 +71,21 @@ function AppShell({ dark, setDark, lang, setLang }: {
 }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const { logout } = useAuth()
   const t = makeT(lang)
   const unread = MOCK.notifications.filter((n) => !n.read).length
+
+  async function handleLogout() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   const { key: routeKey, projectName } = deriveRoute(location.pathname)
   const topbarMeta = TOPBAR[routeKey](t, projectName)
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
-      <Sidebar dark={dark} unread={unread} t={t} lang={lang} setLang={setLang} />
+      <Sidebar dark={dark} unread={unread} t={t} lang={lang} setLang={setLang} onLogout={handleLogout} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Topbar
           title={topbarMeta.title}
@@ -114,11 +132,14 @@ export default function App() {
   }, [dark])
 
   return (
-    <Routes>
-      <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
-      <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-      <Route path="/app/*" element={<AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+        <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
   )
 }

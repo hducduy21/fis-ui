@@ -10,6 +10,10 @@ const TYPES = [
   { key: 'webapp', icon: <Ico.code />, label: 'Web App', desc: 'SaaS dashboard or full product' },
   { key: 'ecomm', icon: <Ico.card />, label: 'E-commerce', desc: 'Online store with cart & checkout' },
   { key: 'portfolio', icon: <Ico.star />, label: 'Portfolio', desc: 'Personal or agency showcase' },
+  { key: 'tool', icon: <Ico.wrench />, label: 'Internal Tool', desc: 'Admin panel, ops dashboard, workflow' },
+  { key: 'blog', icon: <Ico.doc />, label: 'Blog / CMS', desc: 'Content site with posts & categories' },
+  { key: 'api', icon: <Ico.bolt />, label: 'API / Integration', desc: 'Backend API, webhook, or service' },
+  { key: 'other', icon: <Ico.spark />, label: 'Something else', desc: 'Describe what you have in mind' },
 ]
 
 const PKGS = [

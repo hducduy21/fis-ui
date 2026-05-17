@@ -1,0 +1,301 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { FisMark, LangSwitch, Ico } from '../../components/shared'
+import { useAuth } from '../../auth/AuthContext'
+import type { TFn, AppLang } from '../../data/i18n'
+
+type AccountType = 'personal' | 'business' | 'store' | 'agency'
+
+const ACCOUNT_TYPES: { key: AccountType; icon: React.ReactNode; hasCompany: boolean }[] = [
+  { key: 'personal', icon: <Ico.user />,     hasCompany: false },
+  { key: 'business', icon: <Ico.building />, hasCompany: true  },
+  { key: 'store',    icon: <Ico.bag />,      hasCompany: true  },
+  { key: 'agency',   icon: <Ico.code />,     hasCompany: true  },
+]
+
+function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
+  return (
+    <div style={{
+      position: 'absolute', top, left, width: w, padding: '14px 16px', borderRadius: 14,
+      background: '#fff', color: '#0A0E1A',
+      boxShadow: '0 24px 60px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.15)',
+      transform: `rotate(${rotate})`,
+      fontFamily: 'var(--font-sans)',
+    }}>{children}</div>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  padding: '12px 14px',
+  background: 'var(--app-surface)',
+  color: 'var(--app-ink)',
+  border: '1px solid var(--app-border)',
+  borderRadius: 10,
+  fontFamily: 'inherit',
+  fontSize: 14,
+  outline: 'none',
+  width: '100%',
+  boxSizing: 'border-box',
+}
+
+export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void }) {
+  const { register } = useAuth()
+  const [accountType, setAccountType] = useState<AccountType>('personal')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const selectedType = ACCOUNT_TYPES.find((t) => t.key === accountType)!
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (password.length < 6) {
+      setError(lang === 'vi' ? 'Mật khẩu phải có ít nhất 6 ký tự.' : 'Password must be at least 6 characters.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError(lang === 'vi' ? 'Mật khẩu xác nhận không khớp.' : 'Passwords do not match.')
+      return
+    }
+    setError('')
+    setLoading(true)
+    const result = await register({
+      fullName,
+      email,
+      password,
+      ...(phone ? { phone } : {}),
+      ...(companyName ? { companyName } : {}),
+    })
+    setLoading(false)
+    if (result.success) {
+      onRegister()
+    } else {
+      setError(result.message)
+    }
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--app-bg)' }}>
+      {/* Left: form */}
+      <div style={{ overflowY: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 48px 64px' }}>
+        <div style={{ width: '100%', maxWidth: 380 }}>
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 36 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <FisMark size={32} />
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
+            </div>
+            <LangSwitch lang={lang} setLang={setLang} />
+          </div>
+
+          <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>
+            {t('register.title')}
+          </h1>
+          <p style={{ margin: '10px 0 24px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>
+            {t('register.sub')}
+          </p>
+
+          {/* Account type selector */}
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)', letterSpacing: '.04em', textTransform: 'uppercase', marginBottom: 10 }}>
+              {t('register.typeLabel')}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              {ACCOUNT_TYPES.map((at) => {
+                const active = accountType === at.key
+                return (
+                  <button
+                    key={at.key}
+                    type="button"
+                    onClick={() => setAccountType(at.key)}
+                    style={{
+                      padding: '12px 14px',
+                      border: `1.5px solid ${active ? 'var(--blue-600)' : 'var(--app-border)'}`,
+                      borderRadius: 10,
+                      background: active ? 'var(--blue-50)' : 'var(--app-surface)',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                      transition: 'border-color .12s, background .12s',
+                    }}
+                  >
+                    <span style={{ fontSize: 18, color: active ? 'var(--blue-600)' : 'var(--app-ink)', display: 'inline-flex' }}>
+                      {at.icon}
+                    </span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: active ? 'var(--blue-700)' : 'var(--app-ink)', letterSpacing: '-0.01em' }}>
+                      {t(`register.types.${at.key}.l`)}
+                    </span>
+                    <span style={{ fontSize: 11.5, color: 'var(--app-ink2)', lineHeight: 1.3 }}>
+                      {t(`register.types.${at.key}.d`)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Form fields */}
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder={t('register.ph_name')}
+              autoComplete="name"
+              required
+              style={inputStyle}
+            />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('register.ph_email')}
+              autoComplete="email"
+              required
+              style={inputStyle}
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t('register.ph_password')}
+              autoComplete="new-password"
+              required
+              style={inputStyle}
+            />
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder={t('register.ph_confirm')}
+              autoComplete="new-password"
+              required
+              style={{
+                ...inputStyle,
+                borderColor: confirmPassword && confirmPassword !== password ? 'rgba(239,68,68,.5)' : undefined,
+              }}
+            />
+
+            <div style={{ height: 2 }} />
+
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder={t('register.ph_phone')}
+              autoComplete="tel"
+              style={inputStyle}
+            />
+
+            {/* Company name — only shown for non-personal types */}
+            {selectedType.hasCompany && (
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder={t('register.ph_company')}
+                autoComplete="organization"
+                style={inputStyle}
+              />
+            )}
+
+            {error && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{ marginTop: 4, padding: '12px 18px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 12px rgba(11,95,255,.3)', opacity: loading ? 0.7 : 1 }}
+            >
+              {loading ? '…' : t('register.submit')}
+            </button>
+          </form>
+
+          <div style={{ marginTop: 24, fontSize: 13, color: 'var(--app-ink2)' }}>
+            {t('register.haveAccount')}{' '}
+            <Link to="/login" style={{ color: 'var(--blue-600)', textDecoration: 'none', fontWeight: 600 }}>
+              {t('register.signIn')}
+            </Link>
+          </div>
+          <div style={{ marginTop: 40, fontSize: 11.5, color: 'var(--app-ink3)', lineHeight: 1.5 }}>
+            {t('register.legal')}{' '}
+            <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('register.terms')}</a>
+            {' and '}
+            <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('register.priv')}</a>.
+          </div>
+        </div>
+      </div>
+
+      {/* Right: visual */}
+      <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #022C22 0%, #059669 55%, #06B6D4 100%)' }}>
+        <FloatCard top="8%" left="8%" rotate="-3deg" w={300}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
+            {t('register.cardStep1')}
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.01em', marginBottom: 10 }}>
+            {t('register.cardStep1Body')}
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {['Design', 'Blog', 'CMS', 'Auth', 'i18n'].map((f) => (
+              <span key={f} style={{ padding: '3px 8px', background: '#EEF2FF', color: '#4F46E5', borderRadius: 5, fontSize: 11, fontWeight: 600 }}>{f}</span>
+            ))}
+          </div>
+        </FloatCard>
+
+        <FloatCard top="32%" left="34%" rotate="2.5deg" w={270}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#0B5FFF', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
+            {t('register.cardStep2')}
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.01em', marginBottom: 12 }}>
+            {t('register.cardStep2Body')}
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {['#F3F4F6', '#D1FAE5', '#DBEAFE', '#EDE9FE', '#FEF3C7'].map((c, i) => (
+              <div key={i} style={{ width: 28, height: 28, borderRadius: 6, background: c, border: '1px solid rgba(0,0,0,.06)' }} />
+            ))}
+          </div>
+        </FloatCard>
+
+        <FloatCard top="56%" left="8%" rotate="-2deg" w={250}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: '#10B981' }} />
+            <span style={{ fontSize: 11, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+              {t('register.cardStep3')}
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>{t('register.cardStep3Sub')}</div>
+          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center' }}>
+            {(['#0B5FFF', '#7C3AED', '#10B981'] as const).map((bg, i) => (
+              <div key={i} style={{ width: 26, height: 26, borderRadius: 13, background: bg, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: i === 0 ? 0 : -8, border: '2px solid #fff', zIndex: 3 - i, position: 'relative' }}>
+                {String.fromCharCode(65 + i)}
+              </div>
+            ))}
+            <span style={{ fontSize: 12, color: '#6B7280', marginLeft: 10 }}>Team assigned</span>
+          </div>
+        </FloatCard>
+
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '38%', background: 'linear-gradient(to bottom, transparent, rgba(2,44,34,.85))' }} />
+
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 48, color: '#fff' }}>
+          <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
+            {t('register.visualTitle')}
+          </div>
+          <div style={{ fontSize: 14, opacity: .85, marginTop: 14, maxWidth: 380 }}>
+            {t('register.visualSub')}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

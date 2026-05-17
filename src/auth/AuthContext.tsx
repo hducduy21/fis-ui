@@ -1,0 +1,84 @@
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import axios from 'axios'
+import { authApi, type AuthResponse } from '../api/auth'
+import { getSession, setSession, clearSession, type AuthSession } from './session'
+
+interface AuthContextValue {
+  session: AuthSession | null
+  login: (email: string, password: string) => Promise<{ success: boolean; message: string }>
+  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string }>
+  logout: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+function toSession(data: AuthResponse): AuthSession {
+  return {
+    token: data.token,
+    refreshToken: data.refreshToken,
+    userId: data.userId,
+    email: data.email,
+    fullName: data.fullName,
+    role: data.role,
+  }
+}
+
+function extractMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    return (err.response?.data as { message?: string })?.message ?? fallback
+  }
+  return fallback
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSessionState] = useState<AuthSession | null>(getSession)
+
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const result = await authApi.login(email, password)
+      if (result.success && result.data) {
+        const s = toSession(result.data)
+        setSession(s)
+        setSessionState(s)
+      }
+      return { success: result.success, message: result.message }
+    } catch (err) {
+      return { success: false, message: extractMessage(err, 'Login failed. Please try again.') }
+    }
+  }, [])
+
+  const register = useCallback(async (data: Parameters<typeof authApi.register>[0]) => {
+    try {
+      const result = await authApi.register(data)
+      if (result.success && result.data) {
+        const s = toSession(result.data)
+        setSession(s)
+        setSessionState(s)
+      }
+      return { success: result.success, message: result.message }
+    } catch (err) {
+      return { success: false, message: extractMessage(err, 'Registration failed. Please try again.') }
+    }
+  }, [])
+
+  const logout = useCallback(async () => {
+    const current = getSession()
+    if (current?.refreshToken) {
+      await authApi.logout(current.refreshToken).catch(() => {})
+    }
+    clearSession()
+    setSessionState(null)
+  }, [])
+
+  return (
+    <AuthContext.Provider value={{ session, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  return ctx
+}

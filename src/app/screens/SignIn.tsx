@@ -1,4 +1,7 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { FisMark, Ico, LangSwitch } from '../../components/shared'
+import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
 
 function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
@@ -14,6 +17,26 @@ function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNo
 }
 
 export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void }) {
+  const { login } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!email || !password) return
+    setError('')
+    setLoading(true)
+    const result = await login(email, password)
+    setLoading(false)
+    if (result.success) {
+      onSignIn()
+    } else {
+      setError(result.message)
+    }
+  }
+
   return (
     <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--app-bg)' }}>
       {/* Left: form */}
@@ -29,7 +52,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => v
           <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
 
-          <button onClick={onSignIn} style={{
+          <button type="button" onClick={onSignIn} style={{
             width: '100%', padding: '14px 18px',
             background: 'var(--app-surface)', color: 'var(--app-ink)',
             border: '1px solid var(--app-border)', borderRadius: 12,
@@ -46,15 +69,44 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => v
             <div style={{ flex: 1, height: 1, background: 'var(--app-border)' }} />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <input placeholder={t('signin.ph_email')} style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }} />
-            <button onClick={onSignIn} style={{ padding: '12px 18px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(11,95,255,.3)' }}>
-              {t('signin.magic')}
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('signin.ph_email')}
+              autoComplete="email"
+              required
+              style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t('signin.ph_password')}
+              autoComplete="current-password"
+              required
+              style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
+            />
+            {error && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              style={{ padding: '12px 18px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 12px rgba(11,95,255,.3)', opacity: loading ? 0.7 : 1 }}
+            >
+              {loading ? '…' : t('signin.submit')}
             </button>
-          </div>
+          </form>
 
           <div style={{ marginTop: 32, fontSize: 13, color: 'var(--app-ink2)' }}>
-            {t('signin.newQ')} <a href="#" style={{ color: 'var(--blue-600)', textDecoration: 'none', fontWeight: 600 }}>{t('signin.newCta')}</a>
+            {t('signin.newQ')}{' '}
+            <Link to="/register" style={{ color: 'var(--blue-600)', textDecoration: 'none', fontWeight: 600 }}>
+              {t('signin.newCta')}
+            </Link>
           </div>
           <div style={{ marginTop: 64, fontSize: 11.5, color: 'var(--app-ink3)', lineHeight: 1.5 }}>
             {t('signin.legal')} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.terms')}</a> {'and'} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.priv')}</a>.
