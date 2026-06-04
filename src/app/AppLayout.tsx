@@ -1,7 +1,8 @@
 import type { ReactNode, JSX } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { FisMark, Avatar, Ico, LangSwitch } from '../components/shared'
-import { MOCK } from '../data/mock'
+import { useAuth } from '../auth/AuthContext'
+import { useUserProfile } from '../auth/UserProfileContext'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
@@ -25,6 +26,13 @@ export function Sidebar({
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const { session } = useAuth()
+  const { profile } = useUserProfile()
+
+  const displayName = session?.fullName ?? ''
+  const displayEmail = session?.email ?? ''
+  const avatarHue = profile?.avatarHue ?? 240
+  const orgName = profile?.companyName ?? profile?.displayTitle ?? ''
 
   const isActive = (key: NavKey) => {
     if (key === 'projects') return pathname.startsWith('/app/projects')
@@ -53,7 +61,7 @@ export function Sidebar({
         <FisMark size={28} dark={dark} />
         <div>
           <div style={{ fontWeight: 700, fontSize: 15, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
-          <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', marginTop: 1 }}>{MOCK.user.org}</div>
+          {orgName && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', marginTop: 1 }}>{orgName}</div>}
         </div>
       </div>
 
@@ -108,10 +116,10 @@ export function Sidebar({
           padding: 8, background: 'transparent', border: 'none',
           borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: 'var(--app-ink)',
         }}>
-          <Avatar name={MOCK.user.name} size={32} hue={MOCK.user.avatarHue} />
+          <Avatar name={displayName} size={32} hue={avatarHue} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{MOCK.user.name}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{MOCK.user.email}</div>
+            <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayEmail}</div>
           </div>
         </button>
         <button
@@ -133,16 +141,17 @@ export function Sidebar({
 }
 
 export function Topbar({
-  title, sub, breadcrumbs, actions, unread, onBell,
+  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark,
 }: {
   title: string; sub?: string; breadcrumbs?: string[]
-  actions?: ReactNode; unread: number; onBell: () => void
+  actions?: ReactNode; unread: number; onBell: () => void; searchPlaceholder?: string; dark?: boolean
 }) {
   return (
     <header style={{
       height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', gap: 16,
       padding: '0 28px', borderBottom: '1px solid var(--app-border)',
-      background: 'rgba(255,255,255,.7)', backdropFilter: 'blur(12px)',
+      background: dark ? 'rgba(10,14,26,.85)' : 'rgba(255,255,255,.7)',
+      backdropFilter: 'blur(12px)',
       position: 'sticky', top: 0, zIndex: 10,
     }}>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -160,15 +169,15 @@ export function Topbar({
         {sub && !breadcrumbs && <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 2 }}>{sub}</div>}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 8, width: 280, fontSize: 13, color: 'var(--app-ink2)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: dark ? 'rgba(255,255,255,.06)' : 'var(--ink-50)', border: `1px solid ${dark ? 'rgba(255,255,255,.1)' : 'var(--app-border)'}`, borderRadius: 8, width: 280, fontSize: 13, color: dark ? 'rgba(255,255,255,.45)' : 'var(--app-ink2)' }}>
         <Ico.search style={{ fontSize: 14 }} />
-        <span style={{ flex: 1 }}>Search projects, files...</span>
-        <span className="kbd">⌘K</span>
+        <span style={{ flex: 1 }}>{searchPlaceholder ?? 'Search projects, files...'}</span>
+        <span className="kbd" style={{ opacity: dark ? 0.5 : 1 }}>⌘K</span>
       </div>
 
-      <button onClick={onBell} style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: '1px solid var(--app-border)', color: 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+      <button onClick={onBell} style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: `1px solid ${dark ? 'rgba(255,255,255,.12)' : 'var(--app-border)'}`, color: dark ? 'rgba(255,255,255,.7)' : 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
         <Ico.bell style={{ fontSize: 16 }} />
-        {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 7, width: 8, height: 8, borderRadius: 4, background: 'var(--accent-rose)', boxShadow: '0 0 0 2px var(--app-bg)' }} />}
+        {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 7, width: 8, height: 8, borderRadius: 4, background: 'var(--accent-rose)', boxShadow: `0 0 0 2px ${dark ? 'rgba(10,14,26,.85)' : 'var(--app-bg)'}` }} />}
       </button>
 
       {actions}

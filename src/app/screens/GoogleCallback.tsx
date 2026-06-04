@@ -1,0 +1,50 @@
+import { useEffect, useRef } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
+
+const REDIRECT_URI = `${window.location.origin}/auth/callback`
+
+export function GoogleCallback() {
+  const [searchParams] = useSearchParams()
+  const { loginWithGoogle } = useAuth()
+  const navigate = useNavigate()
+  const called = useRef(false)
+
+  useEffect(() => {
+    if (called.current) return
+    called.current = true
+
+    const code = searchParams.get('code')
+    const error = searchParams.get('error')
+
+    if (error || !code) {
+      navigate('/login?error=google_cancelled', { replace: true })
+      return
+    }
+
+    loginWithGoogle(code, REDIRECT_URI).then((result) => {
+      if (result.success) {
+        navigate('/app', { replace: true })
+      } else {
+        navigate(`/login?error=${encodeURIComponent(result.message)}`, { replace: true })
+      }
+    })
+  }, [])
+
+  return (
+    <div style={{
+      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'var(--app-bg)', color: 'var(--app-ink)', fontFamily: 'var(--font-sans)',
+    }}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{
+          width: 40, height: 40, border: '3px solid var(--app-border)',
+          borderTopColor: '#2E5CFF', borderRadius: '50%',
+          animation: 'spin 0.8s linear infinite', margin: '0 auto 16px',
+        }} />
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <p style={{ fontSize: 15, color: 'var(--app-ink2)', margin: 0 }}>Signing in with Google…</p>
+      </div>
+    </div>
+  )
+}

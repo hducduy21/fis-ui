@@ -55,11 +55,11 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (password.length < 6) {
-      setError(lang === 'vi' ? 'Mật khẩu phải có ít nhất 6 ký tự.' : 'Password must be at least 6 characters.')
+      setError(t('register.errorShortPwd'))
       return
     }
     if (password !== confirmPassword) {
-      setError(lang === 'vi' ? 'Mật khẩu xác nhận không khớp.' : 'Passwords do not match.')
+      setError(t('register.errorPwdMismatch'))
       return
     }
     setError('')
@@ -231,7 +231,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
           <div style={{ marginTop: 40, fontSize: 11.5, color: 'var(--app-ink3)', lineHeight: 1.5 }}>
             {t('register.legal')}{' '}
             <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('register.terms')}</a>
-            {' and '}
+            {' '}{t('common.and')}{' '}
             <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('register.priv')}</a>.
           </div>
         </div>
@@ -281,7 +281,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
                 {String.fromCharCode(65 + i)}
               </div>
             ))}
-            <span style={{ fontSize: 12, color: '#6B7280', marginLeft: 10 }}>Team assigned</span>
+            <span style={{ fontSize: 12, color: '#6B7280', marginLeft: 10 }}>{t('register.teamAssigned')}</span>
           </div>
         </FloatCard>
 

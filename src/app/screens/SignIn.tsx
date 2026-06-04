@@ -16,11 +16,26 @@ function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNo
   )
 }
 
-export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void }) {
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+const REDIRECT_URI = `${window.location.origin}/auth/callback`
+
+function buildGoogleAuthUrl(): string {
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    response_type: 'code',
+    scope: 'email profile',
+    access_type: 'offline',
+    prompt: 'select_account',
+  })
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+}
+
+export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string }) {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(googleError ?? '')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -52,16 +67,16 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => v
           <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
 
-          <button type="button" onClick={onSignIn} style={{
+          <a href={buildGoogleAuthUrl()} style={{
             width: '100%', padding: '14px 18px',
             background: 'var(--app-surface)', color: 'var(--app-ink)',
             border: '1px solid var(--app-border)', borderRadius: 12,
             fontFamily: 'inherit', fontSize: 15, fontWeight: 600,
             cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 12,
-            boxShadow: '0 1px 2px rgba(11,17,47,.04)',
+            boxShadow: '0 1px 2px rgba(11,17,47,.04)', textDecoration: 'none', boxSizing: 'border-box',
           }}>
             <Ico.google style={{ fontSize: 20 }} /> {t('signin.google')}
-          </button>
+          </a>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0', color: 'var(--app-ink3)', fontSize: 12 }}>
             <div style={{ flex: 1, height: 1, background: 'var(--app-border)' }} />
@@ -109,7 +124,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang }: { onSignIn: () => v
             </Link>
           </div>
           <div style={{ marginTop: 64, fontSize: 11.5, color: 'var(--app-ink3)', lineHeight: 1.5 }}>
-            {t('signin.legal')} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.terms')}</a> {'and'} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.priv')}</a>.
+            {t('signin.legal')} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.terms')}</a> {t('common.and')} <a href="#" style={{ color: 'var(--app-ink2)' }}>{t('signin.priv')}</a>.
           </div>
         </div>
       </div>

@@ -36,4 +36,9 @@ export const authApi = {
     apiClient
       .post<ApiResult<null>>('/api/auth/logout', { refreshToken })
       .then((r) => r.data),
+
+  googleAuth: (code: string, redirectUri: string) =>
+    apiClient
+      .post<ApiResult<AuthResponse>>('/api/auth/google', { code, redirectUri })
+      .then((r) => r.data),
 }

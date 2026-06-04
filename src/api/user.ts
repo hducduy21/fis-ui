@@ -1,0 +1,27 @@
+import { apiClient } from './client'
+import type {
+  ApiResult, UserProfileResponse, NotificationPreferenceResponse,
+  UpdateProfileRequest, NotificationPreferenceRequest,
+} from './types'
+
+export const userApi = {
+  profile: () =>
+    apiClient
+      .get<ApiResult<UserProfileResponse>>('/api/users/me')
+      .then((r) => r.data),
+
+  updateProfile: (data: UpdateProfileRequest) =>
+    apiClient
+      .put<ApiResult<UserProfileResponse>>('/api/users/me', data)
+      .then((r) => r.data),
+
+  notificationPreferences: () =>
+    apiClient
+      .get<ApiResult<NotificationPreferenceResponse>>('/api/users/me/notification-preferences')
+      .then((r) => r.data),
+
+  updateNotificationPreferences: (data: NotificationPreferenceRequest) =>
+    apiClient
+      .put<ApiResult<NotificationPreferenceResponse>>('/api/users/me/notification-preferences', data)
+      .then((r) => r.data),
+}

@@ -1,34 +1,64 @@
+import { useState } from 'react'
 import { Card, Button, Ico } from '../../components/shared'
-import { MOCK } from '../../data/mock'
+import { useAsync } from '../../hooks/useAsync'
+import { invoicesApi } from '../../api/invoices'
+import { formatDate } from '../../data/utils'
+import type { InvoiceResponse } from '../../api/types'
+import type { TFn } from '../../data/i18n'
 
-const TRANSACTIONS = [
-  { id: 'INV-001', project: 'Yume Studio Rebrand', date: 'Apr 28, 2025', amount: 600, type: 'Deposit (50%)', status: 'paid' },
-  { id: 'INV-002', project: 'Dashboard MVP', date: 'Apr 15, 2025', amount: 1200, type: 'Full payment', status: 'paid' },
-  { id: 'INV-003', project: 'Yume Studio Rebrand', date: 'May 12, 2025', amount: 600, type: 'Final balance', status: 'upcoming' },
-  { id: 'INV-004', project: 'Bloom API Docs', date: 'May 20, 2025', amount: 300, type: 'Deposit (50%)', status: 'draft' },
-]
-
-const STATS = [
-  { label: 'Total spent', value: '$2,700', sub: 'lifetime' },
-  { label: 'Outstanding', value: '$900', sub: '2 invoices', accent: true },
-  { label: 'Projects funded', value: '3', sub: 'active' },
-  { label: 'Avg. project', value: '$900', sub: 'per project' },
-]
-
-const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
-  paid: { bg: '#ECFDF5', color: '#10B981', label: 'Paid' },
-  upcoming: { bg: '#FFF7ED', color: '#F59E0B', label: 'Upcoming' },
-  draft: { bg: 'var(--ink-100)', color: 'var(--app-ink2)', label: 'Draft' },
+const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
+  PAID: { bg: '#ECFDF5', color: '#10B981' },
+  PENDING: { bg: '#FFF7ED', color: '#F59E0B' },
+  OVERDUE: { bg: '#FEF2F2', color: '#EF4444' },
 }
 
-export function ScreenPayments() {
-  const upcoming = TRANSACTIONS.filter((tx) => tx.status === 'upcoming')
+function Spinner({ t }: { t: TFn }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80, color: 'var(--app-ink3)' }}>
+      {t('common.loading')}
+    </div>
+  )
+}
+
+export function ScreenPayments({ t }: { t: TFn }) {
+  const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
+  const { data: stats, loading: loadingStats } = useAsync(invoicesApi.stats)
+  const [paying, setPaying] = useState<number | null>(null)
+
+  if (loadingInvoices || loadingStats) return <Spinner t={t} />
+
+  const list: InvoiceResponse[] = invoices ?? []
+  const pending = list.filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
+
+  const statCards = [
+    { label: t('pay.stat_paid'), value: `$${(stats?.totalPaid ?? 0).toLocaleString()}`, sub: t('pay.lifetime') },
+    { label: t('pay.stat_outstanding'), value: `$${(stats?.upcomingAmount ?? 0).toLocaleString()}`, sub: `${stats?.upcomingCount ?? 0} ${(stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : t('pay.col_invoice')}`, accent: true },
+    { label: t('pay.stat_total'), value: String(stats?.totalInvoices ?? 0), sub: t('pay.allTime') },
+    { label: t('pay.stat_avg_inv'), value: stats && stats.totalInvoices ? `$${Math.round((stats.totalPaid + stats.upcomingAmount) / stats.totalInvoices).toLocaleString()}` : '—', sub: t('pay.perInvoice') },
+  ]
+
+  function getStatusLabel(status: string): string {
+    if (status === 'PAID') return t('pay.statusPaid')
+    if (status === 'PENDING') return t('pay.statusPending')
+    if (status === 'OVERDUE') return t('pay.statusOverdue')
+    return status
+  }
+
+  async function handlePay(id: number) {
+    setPaying(id)
+    try {
+      await invoicesApi.pay(id, 'Online payment')
+      refetch()
+    } finally {
+      setPaying(null)
+    }
+  }
 
   return (
     <div style={{ padding: '28px 36px', maxWidth: 980, margin: '0 auto' }}>
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 28 }}>
-        {STATS.map((s) => (
+        {statCards.map((s) => (
           <Card key={s.label} pad={18}>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
             <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: s.accent ? 'var(--accent-amber)' : 'var(--app-ink)' }}>{s.value}</div>
@@ -38,102 +68,103 @@ export function ScreenPayments() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 20 }}>
-        {/* Transaction history */}
+        {/* Invoice table */}
         <div>
           <Card pad={0}>
             <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--app-ink)' }}>Transaction history</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--app-ink)' }}>{t('pay.invoiceHistory')}</div>
               <button style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 12, cursor: 'pointer', color: 'var(--app-ink2)' }}>
-                <Ico.download style={{ fontSize: 13 }} /> Export CSV
+                <Ico.download style={{ fontSize: 13 }} /> {t('pay.exportCsv')}
               </button>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--app-border)' }}>
-                  {['Invoice', 'Project', 'Date', 'Type', 'Amount', 'Status', ''].map((h) => (
-                    <th key={h} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {TRANSACTIONS.map((tx) => {
-                  const st = STATUS_STYLES[tx.status]
-                  return (
-                    <tr key={tx.id} style={{ borderBottom: '1px solid var(--app-border)' }}>
-                      <td style={{ padding: '14px 20px', fontSize: 13, fontWeight: 600, color: 'var(--blue-600)', fontFamily: 'var(--font-mono)' }}>{tx.id}</td>
-                      <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)' }}>{tx.project}</td>
-                      <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{tx.date}</td>
-                      <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{tx.type}</td>
-                      <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>${tx.amount.toLocaleString()}</td>
-                      <td style={{ padding: '14px 20px' }}>
-                        <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{st.label}</span>
-                      </td>
-                      <td style={{ padding: '14px 20px' }}>
-                        <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
-                          <Ico.download style={{ fontSize: 12 }} /> PDF
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            {list.length === 0 ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>{t('pay.noInvoices')}</div>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--app-border)' }}>
+                    {[t('pay.col_invoice'), t('pay.col_project'), t('pay.col_date'), t('pay.col_type'), t('pay.col_amount'), t('pay.col_status'), ''].map((h) => (
+                      <th key={h} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((inv) => {
+                    const st = STATUS_COLORS[inv.status] ?? STATUS_COLORS.PENDING
+                    return (
+                      <tr key={inv.id} style={{ borderBottom: '1px solid var(--app-border)' }}>
+                        <td style={{ padding: '14px 20px', fontSize: 13, fontWeight: 600, color: 'var(--blue-600)', fontFamily: 'var(--font-mono)' }}>{inv.invoiceNumber}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>${inv.amount.toLocaleString()}</td>
+                        <td style={{ padding: '14px 20px' }}>
+                          <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{getStatusLabel(inv.status)}</span>
+                        </td>
+                        <td style={{ padding: '14px 20px' }}>
+                          {inv.status !== 'PAID' ? (
+                            <button
+                              onClick={() => handlePay(inv.id)}
+                              disabled={paying === inv.id}
+                              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: paying === inv.id ? 'not-allowed' : 'pointer', opacity: paying === inv.id ? 0.7 : 1 }}
+                            >
+                              {paying === inv.id ? '…' : t('pay.payBtn')}
+                            </button>
+                          ) : (
+                            <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
+                              <Ico.download style={{ fontSize: 12 }} /> PDF
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
           </Card>
         </div>
 
         {/* Right panel */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Upcoming milestones */}
+          {/* Pending payments */}
           <Card pad={18}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>Upcoming payments</div>
-            {upcoming.map((tx) => (
-              <div key={tx.id} style={{ padding: '14px 16px', background: '#FFF7ED', borderRadius: 12, marginBottom: 10, border: '1px solid #FDE68A' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>{t('pay.upcomingPayments')}</div>
+            {pending.map((inv) => (
+              <div key={inv.id} style={{ padding: '14px 16px', background: '#FFF7ED', borderRadius: 12, marginBottom: 10, border: '1px solid #FDE68A' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{tx.project}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>${tx.amount.toLocaleString()}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>${inv.amount.toLocaleString()}</div>
                 </div>
-                <div style={{ fontSize: 12, color: '#92400E' }}>{tx.type} · Due {tx.date}</div>
-                <Button size="sm" style={{ marginTop: 12, width: '100%' }}>Pay now</Button>
+                <div style={{ fontSize: 12, color: '#92400E' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
+                <Button
+                  size="sm"
+                  style={{ marginTop: 12, width: '100%' }}
+                  onClick={() => handlePay(inv.id)}
+                >
+                  {paying === inv.id ? '…' : t('pay.payNow')}
+                </Button>
               </div>
             ))}
-            {upcoming.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '20px 0', fontSize: 13, color: 'var(--app-ink3)' }}>No upcoming payments</div>
+            {pending.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '20px 0', fontSize: 13, color: 'var(--app-ink3)' }}>{t('pay.noUpcoming')}</div>
             )}
           </Card>
 
-          {/* Payment method */}
+          {/* Payment method placeholder */}
           <Card pad={18}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>Payment method</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>{t('pay.paymentMethodLabel')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: '1px solid var(--app-border)', borderRadius: 10 }}>
               <div style={{ width: 36, height: 24, background: 'linear-gradient(135deg, #1a56db, #0b5fff)', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: '#fff' }}>VISA</div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>•••• •••• •••• 4242</div>
-                <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>Expires 12/2027</div>
+                <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t('pay.expires', { d: '12/2027' })}</div>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: '#ECFDF5', color: '#10B981', borderRadius: 4 }}>Default</span>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: '#ECFDF5', color: '#10B981', borderRadius: 4 }}>{t('pay.defaultBadge')}</span>
             </div>
             <button style={{ marginTop: 10, width: '100%', padding: '8px', background: 'transparent', border: '1px dashed var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Ico.plus style={{ fontSize: 14 }} /> Add payment method
+              <Ico.plus style={{ fontSize: 14 }} /> {t('set.addMethod')}
             </button>
-          </Card>
-
-          {/* Projects summary */}
-          <Card pad={18}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>By project</div>
-            {MOCK.projects.map((p) => (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--app-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
-                  <div style={{ height: 4, background: 'var(--ink-100)', borderRadius: 2, marginTop: 6, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${(p.paid / p.price) * 100}%`, background: 'var(--blue-600)', borderRadius: 2 }} />
-                  </div>
-                </div>
-                <div style={{ marginLeft: 16, textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>${p.paid.toLocaleString()}</div>
-                  <div style={{ fontSize: 11, color: 'var(--app-ink3)' }}>of ${p.price.toLocaleString()}</div>
-                </div>
-              </div>
-            ))}
           </Card>
         </div>
       </div>

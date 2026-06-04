@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, MouseEvent } from 'react'
-import type { AppLang } from '../data/i18n'
+import type { AppLang, TFn } from '../data/i18n'
 
 // ── Icons ──────────────────────────────────────────────────────────────────
 
@@ -297,8 +297,9 @@ export function Card({ children, pad = 20, style, onClick }: {
 
 import { STAGES } from '../data/mock'
 
-export function StageBadge({ stage, size = 'md' }: { stage: number; size?: 'sm' | 'md' | 'lg' }) {
+export function StageBadge({ stage, size = 'md', t }: { stage: number; size?: 'sm' | 'md' | 'lg'; t?: TFn }) {
   const s = STAGES[stage]
+  const label = t ? t('stage.' + s.key) : s.label
   const sizes = { sm: { fs: 11, p: '3px 8px', dot: 6 }, md: { fs: 12, p: '4px 10px', dot: 7 }, lg: { fs: 13, p: '6px 12px', dot: 8 } }
   const sz = sizes[size]
   return (
@@ -309,14 +310,14 @@ export function StageBadge({ stage, size = 'md' }: { stage: number; size?: 'sm' 
       color: s.color, borderRadius: 999, letterSpacing: '-0.005em',
     }}>
       <span style={{ width: sz.dot, height: sz.dot, borderRadius: sz.dot / 2, background: s.color }} />
-      {s.label}
+      {label}
     </span>
   )
 }
 
 // ── StagePipeline ───────────────────────────────────────────────────────────
 
-export function StagePipeline({ stage, compact = false }: { stage: number; compact?: boolean }) {
+export function StagePipeline({ stage, compact = false, t }: { stage: number; compact?: boolean; t?: TFn }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: '100%' }}>
       {STAGES.map((s, i) => {
@@ -343,7 +344,7 @@ export function StagePipeline({ stage, compact = false }: { stage: number; compa
                   fontSize: 11.5, fontWeight: active ? 600 : 500,
                   color: active ? s.color : (done ? 'var(--app-ink)' : 'var(--app-ink3)'),
                   letterSpacing: '-0.005em', whiteSpace: 'nowrap',
-                }}>{s.label}</div>
+                }}>{t ? t('stage.' + s.key) : s.label}</div>
               )}
             </div>
             {i < STAGES.length - 1 && (

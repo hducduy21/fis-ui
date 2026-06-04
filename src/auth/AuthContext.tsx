@@ -7,6 +7,7 @@ interface AuthContextValue {
   session: AuthSession | null
   login: (email: string, password: string) => Promise<{ success: boolean; message: string }>
   register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string }>
+  loginWithGoogle: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>
   logout: () => Promise<void>
 }
 
@@ -61,6 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const loginWithGoogle = useCallback(async (code: string, redirectUri: string) => {
+    try {
+      const result = await authApi.googleAuth(code, redirectUri)
+      if (result.success && result.data) {
+        const s = toSession(result.data)
+        setSession(s)
+        setSessionState(s)
+      }
+      return { success: result.success, message: result.message }
+    } catch (err) {
+      return { success: false, message: extractMessage(err, 'Google authentication failed. Please try again.') }
+    }
+  }, [])
+
   const logout = useCallback(async () => {
     const current = getSession()
     if (current?.refreshToken) {
@@ -71,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ session, login, register, logout }}>
+    <AuthContext.Provider value={{ session, login, register, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   )

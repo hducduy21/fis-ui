@@ -1,51 +1,67 @@
 import { useState, type JSX } from 'react'
 import { Card, Ico } from '../../components/shared'
-import { MOCK } from '../../data/mock'
+import { useAsync } from '../../hooks/useAsync'
+import { notificationsApi } from '../../api/notifications'
+import { relativeTime } from '../../data/utils'
+import type { NotificationKind } from '../../api/types'
+import type { TFn } from '../../data/i18n'
 
 type Filter = 'all' | 'unread' | 'design' | 'payment'
 
-const ICO_BY_KIND: Record<string, JSX.Element> = {
-  design: <Ico.doc />,
-  payment: <Ico.card />,
-  upload: <Ico.upload />,
-  system: <Ico.spark />,
+const ICO_BY_KIND: Record<NotificationKind, JSX.Element> = {
+  DESIGN: <Ico.doc />,
+  PAYMENT: <Ico.card />,
+  UPLOAD: <Ico.upload />,
+  GENERAL: <Ico.spark />,
 }
 
-const COLOR_BY_KIND: Record<string, string> = {
-  design: 'var(--blue-600)',
-  payment: '#F59E0B',
-  upload: '#7C3AED',
-  system: '#10B981',
+const COLOR_BY_KIND: Record<NotificationKind, string> = {
+  DESIGN: 'var(--blue-600)',
+  PAYMENT: '#F59E0B',
+  UPLOAD: '#7C3AED',
+  GENERAL: '#10B981',
 }
 
-export function ScreenNotifications() {
+export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: () => void }) {
   const [filter, setFilter] = useState<Filter>('all')
-  const [localRead, setLocalRead] = useState<Set<number>>(new Set())
+  const { data: notifications, loading, refetch } = useAsync(notificationsApi.list)
 
-  const notifs = MOCK.notifications
+  const notifs = notifications ?? []
+  const unreadCount = notifs.filter((n) => !n.read).length
+
   const shown = notifs.filter((n) => {
-    if (filter === 'unread') return !n.read && !localRead.has(n.id)
-    if (filter === 'design') return n.kind === 'design'
-    if (filter === 'payment') return n.kind === 'payment'
+    if (filter === 'unread') return !n.read
+    if (filter === 'design') return n.kind === 'DESIGN'
+    if (filter === 'payment') return n.kind === 'PAYMENT'
     return true
   })
 
-  function markRead(id: number) {
-    setLocalRead((prev) => new Set([...prev, id]))
+  async function markRead(id: number) {
+    await notificationsApi.markRead(id)
+    refetch()
+    onMarkRead?.()
   }
 
-  function markAllRead() {
-    setLocalRead(new Set(notifs.map((n) => n.id)))
+  async function markAllRead() {
+    await notificationsApi.markAllRead()
+    refetch()
+    onMarkRead?.()
   }
-
-  const unreadCount = notifs.filter((n) => !n.read && !localRead.has(n.id)).length
 
   const filters: { k: Filter; l: string }[] = [
-    { k: 'all', l: 'All' },
-    { k: 'unread', l: `Unread${unreadCount > 0 ? ` (${unreadCount})` : ''}` },
-    { k: 'design', l: 'Design' },
-    { k: 'payment', l: 'Payments' },
+    { k: 'all', l: t('notif.f_all') },
+    { k: 'unread', l: unreadCount > 0 ? t('notif.unreadCount', { n: unreadCount }) : t('notif.f_unread') },
+    { k: 'design', l: t('notif.f_design') },
+    { k: 'payment', l: t('notif.f_payment') },
   ]
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80, color: 'var(--app-ink3)' }}>
+        {t('common.loading')}
+      </div>
+    )
+  }
 
   return (
     <div style={{ padding: '28px 36px', maxWidth: 680, margin: '0 auto' }}>
@@ -64,7 +80,7 @@ export function ScreenNotifications() {
         </div>
         {unreadCount > 0 && (
           <button onClick={markAllRead} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--blue-600)', fontWeight: 600, padding: 0 }}>
-            Mark all as read
+            {t('notif.markAllRead')}
           </button>
         )}
       </div>
@@ -74,40 +90,38 @@ export function ScreenNotifications() {
         <Card pad={40}>
           <div style={{ textAlign: 'center', color: 'var(--app-ink3)' }}>
             <Ico.bell style={{ fontSize: 28, display: 'block', margin: '0 auto 12px' }} />
-            <div style={{ fontSize: 14, fontWeight: 600 }}>All caught up!</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>No notifications here</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{t('notif.allCaughtUp')}</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>{t('notif.emptyMsg')}</div>
           </div>
         </Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {shown.map((n) => {
-            const isUnread = !n.read && !localRead.has(n.id)
+            const isUnread = !n.read
             const color = COLOR_BY_KIND[n.kind] ?? 'var(--app-ink3)'
             const icon = ICO_BY_KIND[n.kind] ?? <Ico.bell />
 
             return (
-              <div key={n.id} onClick={() => markRead(n.id)} style={{
+              <div key={n.id} onClick={() => isUnread && markRead(n.id)} style={{
                 display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 18px',
                 background: isUnread ? 'var(--blue-50)' : 'var(--app-surface)',
-                borderRadius: 12, cursor: 'pointer',
+                borderRadius: 12, cursor: isUnread ? 'pointer' : 'default',
                 border: `1px solid ${isUnread ? 'rgba(11,95,255,.12)' : 'var(--app-border)'}`,
               }}>
-                {/* Icon circle */}
                 <div style={{ width: 38, height: 38, borderRadius: 19, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }}>{icon}</div>
 
-                {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 3 }}>
                     <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', lineHeight: 1.4 }}>{n.title}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', whiteSpace: 'nowrap' }}>{n.when}</span>
+                      <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', whiteSpace: 'nowrap' }}>{relativeTime(n.createdAt, t)}</span>
                       {isUnread && <span style={{ width: 7, height: 7, borderRadius: 4, background: 'var(--blue-600)', flexShrink: 0 }} />}
                     </div>
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{n.body}</div>
-                  {n.project && (
+                  {n.projectName && (
                     <div style={{ marginTop: 7, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', background: 'var(--ink-50)', borderRadius: 6, fontSize: 11.5, color: 'var(--app-ink3)' }}>
-                      <Ico.folder style={{ fontSize: 11 }} /> {n.project}
+                      <Ico.folder style={{ fontSize: 11 }} /> {n.projectName}
                     </div>
                   )}
                 </div>

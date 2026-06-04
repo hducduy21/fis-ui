@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { LandingPage } from './landing/LandingPage'
 import { ScreenSignIn } from './app/screens/SignIn'
 import { ScreenDashboard } from './app/screens/Dashboard'
@@ -10,10 +10,13 @@ import { ScreenPayments } from './app/screens/Payments'
 import { ScreenNotifications } from './app/screens/Notifications'
 import { ScreenSettings } from './app/screens/Settings'
 import { ScreenRegister } from './app/screens/Register'
+import { GoogleCallback } from './app/screens/GoogleCallback'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
+import { UserProfileProvider } from './auth/UserProfileContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
-import { MOCK } from './data/mock'
+import { useAsync } from './hooks/useAsync'
+import { notificationsApi } from './api/notifications'
 import { makeT } from './data/i18n'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
@@ -24,7 +27,7 @@ const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => {
   dashboard: (t) => ({ title: t('nav.dashboard') }),
   projects: (t) => ({ title: t('nav.projects') }),
   'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
-  new: (t) => ({ title: t('nav.newProject'), breadcrumbs: [t('nav.projects'), t('nav.newProject')] }),
+  new: (t) => ({ title: t('nav.newProject') }),
   proposal: (t) => ({ title: t('nav.proposal') }),
   payments: (t) => ({ title: t('nav.payments') }),
   notifications: (t) => ({ title: t('nav.notifications') }),
@@ -36,10 +39,7 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   if (pathname === '/app/projects/new') return { key: 'new' }
   if (pathname === '/app/projects') return { key: 'projects' }
   const detailMatch = pathname.match(/^\/app\/projects\/([^/]+)$/)
-  if (detailMatch) {
-    const projectName = MOCK.projects.find((p) => p.id === detailMatch[1])?.name
-    return { key: 'project-detail', projectName }
-  }
+  if (detailMatch) return { key: 'project-detail' }
   if (pathname === '/app/proposal') return { key: 'proposal' }
   if (pathname === '/app/payments') return { key: 'payments' }
   if (pathname === '/app/notifications') return { key: 'notifications' }
@@ -54,9 +54,11 @@ function LandingRoute({ lang, setLang, dark }: { lang: Lang; setLang: (l: AppLan
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { session } = useAuth()
   if (session) return <Navigate to="/app" replace />
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} />
+  const googleError = searchParams.get('error') ?? undefined
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} googleError={googleError} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -73,7 +75,9 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const location = useLocation()
   const { logout } = useAuth()
   const t = makeT(lang)
-  const unread = MOCK.notifications.filter((n) => !n.read).length
+
+  const { data: notifications, refetch: refetchNotifs } = useAsync(notificationsApi.list)
+  const unread = notifications?.filter((n) => !n.read).length ?? 0
 
   async function handleLogout() {
     await logout()
@@ -91,6 +95,8 @@ function AppShell({ dark, setDark, lang, setLang }: {
           title={topbarMeta.title}
           sub={topbarMeta.sub}
           breadcrumbs={topbarMeta.breadcrumbs}
+          searchPlaceholder={t('topbar.search')}
+          dark={dark}
           unread={unread}
           onBell={() => navigate('/app/notifications')}
           actions={
@@ -111,10 +117,10 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="projects" element={<ScreenProjects t={t} />} />
             <Route path="projects/new" element={<ScreenNewProject t={t} />} />
             <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
-            <Route path="proposal" element={<ScreenProposal />} />
-            <Route path="payments" element={<ScreenPayments />} />
-            <Route path="notifications" element={<ScreenNotifications />} />
-            <Route path="settings" element={<ScreenSettings />} />
+            <Route path="proposal" element={<ScreenProposal t={t} onDecision={refetchNotifs} />} />
+            <Route path="payments" element={<ScreenPayments t={t} />} />
+            <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
+            <Route path="settings" element={<ScreenSettings t={t} />} />
             <Route path="*" element={<Navigate to="dashboard" replace />} />
           </Routes>
         </main>
@@ -133,13 +139,16 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <Routes>
-        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
-        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
-        <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <UserProfileProvider>
+        <Routes>
+          <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+          <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+          <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+          <Route path="/auth/callback" element={<GoogleCallback />} />
+          <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </UserProfileProvider>
     </AuthProvider>
   )
 }
