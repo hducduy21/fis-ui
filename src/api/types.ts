@@ -1,8 +1,5 @@
 export type ProjectType =
-  | 'SAAS' | 'INTERNAL' | 'MARKETING' | 'LANDING_PAGE' | 'ECOMMERCE'
-  | 'WEBAPP' | 'CORPORATE' | 'PORTFOLIO' | 'MARKETPLACE' | 'NEWS_MEDIA'
-  | 'COMMUNITY' | 'EDUCATION_PLATFORM' | 'BOOKING_PLATFORM' | 'REAL_ESTATE'
-  | 'EVENT' | 'NONPROFIT' | 'GOVERNMENT' | 'API_BACKEND' | 'OTHER'
+  | 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
 
 export type ProjectDomain =
   | 'HEALTHCARE' | 'FINANCE' | 'EDUCATION' | 'RETAIL' | 'TECHNOLOGY'
@@ -10,8 +7,9 @@ export type ProjectDomain =
 
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
+export type ProjectTimeline = 'URGENT' | 'FLEX' | 'LONG_TERM'
+export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
-export type PackageType = 'STARTER' | 'STANDARD' | 'PREMIUM'
 export type ProjectStage = 'REQUIREMENTS' | 'DESIGN' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 export type ProjectFeature =
@@ -64,11 +62,11 @@ export interface ProjectSummaryResponse {
   type: ProjectType
   domain?: ProjectDomain
   market?: ProjectMarket
-  packageType: PackageType
   stage: ProjectStage
   status: ProjectStatus
   progress: number
-  price: number
+  budget: number | null
+  price: number | null
   paid: number
   dueDate: string | null
   leadName: string | null
@@ -158,8 +156,8 @@ export interface CreateProjectRequest {
   type: ProjectType
   domain?: ProjectDomain
   market?: ProjectMarket
-  packageType: PackageType
   description: string
+  budget?: number
   targetLaunch?: string
   audience?: string
   features?: ProjectFeature[]
@@ -167,6 +165,23 @@ export interface CreateProjectRequest {
   inspirationUrl?: string
   currentWebsiteUrl?: string
   complexity?: ProjectComplexity
+  // Entity info
+  entityType?: string
+  entityName?: string
+  entityAddress?: string
+  entityPhone?: string
+  entityEmail?: string
+  entityTaxId?: string
+  entityTimezone?: string
+  // Project details
+  timeline?: ProjectTimeline
+  budgetCurrency?: string
+  styleDescription?: string
+  styleReferenceUrl?: string
+  expectedUsers?: string
+  // Collab
+  contractType?: ProjectContractType
+  nda?: boolean
 }
 
 export interface UpdateProfileRequest {

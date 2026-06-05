@@ -1,4 +1,4 @@
-import type { ProjectStage, ProjectType, PackageType } from '../api/types'
+import type { ProjectStage, ProjectType } from '../api/types'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -10,23 +10,21 @@ export function stageIndex(stage: ProjectStage): number {
 }
 
 export const COVER_BY_TYPE: Record<ProjectType, string> = {
-  MARKETING: 'linear-gradient(135deg, #8B5CF6, #06B6D4)',
-  ECOMMERCE: 'linear-gradient(135deg, #F59E0B, #F43F5E)',
-  WEBAPP: 'linear-gradient(135deg, #0B5FFF, #06B6D4)',
+  WEBSITE: 'linear-gradient(135deg, #8B5CF6, #06B6D4)',
+  TOOLS: 'linear-gradient(135deg, #0B5FFF, #06B6D4)',
+  BOT: 'linear-gradient(135deg, #10B981, #0B5FFF)',
+  SHEET_APP: 'linear-gradient(135deg, #16A34A, #059669)',
+  MOBILE_APP: 'linear-gradient(135deg, #F59E0B, #F43F5E)',
   OTHER: 'linear-gradient(135deg, #6B7280, #374151)',
 }
 
 export const TYPE_LABELS: Record<ProjectType, string> = {
-  MARKETING: 'Marketing website',
-  ECOMMERCE: 'E-commerce',
-  WEBAPP: 'Web app',
-  OTHER: 'Custom',
-}
-
-export const PKG_LABELS: Record<PackageType, string> = {
-  STARTER: 'Starter',
-  STANDARD: 'Standard',
-  PREMIUM: 'Premium',
+  WEBSITE: 'Website',
+  TOOLS: 'Tools',
+  BOT: 'Bot',
+  SHEET_APP: 'Sheet App',
+  MOBILE_APP: 'Mobile App',
+  OTHER: 'Other',
 }
 
 export function nameHue(name: string): number {
@@ -50,21 +48,14 @@ export function relativeTime(iso: string, t?: TFn): string {
 
 export function getTypeLabel(type: ProjectType, t: TFn): string {
   const map: Record<ProjectType, string> = {
-    MARKETING: t('newp.types.marketing.l'),
-    ECOMMERCE: t('newp.types.ecom.l'),
-    WEBAPP: t('newp.types.webapp.l'),
+    WEBSITE: t('newp.types.website.l'),
+    TOOLS: t('newp.types.tools.l'),
+    BOT: t('newp.types.bot.l'),
+    SHEET_APP: t('newp.types.sheet_app.l'),
+    MOBILE_APP: t('newp.types.mobile_app.l'),
     OTHER: t('newp.types.other.l'),
   }
   return map[type] ?? type
-}
-
-export function getPkgLabel(pkg: PackageType, t: TFn): string {
-  const map: Record<PackageType, string> = {
-    STARTER: t('newp.pkgs.starter.l'),
-    STANDARD: t('newp.pkgs.standard.l'),
-    PREMIUM: t('newp.pkgs.premium.l'),
-  }
-  return map[pkg] ?? pkg
 }
 
 export function formatDate(iso: string | null | undefined): string {

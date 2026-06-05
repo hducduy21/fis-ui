@@ -1,6 +1,6 @@
 import type { ReactNode, JSX } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FisMark, Avatar, Ico, LangSwitch } from '../components/shared'
+import { FisLockup, Avatar, Ico, LangSwitch } from '../components/shared'
 import { useAuth } from '../auth/AuthContext'
 import { useUserProfile } from '../auth/UserProfileContext'
 import type { TFn } from '../data/i18n'
@@ -18,10 +18,10 @@ const NAV_PATHS: Record<NavKey, string> = {
 }
 
 export function Sidebar({
-  dark, unread, t, lang, setLang, onLogout,
+  dark, unread, t, onLogout,
 }: {
   dark: boolean
-  unread: number; t: TFn; lang: AppLang; setLang: (l: AppLang) => void
+  unread: number; t: TFn
   onLogout: () => void
 }) {
   const navigate = useNavigate()
@@ -57,12 +57,9 @@ export function Sidebar({
       position: 'sticky', top: 0, flexShrink: 0,
     }}>
       {/* Brand */}
-      <div style={{ height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 20px', borderBottom: '1px solid var(--app-border)' }}>
-        <FisMark size={28} dark={dark} />
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 15, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
-          {orgName && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', marginTop: 1 }}>{orgName}</div>}
-        </div>
+      <div style={{ height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '0 20px', borderBottom: '1px solid var(--app-border)' }}>
+        <FisLockup dark={dark} height={28} />
+        {orgName && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{orgName}</div>}
       </div>
 
       {/* New project */}
@@ -104,11 +101,6 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* Language toggle */}
-      <div style={{ padding: '10px 20px', borderTop: '1px solid var(--app-border)', display: 'flex', justifyContent: 'center' }}>
-        <LangSwitch lang={lang} setLang={setLang} dark={dark} />
-      </div>
-
       {/* User card */}
       <div style={{ padding: '12px 14px', borderTop: '1px solid var(--app-border)', display: 'flex', alignItems: 'center', gap: 6 }}>
         <button onClick={() => navigate('/app/settings')} style={{
@@ -141,10 +133,11 @@ export function Sidebar({
 }
 
 export function Topbar({
-  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark,
+  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark, lang, setLang,
 }: {
   title: string; sub?: string; breadcrumbs?: string[]
   actions?: ReactNode; unread: number; onBell: () => void; searchPlaceholder?: string; dark?: boolean
+  lang: AppLang; setLang: (l: AppLang) => void
 }) {
   return (
     <header style={{
@@ -174,6 +167,8 @@ export function Topbar({
         <span style={{ flex: 1 }}>{searchPlaceholder ?? 'Search projects, files...'}</span>
         <span className="kbd" style={{ opacity: dark ? 0.5 : 1 }}>⌘K</span>
       </div>
+
+      <LangSwitch lang={lang} setLang={setLang} dark={dark ?? false} />
 
       <button onClick={onBell} style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: `1px solid ${dark ? 'rgba(255,255,255,.12)' : 'var(--app-border)'}`, color: dark ? 'rgba(255,255,255,.7)' : 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
         <Ico.bell style={{ fontSize: 16 }} />

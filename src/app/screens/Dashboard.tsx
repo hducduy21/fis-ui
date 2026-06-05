@@ -4,7 +4,7 @@ import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, getPkgLabel, nameHue, relativeTime, formatDate } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate } from '../../data/utils'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn } from '../../data/i18n'
 
@@ -34,7 +34,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
 
   const active = projectList.filter((p) => p.status === 'ACTIVE')
   const totalSpent = projectList.reduce((a, p) => a + p.paid, 0)
-  const totalBudget = projectList.reduce((a, p) => a + p.price, 0)
+  const totalBudget = projectList.reduce((a, p) => a + (p.price ?? 0), 0)
   const featuredProject = projectList[0]
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -99,7 +99,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                   <StageBadge stage={featuredStageIdx} size="sm" t={t} />
                 </div>
                 <h2 className="fis-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
-                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)} · {getPkgLabel(featuredProject.packageType, t)} {t('detail.pkgSuffix')}</div>
+                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · $' + featuredProject.price.toLocaleString() : ''}</div>
               </div>
               <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '8px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {t('common.openProject')} <Ico.arrow style={{ fontSize: 13 }} />
@@ -184,7 +184,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.15))' }} />
                     <div style={{ position: 'absolute', top: 12, left: 14, right: 14, display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: 11, color: 'rgba(255,255,255,.85)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-                      <span style={{ fontSize: 11, color: 'rgba(255,255,255,.95)', fontWeight: 600, padding: '2px 8px', background: 'rgba(0,0,0,.25)', borderRadius: 999, backdropFilter: 'blur(8px)' }}>{getPkgLabel(p.packageType, t)}</span>
+                      <StageBadge stage={idx} size="sm" t={t} />
                     </div>
                   </div>
                   <div style={{ padding: '16px 18px' }}>
@@ -203,7 +203,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12, color: 'var(--app-ink2)' }}>
                       <span>{formatDate(p.dueDate)}</span>
-                      <span>${p.paid.toLocaleString()} / ${p.price.toLocaleString()}</span>
+                      <span>${p.paid.toLocaleString()} / {p.price != null ? '$' + p.price.toLocaleString() : '—'}</span>
                     </div>
                   </div>
                 </Card>
@@ -245,7 +245,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
             <button onClick={() => navigate('/app/payments')} style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('common.details')}</button>
           </div>
           <div style={{ padding: '18px 20px' }}>
-            {featuredProject.paid < featuredProject.price ? (
+            {featuredProject.price != null && featuredProject.paid < featuredProject.price ? (
               <>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 500, marginBottom: 6 }}>{t('dash.finalBalance', { p: featuredProject.name })}</div>
                 <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>

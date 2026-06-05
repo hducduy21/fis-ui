@@ -89,7 +89,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
-      <Sidebar dark={dark} unread={unread} t={t} lang={lang} setLang={setLang} onLogout={handleLogout} />
+      <Sidebar dark={dark} unread={unread} t={t} onLogout={handleLogout} />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Topbar
           title={topbarMeta.title}
@@ -98,6 +98,8 @@ function AppShell({ dark, setDark, lang, setLang }: {
           searchPlaceholder={t('topbar.search')}
           dark={dark}
           unread={unread}
+          lang={lang}
+          setLang={setLang}
           onBell={() => navigate('/app/notifications')}
           actions={
             routeKey === 'dashboard' ? (

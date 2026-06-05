@@ -4,7 +4,7 @@ import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../comp
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, getPkgLabel, nameHue, relativeTime, formatDate } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
 
 function Spinner({ t }: { t: TFn }) {
@@ -90,7 +90,7 @@ export function ScreenProjects({ t }: { t: TFn }) {
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 500 }}>{formatDate(p.dueDate)}</div>
-              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>${p.price.toLocaleString()}</div>
+              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + p.price.toLocaleString() : '—'}</div>
               <div style={{ color: 'var(--app-ink3)', display: 'flex', justifyContent: 'flex-end' }}><Ico.more style={{ fontSize: 18 }} /></div>
             </div>
           )
@@ -127,7 +127,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)} · {getPkgLabel(p.packageType, t)} {t('detail.pkgSuffix')} · ${p.price.toLocaleString()}</p>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · $' + p.price.toLocaleString() : ''}</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -225,10 +225,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>{t('detail.payment')}</h3>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
               <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>${p.paid.toLocaleString()}</span>
-              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ ${p.price.toLocaleString()}</span>
+              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? '$' + p.price.toLocaleString() : '—'}</span>
             </div>
             <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
-              <div style={{ height: '100%', width: `${(p.paid / p.price) * 100}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
+              <div style={{ height: '100%', width: `${p.price != null ? (p.paid / p.price) * 100 : 0}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
@@ -236,14 +236,14 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                   <Ico.check style={{ fontSize: 14, color: 'var(--stage-handover)' }} />
                   <span style={{ color: 'var(--app-ink)' }}>{t('detail.deposit')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>${(p.price / 2).toLocaleString()}</span>
+                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + (p.price / 2).toLocaleString() : '—'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 14, height: 14, borderRadius: 7, border: '1.5px dashed var(--app-ink3)' }} />
                   <span style={{ color: 'var(--app-ink2)' }}>{t('detail.finalBalance')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>${(p.price - p.paid).toLocaleString()}</span>
+                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + (p.price - p.paid).toLocaleString() : '—'}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 14 }}>{t('detail.finalNote')}</div>

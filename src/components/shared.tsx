@@ -170,6 +170,11 @@ export function FisMark({ size = 32, color = 'var(--blue-600)', dark = false }: 
   )
 }
 
+export function FisLockup({ dark = false, height = 28 }: { dark?: boolean; height?: number }) {
+  const src = dark ? '/logo/fis-lockup-reversed.png' : '/logo/fis-lockup.png'
+  return <img src={src} alt="FIS" height={height} style={{ display: 'block', objectFit: 'contain' }} />
+}
+
 // ── Tech Logo placeholders ─────────────────────────────────────────────────
 
 export function TechLogo({ name, mono = false }: { name: string; mono?: boolean }) {

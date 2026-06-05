@@ -26,4 +26,9 @@ export const adminApi = {
     apiClient
       .patch<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/confirm`)
       .then((r) => r.data),
+
+  setPrice: (id: number, price: number) =>
+    apiClient
+      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, { price })
+      .then((r) => r.data),
 }

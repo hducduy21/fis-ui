@@ -86,7 +86,7 @@ export const FIS_COPY = {
       items: [
         { q: 'We described our café over coffee. Six days later we had a real website taking online orders. Felt like magic.', name: 'Mai Nguyen', role: 'Owner, Mai\'s Bakery', hue: 20 },
         { q: 'I\'d quoted $6k from an agency for a site I got from FIS for $1,490 — and FIS was faster, with cleaner code.', name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
-        { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, Yume Studio', hue: 280 },
+        { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, FIS Studio', hue: 280 },
       ],
     },
     team: {
@@ -208,7 +208,7 @@ export const FIS_COPY = {
       items: [
         { q: 'Mình mô tả quán cà phê trong bữa cà phê. Sáu ngày sau có website thật nhận đơn online. Như phép thuật.', name: 'Mai Nguyễn', role: 'Chủ tiệm bánh Mai', hue: 20 },
         { q: 'Agency báo giá 6.000$ cho website mà FIS làm được với 1.490$ — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
-        { q: 'Họ trả lời Slack thật. Sau hai tháng, họ vá bug lúc nửa đêm trước sự kiện. Đáng từng đồng.', name: 'Linh Phạm', role: 'Marketing lead, Yume Studio', hue: 280 },
+        { q: 'Họ trả lời Slack thật. Sau hai tháng, họ vá bug lúc nửa đêm trước sự kiện. Đáng từng đồng.', name: 'Linh Phạm', role: 'Marketing lead, FIS Studio', hue: 280 },
       ],
     },
     team: {
