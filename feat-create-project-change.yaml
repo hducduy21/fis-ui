@@ -1,0 +1,793 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# OpenAPI Change Document — feat: create-project redesign
+#
+# Scope  : POST /api/projects — multipart request + new field set
+#           GET  /api/projects/{id} — response extended with new entity/collab fields
+# Affects: ProjectType enum, CreateProjectRequest, ProjectDetailResponse,
+#          and adds four new enums (EntityType, ProjectTimeline,
+#          ProjectContractType, ProjectFeature extended)
+#
+# How to apply
+#   Backend team: use this file as the canonical source-of-truth for the
+#   new project creation contract. Replace/merge into apis.yaml accordingly.
+#   Validation rules listed under each property MUST be enforced server-side;
+#   the frontend already guards the same rules before submission.
+# ─────────────────────────────────────────────────────────────────────────────
+
+openapi: 3.0.3
+info:
+  title: FIS Ordering System API — Change Document
+  description: |
+    **Feature:** Redesigned project creation form (4-step wizard).
+
+    **Breaking changes**
+    - `ProjectType` enum values replaced — old values (`MARKETING`, `ECOMMERCE`, …)
+      are no longer valid. New values: `WEBSITE | TOOLS | BOT | SHEET_APP | MOBILE_APP | OTHER`.
+    - `POST /api/projects` request body changes from `application/json` to
+      `multipart/form-data` to support reference file uploads alongside JSON data.
+    - `packageType` field **removed** from `CreateProjectRequest` (package model deprecated).
+
+    **New fields added to** `CreateProjectRequest`
+    - Entity / legal info: `entityType` *(required)*, `entityName` *(required)*,
+      `entityPhone` *(required)*, `entityAddress`, `entityEmail`, `entityTaxId`, `entityTimezone`
+    - Project details: `timeline` *(required)*, `budgetCurrency` *(default: VND)*,
+      `styleDescription`, `styleReferenceUrl`, `expectedUsers`
+    - Collab: `contractType` *(required)*, `nda` *(default: false)*
+
+    **New fields added to** `ProjectDetailResponse` (GET /api/projects/{id})
+    - All entity, timeline, budget, style, and collab fields above are now returned.
+    - All new response fields are nullable (projects created before migration have them as `null`).
+  version: 3.0.0-feat-create-project
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Changed endpoints
+# ─────────────────────────────────────────────────────────────────────────────
+paths:
+  /api/projects/{id}:
+    get:
+      tags: [Projects]
+      summary: Get project detail (response extended)
+      description: |
+        Returns full project detail. **This endpoint's response schema is extended by this feature**:
+        `ProjectDetailResponse` now includes all entity, timeline, budget, style, and collab
+        fields collected at order creation.
+
+        Fields added to the response are marked *(new)* in `ProjectDetailResponse` below.
+        All new fields are nullable — projects created before this migration may not have them.
+      operationId: getProject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: Project detail with extended fields
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseWrapper'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProjectDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+              example:
+                success: false
+                message: "Project not found"
+                data: null
+
+  /api/projects:
+    post:
+      tags: [Projects]
+      summary: Create a new project order
+      description: |
+        Places a new project order.
+
+        **Request encoding** — `multipart/form-data` with two parts:
+
+        | Part   | Content-Type     | Description |
+        |--------|------------------|-------------|
+        | `data` | `application/json` | `CreateProjectRequest` JSON payload |
+        | `files`| `application/octet-stream` | 0–6 reference files (PNG, JPG, PDF, ≤ 20 MB each) |
+
+        **Validation failures** return `400 Bad Request` with a `message` field
+        describing the first failing rule.
+
+        **Illegal-business policy** — requests where entity information indicates
+        an unlawful business activity will be rejected with `422 Unprocessable Entity`.
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '#/components/schemas/CreateProjectRequest'
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 6
+                  description: |
+                    Optional reference files. Accepted: PNG, JPG, PDF.
+                    Each file must be ≤ 20 MB. Maximum 6 files total.
+            encoding:
+              data:
+                contentType: application/json
+              files:
+                contentType: image/png, image/jpeg, application/pdf
+            example:
+              data:
+                name: "Website bán hàng FIS Studio"
+                type: WEBSITE
+                description: "Hiện tại chúng tôi bán qua Facebook, muốn có website riêng với giỏ hàng và thanh toán online."
+                entityType: small
+                entityName: "Công ty TNHH FIS Studio"
+                entityPhone: "+84901234567"
+                entityEmail: "contact@yumestudio.vn"
+                entityAddress: "123 Nguyễn Huệ, Q1, TP.HCM"
+                entityTaxId: "0123456789"
+                timeline: FLEX
+                budget: 50000000
+                budgetCurrency: VND
+                features: [SHOP, PAYMENT, AUTH]
+                contractType: FIXED_PRICE
+                nda: false
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseWrapper'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProjectSummaryResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+              examples:
+                missingName:
+                  summary: Missing required field
+                  value:
+                    success: false
+                    message: "name: must not be blank"
+                    data: null
+                invalidPhone:
+                  summary: Invalid phone format
+                  value:
+                    success: false
+                    message: "entityPhone: must be a valid international phone number (E.164)"
+                    data: null
+                tooManyFiles:
+                  summary: Too many reference files
+                  value:
+                    success: false
+                    message: "files: maximum 6 files allowed"
+                    data: null
+                fileTooLarge:
+                  summary: File exceeds size limit
+                  value:
+                    success: false
+                    message: "files[0]: file size must not exceed 20 MB"
+                    data: null
+                unsupportedFileType:
+                  summary: Unsupported file type
+                  value:
+                    success: false
+                    message: "files[1]: only PNG, JPG and PDF are accepted"
+                    data: null
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Entity information indicates unlawful business activity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+              example:
+                success: false
+                message: "Project refused: entity appears to be engaged in illegal activity"
+                data: null
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Changed & new component schemas
+# ─────────────────────────────────────────────────────────────────────────────
+components:
+
+  schemas:
+
+    # ── Updated enums ─────────────────────────────────────────────────────────
+
+    ProjectType:
+      type: string
+      enum: [WEBSITE, TOOLS, BOT, SHEET_APP, MOBILE_APP, OTHER]
+      description: |
+        Category of tech product being commissioned.
+        - `WEBSITE`    — Landing page, corporate, e-commerce, web app, etc.
+        - `TOOLS`      — Internal tools, admin panels, dashboards
+        - `BOT`        — Zalo, Telegram, or other messaging-platform bot
+        - `SHEET_APP`  — Google Sheets / Excel automation with business logic
+        - `MOBILE_APP` — iOS / Android native or cross-platform app
+        - `OTHER`      — Any other tech product
+      example: WEBSITE
+
+    ProjectFeature:
+      type: string
+      enum:
+        - CONTACT
+        - BLOG
+        - CMS
+        - FAQ
+        - GALLERY
+        - TESTIMONIALS
+        - COUNTDOWN
+        - SEARCH
+        - NEWSLETTER
+        - SHOP
+        - BOOKING
+        - PAYMENT
+        - SUBSCRIPTION
+        - WISHLIST
+        - COMPARISON
+        - LOYALTY
+        - AFFILIATE
+        - AUTH
+        - SOCIAL_LOGIN
+        - DASHBOARD
+        - FORUM
+        - REVIEWS
+        - LIVE_CHAT
+        - CHAT
+        - VIDEO
+        - MAP
+        - DARK_MODE
+        - PWA
+        - ACCESSIBILITY
+        - ANALYTICS
+        - PUSH_NOTIFICATION
+        - FILE_UPLOAD
+        - API_INTEGRATION
+        - I18N
+        - CAREERS
+
+    # ── New enums ─────────────────────────────────────────────────────────────
+
+    EntityType:
+      type: string
+      enum:
+        - individual
+        - shop
+        - store
+        - restaurant
+        - household
+        - sole
+        - small
+        - medium
+        - large
+      description: |
+        Legal / organisational type of the project owner.
+        - `individual`  — Freelancer or private individual
+        - `shop`        — Online shop / digital-only business
+        - `store`       — Physical store or service venue
+        - `restaurant`  — Restaurant, café, F&B establishment
+        - `household`   — Sole-proprietor household business (hộ kinh doanh)
+        - `sole`        — Single-member company (DN 1 thành viên)
+        - `small`       — Small enterprise < 100 employees
+        - `medium`      — Medium enterprise 100–1 000 employees
+        - `large`       — Large enterprise > 1 000 employees
+      example: small
+
+    ProjectTimeline:
+      type: string
+      enum: [URGENT, FLEX, LONG_TERM]
+      description: |
+        Customer's expected delivery urgency.
+        - `URGENT`    — Must be completed in < 10 days
+        - `FLEX`      — No fixed deadline
+        - `LONG_TERM` — Ongoing / continuous development
+      example: FLEX
+
+    ProjectContractType:
+      type: string
+      enum: [FIXED_PRICE, TIME_MATERIAL, RETAINER]
+      description: |
+        Preferred commercial arrangement.
+        - `FIXED_PRICE`   — Single agreed price for the full scope *(currently the only active option)*
+        - `TIME_MATERIAL` — Pay per hour/day worked *(coming soon)*
+        - `RETAINER`      — Fixed monthly retainer *(coming soon)*
+      example: FIXED_PRICE
+
+    BudgetCurrency:
+      type: string
+      enum: [VND, USD, EUR, SGD, AUD]
+      description: Currency for the `budget` field.
+      example: VND
+
+    # ── Updated request schema ────────────────────────────────────────────────
+
+    CreateProjectRequest:
+      type: object
+      description: |
+        Full project creation payload. Sent as the `data` part of a
+        `multipart/form-data` request (JSON-encoded blob).
+
+        **Required fields (validated server-side)**
+        `name`, `type`, `description`, `entityType`, `entityName`,
+        `entityPhone`, `timeline`, `contractType`
+      required:
+        - name
+        - type
+        - description
+        - entityType
+        - entityName
+        - entityPhone
+        - timeline
+        - contractType
+      properties:
+
+        # ── Core ──────────────────────────────────────────────────────────────
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Human-readable project name.
+          example: "Website bán hàng FIS Studio"
+
+        type:
+          $ref: '#/components/schemas/ProjectType'
+
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: |
+            Describe current business operations AND what the customer wants
+            from this software product. Must not be blank.
+            Frontend validates non-empty; backend should enforce the same (minLength: 1 after trimming).
+          example: "Hiện tại chúng tôi bán hàng qua Facebook, muốn có website riêng để quản lý đơn hàng, tích hợp thanh toán online và quản lý kho."
+
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectFeature'
+          uniqueItems: true
+          maxItems: 35
+          description: Optional list of desired features. Duplicates ignored.
+          example: [SHOP, PAYMENT, AUTH]
+
+        # ── Entity / legal info ───────────────────────────────────────────────
+        entityType:
+          $ref: '#/components/schemas/EntityType'
+
+        entityName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: |
+            Full legal name of the individual, shop, or company.
+            Must match the entity type (e.g. company name for `small`/`medium`/`large`).
+          example: "Công ty TNHH FIS Studio"
+
+        entityPhone:
+          type: string
+          pattern: '^\+\d{7,15}$'
+          description: |
+            Contact phone number in **E.164 format** — country code prefix
+            followed by the subscriber number, no spaces or dashes.
+            Frontend combines the prefix dropdown and number input before sending.
+          example: "+84901234567"
+
+        entityEmail:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+          description: Contact email address. Optional.
+          example: "contact@yumestudio.vn"
+
+        entityAddress:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: Physical address of the entity. Optional.
+          example: "123 Nguyễn Huệ, Q1, TP.HCM"
+
+        entityTaxId:
+          type: string
+          maxLength: 50
+          nullable: true
+          description: Tax identification number (Mã số thuế). Optional.
+          example: "0123456789"
+
+        entityTimezone:
+          type: string
+          maxLength: 100
+          nullable: true
+          description: |
+            IANA timezone or UTC-offset label for entities outside Vietnam.
+            Optional — leave blank for Vietnam (UTC+7).
+          example: "Asia/Singapore"
+
+        # ── Project timeline & budget ─────────────────────────────────────────
+        timeline:
+          $ref: '#/components/schemas/ProjectTimeline'
+
+        budget:
+          type: number
+          format: double
+          minimum: 0
+          exclusiveMinimum: false
+          nullable: true
+          description: |
+            Customer's estimated budget. The team will confirm the final
+            price after reviewing the project. Optional.
+          example: 50000000
+
+        budgetCurrency:
+          allOf:
+            - $ref: '#/components/schemas/BudgetCurrency'
+          default: VND
+          description: |
+            Currency for the `budget` field. Defaults to `VND`.
+            Ignored by the backend if `budget` is null or not provided.
+
+        # ── Style & detail ────────────────────────────────────────────────────
+        currentWebsiteUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          nullable: true
+          description: URL of an existing website to redesign or use as reference. Optional.
+          example: "https://yumestudio.vn"
+
+        styleDescription:
+          type: string
+          maxLength: 2000
+          nullable: true
+          description: Free-text description of visual style preferences. Optional.
+          example: "Hiện đại, tối giản, màu chủ đạo xanh navy, phong cách chuyên nghiệp."
+
+        styleReferenceUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          nullable: true
+          description: URL of a website whose design the customer wants to reference. Optional.
+          example: "https://stripe.com"
+
+        expectedUsers:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: |
+            Rough description of expected user volume or audience.
+            Free text — e.g. "~500 users/month" or "10 internal staff". Optional.
+          example: "~500 người/tháng"
+
+        # ── Collab ────────────────────────────────────────────────────────────
+        contractType:
+          $ref: '#/components/schemas/ProjectContractType'
+
+        nda:
+          type: boolean
+          default: false
+          description: |
+            When `true`, the team will send a Non-Disclosure Agreement
+            before discussing the project. Optional (defaults to `false`).
+          example: false
+
+    # ── Updated response schema ───────────────────────────────────────────────
+
+    ProjectDetailResponse:
+      description: |
+        Extended project detail. Inherits all fields from `ProjectSummaryResponse`
+        and adds the fields below. Fields introduced by this feature are marked *(new)*.
+      allOf:
+        - $ref: '#/components/schemas/ProjectSummaryResponse'
+        - type: object
+          properties:
+            description:
+              type: string
+              example: "Hiện tại chúng tôi bán hàng qua Facebook..."
+            features:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProjectFeature'
+              example: [SHOP, PAYMENT, AUTH]
+            currentWebsiteUrl:
+              type: string
+              format: uri
+              nullable: true
+              example: "https://yumestudio.vn"
+            references:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProjectReferenceResponse'
+            recentActivity:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProjectActivityResponse'
+            # ── New fields ─────────────────────────────────────────────────
+            entityType:
+              $ref: '#/components/schemas/EntityType'
+              description: (new) Legal entity type of the project owner.
+            entityName:
+              type: string
+              nullable: true
+              description: (new) Legal name of the entity.
+              example: "Công ty TNHH FIS Studio"
+            entityPhone:
+              type: string
+              nullable: true
+              description: (new) E.164-formatted contact phone number.
+              example: "+84901234567"
+            entityEmail:
+              type: string
+              format: email
+              nullable: true
+              description: (new) Contact email address.
+              example: "contact@yumestudio.vn"
+            entityAddress:
+              type: string
+              nullable: true
+              description: (new) Physical address of the entity.
+              example: "123 Nguyễn Huệ, Q1, TP.HCM"
+            entityTaxId:
+              type: string
+              nullable: true
+              description: (new) Tax ID (Mã số thuế).
+              example: "0123456789"
+            entityTimezone:
+              type: string
+              nullable: true
+              description: (new) Working timezone (for non-Vietnam entities).
+              example: "Asia/Singapore"
+            timeline:
+              $ref: '#/components/schemas/ProjectTimeline'
+              description: (new) Delivery urgency selected by customer.
+            budget:
+              type: number
+              format: double
+              nullable: true
+              description: (new) Customer-estimated budget.
+              example: 50000000
+            budgetCurrency:
+              $ref: '#/components/schemas/BudgetCurrency'
+              description: (new) Currency of the budget estimate.
+            styleDescription:
+              type: string
+              nullable: true
+              description: (new) Visual style preferences.
+              example: "Hiện đại, tối giản, màu xanh navy."
+            styleReferenceUrl:
+              type: string
+              format: uri
+              nullable: true
+              description: (new) Reference website URL for design style.
+              example: "https://stripe.com"
+            expectedUsers:
+              type: string
+              nullable: true
+              description: (new) Rough expected user volume.
+              example: "~500 người/tháng"
+            contractType:
+              $ref: '#/components/schemas/ProjectContractType'
+              description: (new) Preferred contract arrangement.
+            nda:
+              type: boolean
+              description: (new) Whether the customer requested an NDA.
+              example: false
+
+    # ── Re-declared for self-contained reference ──────────────────────────────
+
+    ProjectSummaryResponse:
+      type: object
+      description: Lightweight project summary used in list views.
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        code:
+          type: string
+          example: FIS-2025-0001
+        name:
+          type: string
+          example: "Website bán hàng FIS Studio"
+        type:
+          $ref: '#/components/schemas/ProjectType'
+        stage:
+          $ref: '#/components/schemas/ProjectStage'
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        progress:
+          type: integer
+          description: Completion % derived from stage (REQUIREMENTS=8 … HANDOVER=100)
+          example: 8
+        budget:
+          type: number
+          format: double
+          nullable: true
+          example: 50000000
+        price:
+          type: number
+          format: double
+          nullable: true
+          description: Official price set by the team after reviewing the project.
+          example: null
+        paid:
+          type: number
+          format: double
+          example: 0
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          example: null
+        leadName:
+          type: string
+          nullable: true
+          example: null
+        customerName:
+          type: string
+          example: "John Doe"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2025-10-01T08:00:00"
+
+    ProjectStage:
+      type: string
+      enum: [REQUIREMENTS, DESIGN, SIGN_OFF, BUILD, HANDOVER]
+
+    ProjectStatus:
+      type: string
+      enum: [ACTIVE, COMPLETED, CANCELLED]
+
+    ProjectReferenceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          example: brand-guide.pdf
+        kind:
+          type: string
+          example: pdf
+        fileSize:
+          type: string
+          nullable: true
+          example: "2.4 MB"
+        url:
+          type: string
+          example: "https://storage.fis.studio/refs/brand-guide.pdf"
+
+    ProjectActivityResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        actorName:
+          type: string
+          example: "Tuan Anh"
+        action:
+          type: string
+          example: "Project created"
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          description: Payload — type varies by endpoint
+
+    ErrorApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Validation failed"
+        data:
+          nullable: true
+          example: null
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid JWT token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApiResponse'
+          example:
+            success: false
+            message: Unauthorized access
+            data: null
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Backend implementation notes
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 1. MULTIPART PARSING
+#    Parse `data` part as JSON (MediaType = application/json).
+#    Parse `files` as List<MultipartFile>. Validate before persisting:
+#      - Count ≤ 6
+#      - Each size ≤ 20 971 520 bytes (20 MB)
+#      - ContentType ∈ { image/png, image/jpeg, application/pdf }
+#
+# 2. PHONE VALIDATION
+#    entityPhone must match E.164: /^\+\d{7,15}$/
+#    Frontend sends prefix + number concatenated, e.g. "+84901234567"
+#
+# 3. CONTRACT TYPE RESTRICTION
+#    Only FIXED_PRICE is currently active. Reject TIME_MATERIAL and
+#    RETAINER with 400 until those modes are implemented:
+#      message: "contractType TIME_MATERIAL is not yet available"
+#
+# 4. ENTITY ILLEGAL-BUSINESS CHECK
+#    If entityName or description contains keywords flagged by the
+#    content-moderation rule set, return 422 with the policy message.
+#
+# 5. PRICE FIELD
+#    `price` on ProjectSummaryResponse stays null until an admin sets it.
+#    `budget` is the customer's estimate; do not use it as the project price.
+#
+# 6. PROJECT CODE
+#    Auto-generated: FIS-{YYYY}-{zero-padded 4-digit sequence}.
+#    Sequence resets per calendar year.
+#
+# 7. GET /api/projects/{id} — RESPONSE MIGRATION
+#    All new fields (entityType, entityName, entityPhone, entityAddress,
+#    entityEmail, entityTaxId, entityTimezone, timeline, budget, budgetCurrency,
+#    styleDescription, styleReferenceUrl, expectedUsers, contractType, nda)
+#    MUST be persisted to the project record on creation and returned in the
+#    GET response. For projects created before this feature, return null for
+#    all new nullable fields.
+#
+# 8. DESCRIPTION VALIDATION
+#    Validate that `description` is not blank after trimming whitespace (minLength: 1).
+#    The frontend does not enforce a character minimum beyond non-empty — backend
+#    should match this to avoid spurious 400 errors.
+# ─────────────────────────────────────────────────────────────────────────────

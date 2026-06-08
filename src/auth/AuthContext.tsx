@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import axios from 'axios'
 import { authApi, type AuthResponse } from '../api/auth'
 import { getSession, setSession, clearSession, type AuthSession } from './session'
@@ -33,6 +33,12 @@ function extractMessage(err: unknown, fallback: string): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(getSession)
+
+  useEffect(() => {
+    const handleForceLogout = () => setSessionState(null)
+    window.addEventListener('auth:logout', handleForceLogout)
+    return () => window.removeEventListener('auth:logout', handleForceLogout)
+  }, [])
 
   const login = useCallback(async (email: string, password: string) => {
     try {

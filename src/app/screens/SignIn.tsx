@@ -31,7 +31,7 @@ function buildGoogleAuthUrl(): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
 }
 
-export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string }) {
+export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionExpired }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string; sessionExpired?: boolean }) {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -66,6 +66,12 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError }: { onSi
           </div>
           <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
+
+          {sessionExpired && (
+            <div style={{ padding: '10px 14px', marginBottom: 16, background: 'rgba(234,179,8,.1)', border: '1px solid rgba(234,179,8,.35)', borderRadius: 8, fontSize: 13, color: '#92400E' }}>
+              {t('signin.sessionExpired')}
+            </div>
+          )}
 
           <a href={buildGoogleAuthUrl()} style={{
             width: '100%', padding: '14px 18px',

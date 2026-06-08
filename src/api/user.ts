@@ -24,4 +24,9 @@ export const userApi = {
     apiClient
       .put<ApiResult<NotificationPreferenceResponse>>('/api/users/me/notification-preferences', data)
       .then((r) => r.data),
+
+  consentPrivacyPolicy: (accepted: boolean) =>
+    apiClient
+      .patch<ApiResult<null>>('/api/users/me/privacy-policy-consent', { accepted })
+      .then((r) => r.data),
 }

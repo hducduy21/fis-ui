@@ -6,12 +6,11 @@ import { useUserProfile } from '../auth/UserProfileContext'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
-type NavKey = 'dashboard' | 'projects' | 'proposal' | 'payments' | 'notifications' | 'settings'
+type NavKey = 'dashboard' | 'projects' | 'payments' | 'notifications' | 'settings'
 
 const NAV_PATHS: Record<NavKey, string> = {
   dashboard: '/app/dashboard',
   projects: '/app/projects',
-  proposal: '/app/proposal',
   payments: '/app/payments',
   notifications: '/app/notifications',
   settings: '/app/settings',
@@ -42,7 +41,6 @@ export function Sidebar({
   const items: { key: NavKey; labelKey: string; icon: JSX.Element; badge?: string; count?: number }[] = [
     { key: 'dashboard', labelKey: 'nav.dashboard', icon: <Ico.home /> },
     { key: 'projects', labelKey: 'nav.projects', icon: <Ico.folder /> },
-    { key: 'proposal', labelKey: 'nav.proposal', icon: <Ico.doc />, badge: t('nav.newBadge') },
     { key: 'payments', labelKey: 'nav.payments', icon: <Ico.card /> },
     { key: 'notifications', labelKey: 'nav.notifications', icon: <Ico.bell />, count: unread },
     { key: 'settings', labelKey: 'nav.settings', icon: <Ico.cog /> },

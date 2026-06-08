@@ -2,6 +2,7 @@ import { apiClient } from './client'
 import type {
   ApiResult, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
+  UpdateProjectLinksRequest,
 } from './types'
 
 export const projectsApi = {
@@ -34,5 +35,15 @@ export const projectsApi = {
   references: (id: number) =>
     apiClient
       .get<ApiResult<ProjectReferenceResponse[]>>(`/api/projects/${id}/references`)
+      .then((r) => r.data),
+
+  reference: (id: number, referenceId: number) =>
+    apiClient
+      .get<ApiResult<ProjectReferenceResponse>>(`/api/projects/${id}/references/${referenceId}`)
+      .then((r) => r.data),
+
+  updateLinks: (id: number, body: UpdateProjectLinksRequest) =>
+    apiClient
+      .patch<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/links`, body)
       .then((r) => r.data),
 }

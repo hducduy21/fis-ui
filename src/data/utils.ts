@@ -2,7 +2,7 @@ import type { ProjectStage, ProjectType } from '../api/types'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
-  'REQUIREMENTS', 'DESIGN', 'SIGN_OFF', 'BUILD', 'HANDOVER',
+  'REQUIREMENTS', 'SIGN_OFF', 'BUILD', 'HANDOVER',
 ]
 
 export function stageIndex(stage: ProjectStage): number {

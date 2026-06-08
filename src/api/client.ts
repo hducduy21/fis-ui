@@ -39,6 +39,8 @@ async function doRefresh(): Promise<string | null> {
     // refresh request itself failed (network error, 5xx, etc.)
   }
   clearSession()
+  sessionStorage.setItem('fis_session_expired', '1')
+  window.dispatchEvent(new Event('auth:logout'))
   return null
 }
 

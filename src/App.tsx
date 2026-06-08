@@ -5,7 +5,6 @@ import { ScreenSignIn } from './app/screens/SignIn'
 import { ScreenDashboard } from './app/screens/Dashboard'
 import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
 import { ScreenNewProject } from './app/screens/NewProject'
-import { ScreenProposal } from './app/screens/Proposal'
 import { ScreenPayments } from './app/screens/Payments'
 import { ScreenNotifications } from './app/screens/Notifications'
 import { ScreenSettings } from './app/screens/Settings'
@@ -13,22 +12,23 @@ import { ScreenRegister } from './app/screens/Register'
 import { GoogleCallback } from './app/screens/GoogleCallback'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
-import { UserProfileProvider } from './auth/UserProfileContext'
+import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
+import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { useAsync } from './hooks/useAsync'
 import { notificationsApi } from './api/notifications'
+import { userApi } from './api/user'
 import { makeT } from './data/i18n'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
 
-type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'new' | 'proposal' | 'payments' | 'notifications' | 'settings'
+type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'new' | 'payments' | 'notifications' | 'settings'
 
 const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => { title: string; sub?: string; breadcrumbs?: string[] }> = {
   dashboard: (t) => ({ title: t('nav.dashboard') }),
   projects: (t) => ({ title: t('nav.projects') }),
   'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
   new: (t) => ({ title: t('nav.newProject') }),
-  proposal: (t) => ({ title: t('nav.proposal') }),
   payments: (t) => ({ title: t('nav.payments') }),
   notifications: (t) => ({ title: t('nav.notifications') }),
   settings: (t) => ({ title: t('nav.settings') }),
@@ -40,7 +40,6 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   if (pathname === '/app/projects') return { key: 'projects' }
   const detailMatch = pathname.match(/^\/app\/projects\/([^/]+)$/)
   if (detailMatch) return { key: 'project-detail' }
-  if (pathname === '/app/proposal') return { key: 'proposal' }
   if (pathname === '/app/payments') return { key: 'payments' }
   if (pathname === '/app/notifications') return { key: 'notifications' }
   if (pathname === '/app/settings') return { key: 'settings' }
@@ -58,7 +57,9 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const { session } = useAuth()
   if (session) return <Navigate to="/app" replace />
   const googleError = searchParams.get('error') ?? undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} googleError={googleError} />
+  const sessionExpired = sessionStorage.getItem('fis_session_expired') === '1'
+  if (sessionExpired) sessionStorage.removeItem('fis_session_expired')
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} googleError={googleError} sessionExpired={sessionExpired} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -78,6 +79,27 @@ function AppShell({ dark, setDark, lang, setLang }: {
 
   const { data: notifications, refetch: refetchNotifs } = useAsync(notificationsApi.list)
   const unread = notifications?.filter((n) => !n.read).length ?? 0
+
+  const { profile, loading: profileLoading, refetch: refetchProfile } = useUserProfile()
+  const [showConsentModal, setShowConsentModal] = useState(false)
+
+  useEffect(() => {
+    if (!profileLoading && profile?.privacyPolicyAccepted === false) {
+      setShowConsentModal(true)
+    }
+  }, [profile, profileLoading])
+
+  async function handleConsentAccept() {
+    await userApi.consentPrivacyPolicy(true)
+    setShowConsentModal(false)
+    refetchProfile()
+  }
+
+  async function handleConsentDecline() {
+    await userApi.consentPrivacyPolicy(false)
+    await logout()
+    navigate('/', { replace: true })
+  }
 
   async function handleLogout() {
     await logout()
@@ -119,7 +141,6 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="projects" element={<ScreenProjects t={t} />} />
             <Route path="projects/new" element={<ScreenNewProject t={t} />} />
             <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
-            <Route path="proposal" element={<ScreenProposal t={t} onDecision={refetchNotifs} />} />
             <Route path="payments" element={<ScreenPayments t={t} />} />
             <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
             <Route path="settings" element={<ScreenSettings t={t} />} />
@@ -127,6 +148,9 @@ function AppShell({ dark, setDark, lang, setLang }: {
           </Routes>
         </main>
       </div>
+      {showConsentModal && (
+        <PrivacyPolicyModal t={t} onAccept={handleConsentAccept} onDecline={handleConsentDecline} />
+      )}
     </div>
   )
 }

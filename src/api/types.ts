@@ -10,7 +10,7 @@ export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'FLEX' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
-export type ProjectStage = 'REQUIREMENTS' | 'DESIGN' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
+export type ProjectStage = 'REQUIREMENTS' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 export type ProjectFeature =
   | 'CONTACT' | 'BLOG' | 'CMS' | 'FAQ' | 'GALLERY' | 'TESTIMONIALS' | 'COUNTDOWN' | 'SEARCH' | 'NEWSLETTER'
@@ -22,7 +22,7 @@ export type ProjectFeature =
 export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
-export type NotificationKind = 'DESIGN' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
+export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 
 export interface ApiResult<T> {
@@ -41,6 +41,7 @@ export interface UserProfileResponse {
   role: UserRole
   avatarHue: number
   createdAt: string
+  privacyPolicyAccepted: boolean | null
 }
 
 export interface NotificationPreferenceResponse {
@@ -98,8 +99,19 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   inspirationUrl?: string | null
   currentWebsiteUrl?: string | null
   complexity?: ProjectComplexity
-  references: ProjectReferenceResponse[]
+  references?: ProjectReferenceResponse[]
   recentActivity: ProjectActivityResponse[]
+  designLink?: string | null
+  documentsLink?: string | null
+  repoLink?: string | null
+  meetingLink?: string | null
+}
+
+export interface UpdateProjectLinksRequest {
+  designLink?: string | null
+  documentsLink?: string | null
+  repoLink?: string | null
+  meetingLink?: string | null
 }
 
 export interface ProposalResponse {

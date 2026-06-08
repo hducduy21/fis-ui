@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
@@ -105,7 +105,63 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const { id } = useParams<{ id: string }>()
   const projectId = parseInt(id ?? '0', 10)
 
-  const { data: project, loading, error } = useAsync(() => projectsApi.get(projectId), [projectId])
+  const { data: project, loading, error, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
+  const { data: refList, loading: refsLoading } = useAsync(() => projectsApi.references(projectId), [projectId])
+
+  const [downloading, setDownloading] = useState<Set<number>>(new Set())
+  const [linksPopupOpen, setLinksPopupOpen] = useState(false)
+  const [linkForm, setLinkForm] = useState({ designLink: '', documentsLink: '', repoLink: '', meetingLink: '' })
+  const [savingLinks, setSavingLinks] = useState(false)
+  const popupRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (project) {
+      setLinkForm({ designLink: project.designLink ?? '', documentsLink: project.documentsLink ?? '', repoLink: project.repoLink ?? '', meetingLink: project.meetingLink ?? '' })
+    }
+  }, [project])
+
+  useEffect(() => {
+    if (!linksPopupOpen) return
+    function onOutside(e: globalThis.MouseEvent) {
+      if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
+        setLinksPopupOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onOutside)
+    return () => document.removeEventListener('mousedown', onOutside)
+  }, [linksPopupOpen])
+
+  const handleSaveLinks = useCallback(async () => {
+    setSavingLinks(true)
+    try {
+      await projectsApi.updateLinks(projectId, {
+        designLink: linkForm.designLink || null,
+        documentsLink: linkForm.documentsLink || null,
+        repoLink: linkForm.repoLink || null,
+        meetingLink: linkForm.meetingLink || null,
+      })
+      setLinksPopupOpen(false)
+      refetchProject()
+    } finally {
+      setSavingLinks(false)
+    }
+  }, [projectId, linkForm, refetchProject])
+
+  const handleDownload = useCallback(async (refId: number) => {
+    setDownloading((prev) => new Set(prev).add(refId))
+    try {
+      const result = await projectsApi.reference(projectId, refId)
+      if (result.success && result.data?.url) {
+        window.open(result.data.url, '_blank', 'noreferrer')
+      }
+    } finally {
+      setDownloading((prev) => {
+        const next = new Set(prev)
+        next.delete(refId)
+        return next
+      })
+    }
+  }, [projectId])
 
   if (loading) return <Spinner t={t} />
   if (error || !project) return <Navigate to="/app/projects" replace />
@@ -130,9 +186,119 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · $' + p.price.toLocaleString() : ''}</p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {p.designLink && (
+            <a href={p.designLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+              <Button kind="secondary" size="md" icon={<Ico.external style={{ fontSize: 13 }} />}>{t('detail.goToDesign')}</Button>
+            </a>
+          )}
+          {p.documentsLink && (
+            <a href={p.documentsLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+              <Button kind="secondary" size="md" icon={<Ico.doc style={{ fontSize: 13 }} />}>{t('detail.goToDocs')}</Button>
+            </a>
+          )}
+          {p.repoLink && (
+            <a href={p.repoLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+              <Button kind="secondary" size="md" icon={<Ico.code style={{ fontSize: 13 }} />}>{t('detail.goToRepo')}</Button>
+            </a>
+          )}
+          {p.meetingLink && (
+            <a href={p.meetingLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+              <Button kind="secondary" size="md" icon={<Ico.spark style={{ fontSize: 13 }} />}>{t('detail.goToMeeting')}</Button>
+            </a>
+          )}
           <Button kind="secondary" size="md" icon={<Ico.msg style={{ fontSize: 14 }} />}>{t('common.messageTeam')}</Button>
-          <Button kind="primary" size="md" onClick={() => navigate(`/app/proposal?projectId=${p.id}`)} icon={<Ico.arrow style={{ fontSize: 14 }} />}>{t('common.reviewProposal')}</Button>
+          {/* Link settings popup */}
+          <div style={{ position: 'relative' }} ref={popupRef}>
+            <button
+              onClick={() => setLinksPopupOpen((v) => !v)}
+              title={t('detail.linkSettings')}
+              style={{
+                width: 36, height: 36, borderRadius: 8,
+                background: linksPopupOpen ? 'var(--ink-100)' : 'transparent',
+                border: '1px solid var(--app-border)', color: 'var(--app-ink)',
+                cursor: 'pointer', display: 'inline-flex', alignItems: 'center',
+                justifyContent: 'center', fontSize: 16, transition: 'background .15s',
+              }}
+            >
+              <Ico.cog />
+            </button>
+            {linksPopupOpen && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                width: 320, background: 'var(--app-surface)',
+                border: '1px solid var(--app-border)', borderRadius: 12,
+                boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 18, zIndex: 200,
+              }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>
+                  {t('detail.linkSettings')}
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                    {t('detail.designLink')}
+                  </label>
+                  <input
+                    type="url"
+                    value={linkForm.designLink}
+                    onChange={(e) => setLinkForm((prev) => ({ ...prev, designLink: e.target.value }))}
+                    placeholder="https://figma.com/..."
+                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                    {t('detail.documentsLink')}
+                  </label>
+                  <input
+                    type="url"
+                    value={linkForm.documentsLink}
+                    onChange={(e) => setLinkForm((prev) => ({ ...prev, documentsLink: e.target.value }))}
+                    placeholder="https://notion.so/..."
+                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
+                  />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                    {t('detail.repoLink')}
+                  </label>
+                  <input
+                    type="url"
+                    value={linkForm.repoLink}
+                    onChange={(e) => setLinkForm((prev) => ({ ...prev, repoLink: e.target.value }))}
+                    placeholder="https://github.com/..."
+                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
+                  />
+                </div>
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+                    {t('detail.meetingLink')}
+                  </label>
+                  <input
+                    type="url"
+                    value={linkForm.meetingLink}
+                    onChange={(e) => setLinkForm((prev) => ({ ...prev, meetingLink: e.target.value }))}
+                    placeholder="https://meet.google.com/..."
+                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <button
+                    onClick={() => { setLinksPopupOpen(false); setLinkForm({ designLink: p.designLink ?? '', documentsLink: p.documentsLink ?? '', repoLink: p.repoLink ?? '', meetingLink: p.meetingLink ?? '' }) }}
+                    style={{ padding: '7px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', cursor: 'pointer' }}
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    onClick={handleSaveLinks}
+                    disabled={savingLinks}
+                    style={{ padding: '7px 14px', background: 'var(--blue-600)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: savingLinks ? 'default' : 'pointer', opacity: savingLinks ? 0.6 : 1 }}
+                  >
+                    {t('common.save')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -197,12 +363,15 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </button>
             </div>
             <div style={{ padding: '8px 0' }}>
-              {(p.references ?? []).length === 0 ? (
+              {refsLoading ? (
+                <div style={{ padding: '20px', fontSize: 13, color: 'var(--app-ink3)', textAlign: 'center' }}>{t('common.loading')}</div>
+              ) : (refList ?? []).length === 0 ? (
                 <div style={{ padding: '20px', fontSize: 13, color: 'var(--app-ink3)', textAlign: 'center' }}>{t('common.noFiles')}</div>
               ) : (
-                (p.references ?? []).map((f) => {
-                  const colors: Record<string, string> = { pdf: '#F43F5E', svg: '#0B5FFF', zip: '#F59E0B', fig: '#7C3AED', url: '#10B981' }
+                (refList ?? []).map((f) => {
+                  const colors: Record<string, string> = { pdf: '#F43F5E', image: '#0B5FFF', zip: '#F59E0B', fig: '#7C3AED', url: '#10B981' }
                   const c = colors[f.kind] || '#6B7280'
+                  const isDownloading = downloading.has(f.id)
                   return (
                     <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px' }}>
                       <div style={{ width: 32, height: 32, borderRadius: 6, background: `color-mix(in oklab, ${c} 14%, transparent)`, color: c, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase' }}>{f.kind}</div>
@@ -210,9 +379,13 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                         <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--app-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</div>
                         {f.fileSize && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{f.fileSize}</div>}
                       </div>
-                      <a href={f.url} target="_blank" rel="noreferrer" style={{ display: 'flex', background: 'transparent', border: 'none', color: 'var(--app-ink3)', cursor: 'pointer', padding: 6, borderRadius: 6 }}>
+                      <button
+                        disabled={isDownloading}
+                        onClick={() => handleDownload(f.id)}
+                        style={{ display: 'flex', background: 'transparent', border: 'none', color: isDownloading ? 'var(--app-ink3)' : 'var(--app-ink2)', cursor: isDownloading ? 'default' : 'pointer', padding: 6, borderRadius: 6, opacity: isDownloading ? 0.5 : 1 }}
+                      >
                         <Ico.download style={{ fontSize: 14 }} />
-                      </a>
+                      </button>
                     </div>
                   )
                 })

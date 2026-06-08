@@ -6,17 +6,17 @@ import { relativeTime } from '../../data/utils'
 import type { NotificationKind } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
-type Filter = 'all' | 'unread' | 'design' | 'payment'
+type Filter = 'all' | 'unread' | 'build' | 'payment'
 
 const ICO_BY_KIND: Record<NotificationKind, JSX.Element> = {
-  DESIGN: <Ico.doc />,
+  BUILD: <Ico.doc />,
   PAYMENT: <Ico.card />,
   UPLOAD: <Ico.upload />,
   GENERAL: <Ico.spark />,
 }
 
 const COLOR_BY_KIND: Record<NotificationKind, string> = {
-  DESIGN: 'var(--blue-600)',
+  BUILD: 'var(--blue-600)',
   PAYMENT: '#F59E0B',
   UPLOAD: '#7C3AED',
   GENERAL: '#10B981',
@@ -31,7 +31,7 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
 
   const shown = notifs.filter((n) => {
     if (filter === 'unread') return !n.read
-    if (filter === 'design') return n.kind === 'DESIGN'
+    if (filter === 'build') return n.kind === 'BUILD'
     if (filter === 'payment') return n.kind === 'PAYMENT'
     return true
   })
@@ -51,7 +51,7 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
   const filters: { k: Filter; l: string }[] = [
     { k: 'all', l: t('notif.f_all') },
     { k: 'unread', l: unreadCount > 0 ? t('notif.unreadCount', { n: unreadCount }) : t('notif.f_unread') },
-    { k: 'design', l: t('notif.f_design') },
+    { k: 'build', l: t('notif.f_build') },
     { k: 'payment', l: t('notif.f_payment') },
   ]
 

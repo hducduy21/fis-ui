@@ -155,9 +155,9 @@ export function ScreenDashboard({ t }: { t: TFn }) {
             )}
             <div style={{ padding: '14px 16px', borderRadius: 10, background: 'color-mix(in oklab, var(--blue-600) 8%, var(--app-surface))', border: '1px solid color-mix(in oklab, var(--blue-600) 25%, var(--app-border))' }}>
               <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--blue-600)', marginBottom: 4, letterSpacing: '-0.005em' }}>{t('dash.nextAction')}</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 8, letterSpacing: '-0.01em' }}>{t('dash.reviewV3')}</div>
-              <button onClick={() => navigate(`/app/proposal?projectId=${featuredProject.id}`)} style={{ padding: '7px 12px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {t('dash.reviewBtn')} <Ico.arrow style={{ fontSize: 12 }} />
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 8, letterSpacing: '-0.01em' }}>{t('dash.viewProject')}</div>
+              <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '7px 12px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {t('common.openProject')} <Ico.arrow style={{ fontSize: 12 }} />
               </button>
             </div>
           </div>
@@ -223,8 +223,8 @@ export function ScreenDashboard({ t }: { t: TFn }) {
           <div>
             {notifList.slice(0, 3).map((n, i) => (
               <div key={n.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 20px', borderBottom: i < 2 ? '1px solid var(--app-border)' : 'none', background: !n.read ? 'rgba(11,95,255,.02)' : 'transparent' }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: n.kind === 'DESIGN' ? 'color-mix(in oklab, var(--stage-design) 14%, transparent)' : n.kind === 'PAYMENT' ? 'color-mix(in oklab, var(--stage-handover) 14%, transparent)' : n.kind === 'UPLOAD' ? 'color-mix(in oklab, var(--stage-requirements) 14%, transparent)' : 'var(--ink-100)', color: n.kind === 'DESIGN' ? 'var(--stage-design)' : n.kind === 'PAYMENT' ? 'var(--stage-handover)' : n.kind === 'UPLOAD' ? 'var(--stage-requirements)' : 'var(--app-ink2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  {n.kind === 'DESIGN' ? <Ico.doc style={{ fontSize: 15 }} /> : n.kind === 'PAYMENT' ? <Ico.card style={{ fontSize: 15 }} /> : n.kind === 'UPLOAD' ? <Ico.upload style={{ fontSize: 15 }} /> : <Ico.spark style={{ fontSize: 15 }} />}
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: n.kind === 'BUILD' ? 'color-mix(in oklab, var(--stage-build) 14%, transparent)' : n.kind === 'PAYMENT' ? 'color-mix(in oklab, var(--stage-handover) 14%, transparent)' : n.kind === 'UPLOAD' ? 'color-mix(in oklab, var(--stage-requirements) 14%, transparent)' : 'var(--ink-100)', color: n.kind === 'BUILD' ? 'var(--stage-build)' : n.kind === 'PAYMENT' ? 'var(--stage-handover)' : n.kind === 'UPLOAD' ? 'var(--stage-requirements)' : 'var(--app-ink2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  {n.kind === 'BUILD' ? <Ico.doc style={{ fontSize: 15 }} /> : n.kind === 'PAYMENT' ? <Ico.card style={{ fontSize: 15 }} /> : n.kind === 'UPLOAD' ? <Ico.upload style={{ fontSize: 15 }} /> : <Ico.spark style={{ fontSize: 15 }} />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em' }}>{n.title}</div>
