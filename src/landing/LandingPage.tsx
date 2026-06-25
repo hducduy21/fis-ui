@@ -1,8 +1,9 @@
 import { useState, useEffect, type JSX } from 'react'
 import { FIS_COPY, type Lang } from '../data/copy'
-import { FisMark, Pill, Button, Avatar, TechLogo, Ico, LangSwitch } from '../components/shared'
+import { Pill, Button, Avatar, TechLogo, Ico, LangSwitch, StagePipeline } from '../components/shared'
 import { BuildMock } from './BuildMock'
-import type { AppLang } from '../data/i18n'
+import { makeT, type AppLang } from '../data/i18n'
+import { STAGES } from '../data/mock'
 import founderImg from '../assets/founder.png'
 
 export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean; onOpenApp: () => void }) {
@@ -14,6 +15,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
   const surface2 = dark ? '#0F1426' : 'var(--ink-50)'
   const border = dark ? 'rgba(255,255,255,.10)' : 'var(--ink-200)'
 
+  const appT = makeT(lang as AppLang)
   const [step, setStep] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setStep((s) => (s + 1) % 4), 2400)
@@ -23,18 +25,18 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
   return (
     <div style={{ background: surface, fontFamily: 'var(--font-sans)', color: ink, lineHeight: 1.5 }}>
       {/* NAV */}
-      <nav style={{
+      <nav className="lp-nav" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '18px 56px', borderBottom: `1px solid ${border}`,
         background: dark ? 'rgba(10,14,26,.85)' : 'rgba(255,255,255,.85)',
-        backdropFilter: 'blur(12px)', position: 'sticky', top: 0, zIndex: 10,
+        backdropFilter: 'blur(12px)', position: 'sticky', top: 0, zIndex: 10, gap: 12,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <FisMark size={30} dark={dark} />
+          <img src="/logo/fis-icon-blue.png" alt="FIS" width={30} height={30} style={{ display: 'block', objectFit: 'contain' }} />
           <span style={{ fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: ink }}>FIS</span>
           <Pill style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px' }}>{t.badgeShort}</Pill>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 14, fontWeight: 500, color: ink2 }}>
+        <div className="lp-nav-links" style={{ alignItems: 'center', gap: 28, fontSize: 14, fontWeight: 500, color: ink2 }}>
           <a href="#process" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.process}</a>
           <a href="#pricing" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.pricing}</a>
           <a href="#team" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.team}</a>
@@ -47,16 +49,17 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       </nav>
 
       {/* HERO */}
-      <section style={{
+      <section className="lp-section" style={{
         padding: '80px 56px 100px',
         background: dark ? 'var(--ink-950)' : 'linear-gradient(180deg, #FCFCFE 0%, #fff 100%)',
         position: 'relative', overflow: 'hidden',
       }}>
         <div style={{ position: 'absolute', top: -100, right: -100, width: 500, height: 500, borderRadius: 250, background: 'radial-gradient(circle, rgba(11,95,255,.10), transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1280, margin: '0 auto', display: 'grid', gridTemplateColumns: '1.05fr 1fr', gap: 64, alignItems: 'center', position: 'relative' }}>
+        <div style={{ maxWidth: 1280, margin: '0 auto', position: 'relative' }}>
+        <div className="lp-hero">
           <div>
             <Pill dark={dark} dot style={{ marginBottom: 24 }}>{v.eyebrow}</Pill>
-            <h1 className="fis-display" style={{ fontSize: 78, fontWeight: 700, lineHeight: 0.98, color: ink, margin: '0 0 24px', letterSpacing: '-0.045em' }}>
+            <h1 className="fis-display lp-h1" style={{ fontSize: 78, fontWeight: 700, lineHeight: 0.98, color: ink, margin: '0 0 24px', letterSpacing: '-0.045em' }}>
               {v.h1a} <span style={{ color: 'var(--blue-600)' }}>{v.h1b}</span>
               <br />{v.h1c}
             </h1>
@@ -83,19 +86,22 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
               </div>
             </div>
           </div>
-          <BuildMock step={step} dark={dark} lang={lang} />
+          <div className="lp-hero-mock">
+            <BuildMock step={step} dark={dark} lang={lang} />
+          </div>
+        </div>
         </div>
       </section>
 
       {/* WHY */}
-      <section style={{ padding: '80px 64px', background: surface2 }}>
+      <section className="lp-section" style={{ padding: '80px 64px', background: surface2 }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ maxWidth: 680, marginBottom: 48 }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Why FIS</Pill>
-            <h2 className="fis-display" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.why.title}</h2>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.why.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.why.sub}</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, background: border, borderRadius: 18, overflow: 'hidden', border: `1px solid ${border}` }}>
+          <div className="lp-3col" style={{ gap: 1, background: border, borderRadius: 18, overflow: 'hidden', border: `1px solid ${border}` }}>
             {t.why.items.map((it, i) => {
               const icons = [<Ico.bolt />, <Ico.spark />, <Ico.shield />]
               return (
@@ -117,76 +123,41 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         </div>
       </section>
 
-      {/* PROCESS */}
-      <section id="process" style={{ padding: '100px 64px', background: surface }}>
-        <div style={{ maxWidth: 920, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Process</Pill>
-            <h2 className="fis-display" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.process.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.process.sub}</p>
-          </div>
-          <div style={{ position: 'relative', paddingLeft: 56 }}>
-            <div style={{ position: 'absolute', left: 24, top: 24, bottom: 24, width: 2, background: dark ? 'rgba(92,130,255,.2)' : 'var(--blue-100)' }} />
-            {t.process.steps.map((s, i) => (
-              <div key={i} style={{
-                position: 'relative', padding: '18px 28px', marginBottom: 14,
-                borderRadius: 14, background: dark ? '#0F1426' : '#fff',
-                border: `1px solid ${border}`, boxShadow: dark ? 'none' : '0 1px 2px rgba(11,17,47,.04)',
-              }}>
-                <div style={{
-                  position: 'absolute', left: -56, top: 18, width: 50, height: 50, borderRadius: 25,
-                  background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)',
-                  color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontWeight: 700, fontSize: 14, fontFamily: 'var(--font-mono)',
-                  boxShadow: '0 6px 14px rgba(11,95,255,.3)',
-                }}>{s.n}</div>
-                <h3 className="fis-display" style={{ fontSize: 19, fontWeight: 700, color: ink, margin: '0 0 6px', letterSpacing: '-0.015em' }}>{s.t}</h3>
-                <p style={{ fontSize: 14.5, color: ink2, margin: 0, lineHeight: 1.5 }}>{s.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PRICING */}
-      <section id="pricing" style={{ padding: '100px 64px', background: surface2 }}>
+      {/* PLATFORMS */}
+      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 48 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Pricing</Pill>
-            <h2 className="fis-display" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.pricing.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.pricing.sub}</p>
+          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
+            <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Chúng tôi xây gì' : 'What we build'}</Pill>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.platforms.title}</h2>
+            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.platforms.sub}</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
-            {t.pricing.plans.map((p, i) => {
-              const featured = 'featured' in p ? p.featured : false
+          <div className="lp-3col" style={{ gap: 16 }}>
+            {t.platforms.items.map((item, i) => {
+              const platformIcons: Record<string, JSX.Element> = {
+                globe: <Ico.globe />, mobile: <Ico.mobile />, cog: <Ico.cog />,
+                grid: <Ico.grid />, bag: <Ico.bag />, bolt: <Ico.bolt />,
+              }
+              const accentColors = ['var(--blue-600)', '#7C3AED', '#0891B2', '#059669', '#DC2626', '#D97706']
+              const accent = accentColors[i]
               return (
                 <div key={i} style={{
-                  padding: 30, borderRadius: 18, position: 'relative',
-                  background: dark ? (featured ? '#142658' : '#0B0F1F') : (featured ? 'var(--ink-950)' : '#fff'),
-                  color: featured ? '#fff' : ink,
-                  border: featured ? '1px solid var(--blue-600)' : `1px solid ${border}`,
-                  boxShadow: featured ? '0 20px 40px rgba(11,17,47,.18), 0 0 0 4px rgba(11,95,255,.08)' : 'none',
+                  padding: '28px 28px', borderRadius: 18,
+                  background: dark ? '#0F1426' : '#fff',
+                  border: `1px solid ${border}`,
+                  boxShadow: dark ? 'none' : '0 1px 4px rgba(11,17,47,.05)',
+                  transition: 'transform .15s, box-shadow .15s',
                 }}>
-                  {featured && (
-                    <Pill style={{ background: 'var(--blue-600)', color: '#fff', boxShadow: 'none', position: 'absolute', top: 18, right: 18, fontWeight: 600 }}>
-                      {p.tag}
-                    </Pill>
-                  )}
-                  <div style={{ fontSize: 15, fontWeight: 600, opacity: 0.7, marginBottom: 14 }}>{p.name}</div>
-                  <div style={{ marginBottom: 14 }}>
-                    <div className="fis-display" style={{ fontSize: 40, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 }}>{p.price.usd}</div>
-                    <div style={{ fontSize: 13, opacity: 0.6, marginTop: 4 }}>≈ {p.price.vnd}</div>
+                  <div style={{
+                    width: 42, height: 42, borderRadius: 12, marginBottom: 18,
+                    background: `color-mix(in oklab, ${accent} 12%, transparent)`,
+                    color: accent,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
+                    border: `1px solid color-mix(in oklab, ${accent} 20%, transparent)`,
+                  }}>
+                    {platformIcons[item.icon]}
                   </div>
-                  <div style={{ fontSize: 13.5, opacity: featured ? 0.85 : 0.65, marginBottom: 22, paddingBottom: 22, borderBottom: `1px solid ${featured ? 'rgba(255,255,255,.14)' : border}` }}>{p.for}</div>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 24px', display: 'grid', gap: 10 }}>
-                    {p.features.map((f, j) => (
-                      <li key={j} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.4 }}>
-                        <span style={{ color: featured ? '#5C82FF' : 'var(--blue-600)', flexShrink: 0, fontSize: 14, marginTop: 2 }}><Ico.check /></span>
-                        <span style={{ opacity: featured ? 0.95 : 1 }}>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button kind={featured ? 'primary' : 'secondary'} size="md" dark={!featured && dark} style={{ width: '100%', justifyContent: 'center' }} onClick={onOpenApp}>{p.cta}</Button>
+                  <h3 className="fis-display" style={{ fontSize: 18, fontWeight: 700, color: ink, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{item.t}</h3>
+                  <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
                 </div>
               )
             })}
@@ -194,15 +165,175 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         </div>
       </section>
 
+      {/* AUDIENCE */}
+      <section className="lp-section" style={{ padding: '80px 64px', background: surface2 }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ maxWidth: 680, marginBottom: 48 }}>
+            <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Dành cho ai' : 'Who we serve'}</Pill>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.audience.title}</h2>
+            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.audience.sub}</p>
+          </div>
+          <div className="lp-4col" style={{ gap: 14 }}>
+            {t.audience.items.map((item, i) => {
+              const audienceIcons: Record<string, JSX.Element> = {
+                user: <Ico.user />, bag: <Ico.bag />, building: <Ico.building />, users: <Ico.users />,
+              }
+              const scales = [
+                { label: lang === 'vi' ? 'Cá nhân' : 'Solo', color: '#7C3AED' },
+                { label: lang === 'vi' ? 'Cửa hàng' : 'Shop', color: '#0891B2' },
+                { label: lang === 'vi' ? 'SME' : 'SME', color: '#059669' },
+                { label: lang === 'vi' ? 'Enterprise' : 'Enterprise', color: 'var(--blue-600)' },
+              ]
+              const s = scales[i]
+              return (
+                <div key={i} style={{
+                  padding: '28px 24px', borderRadius: 18,
+                  background: dark ? '#0B0F1F' : '#fff',
+                  border: `1px solid ${border}`,
+                  position: 'relative', overflow: 'hidden',
+                }}>
+                  <div style={{
+                    position: 'absolute', top: 0, left: 0, right: 0, height: 3,
+                    background: s.color, borderRadius: '18px 18px 0 0',
+                  }} />
+                  <div style={{
+                    width: 42, height: 42, borderRadius: 12, marginBottom: 16,
+                    background: `color-mix(in oklab, ${s.color} 10%, transparent)`,
+                    color: s.color,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
+                  }}>
+                    {audienceIcons[item.icon]}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <h3 className="fis-display" style={{ fontSize: 17, fontWeight: 700, color: ink, margin: 0, letterSpacing: '-0.02em' }}>{item.t}</h3>
+                  </div>
+                  <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* PROCESS */}
+      <section id="process" className="lp-section" style={{ padding: '100px 64px', background: surface }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 56 }}>
+            <Pill dark={dark} style={{ marginBottom: 14 }}>Process</Pill>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.process.title}</h2>
+            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.process.sub}</p>
+          </div>
+
+          {/* Visual pipeline card */}
+          <div style={{
+            background: dark ? '#0F1426' : '#F4F7FF',
+            border: `1px solid ${border}`,
+            borderRadius: 20,
+            padding: '32px 48px 40px',
+            marginBottom: 20,
+          }}>
+            <div style={{
+              fontSize: 11, fontWeight: 700, color: ink2, textTransform: 'uppercase',
+              letterSpacing: '.1em', textAlign: 'center', marginBottom: 28,
+            }}>
+              {lang === 'vi' ? 'Vòng đời dự án' : 'Project lifecycle'}
+            </div>
+            <StagePipeline stage={2} t={appT} />
+          </div>
+
+          {/* Stage description cards */}
+          <div className="lp-4col" style={{ gap: 14 }}>
+            {t.process.stages.map((s, i) => {
+              const stageColor = STAGES[i]?.color ?? 'var(--blue-600)'
+              return (
+                <div key={i} style={{
+                  padding: '22px 22px',
+                  borderRadius: 14,
+                  background: dark ? '#0F1426' : '#fff',
+                  border: `1px solid ${border}`,
+                  boxShadow: dark ? 'none' : '0 1px 3px rgba(11,17,47,.04)',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
+                    <div style={{
+                      width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+                      background: stageColor, color: '#fff',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 12, fontWeight: 700,
+                    }}>{i + 1}</div>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: stageColor, letterSpacing: '-0.01em' }}>{s.t}</span>
+                  </div>
+                  <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.6 }}>{s.d}</p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* PRICING */}
+      <section id="pricing" className="lp-section" style={{ padding: '100px 64px', background: surface2 }}>
+        <div style={{ maxWidth: 900, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 620, marginInline: 'auto' }}>
+            <Pill dark={dark} style={{ marginBottom: 14 }}>Pricing</Pill>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 16px', letterSpacing: '-0.035em' }}>{t.pricing.title}</h2>
+            <p style={{ fontSize: 17, color: ink2, margin: 0, lineHeight: 1.6 }}>{t.pricing.sub}</p>
+          </div>
+
+          {/* Pricing factors */}
+          <div className="lp-3col" style={{ gap: 16, marginBottom: 28 }}>
+            {t.pricing.factors.map((f, i) => {
+              const icons = [<Ico.spark />, <Ico.bolt />, <Ico.shield />]
+              return (
+                <div key={i} style={{
+                  padding: '28px 26px', borderRadius: 18,
+                  background: dark ? '#0B0F1F' : '#fff',
+                  border: `1px solid ${border}`,
+                }}>
+                  <div style={{
+                    width: 36, height: 36, borderRadius: 10, marginBottom: 16,
+                    background: 'var(--blue-50)', color: 'var(--blue-600)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
+                  }}>
+                    {icons[i]}
+                  </div>
+                  <div className="fis-display" style={{ fontSize: 16, fontWeight: 700, color: ink, marginBottom: 8, letterSpacing: '-0.01em' }}>{f.label}</div>
+                  <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{f.desc}</p>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* CTA card */}
+          <div style={{
+            padding: '36px 40px', borderRadius: 18, textAlign: 'center',
+            background: dark ? 'linear-gradient(135deg, #142658, #0A2256)' : 'linear-gradient(135deg, var(--ink-950), #0B5FFF)',
+            marginBottom: 16,
+          }}>
+            <p style={{ fontSize: 15, color: 'rgba(255,255,255,.75)', margin: '0 0 20px' }}>{t.pricing.ctaSub}</p>
+            <Button kind="primary" size="lg" onClick={onOpenApp} icon={<Ico.arrow />} style={{ background: '#fff', color: 'var(--blue-700)' }}>{t.pricing.cta}</Button>
+          </div>
+
+          {/* Note */}
+          <div style={{
+            textAlign: 'center', fontSize: 13.5, color: ink2,
+            padding: '14px 24px', borderRadius: 10,
+            background: dark ? 'rgba(255,255,255,.04)' : 'rgba(11,17,47,.04)',
+            border: `1px solid ${border}`,
+          }}>
+            {t.pricing.note}
+          </div>
+        </div>
+      </section>
+
       {/* TESTIMONIALS */}
-      <section style={{ padding: '100px 64px', background: surface }}>
+      <section className="lp-section" style={{ padding: '100px 64px', background: surface }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Phản hồi' : 'Testimonials'}</Pill>
-            <h2 className="fis-display" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.testimonials.title}</h2>
+            <h2 className="fis-display lp-h2" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.testimonials.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.testimonials.sub}</p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 18 }}>
+          <div className="lp-3col" style={{ gap: 18 }}>
             {t.testimonials.items.map((q, i) => (
               <figure key={i} style={{ margin: 0, padding: 28, borderRadius: 18, background: dark ? '#0F1426' : 'var(--ink-50)', border: `1px solid ${border}`, display: 'flex', flexDirection: 'column', gap: 24 }}>
                 <div style={{ display: 'flex', gap: 2, color: 'var(--accent-amber)', fontSize: 14 }}>
@@ -225,9 +356,9 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       </section>
 
       {/* SERVICES + TRUST */}
-      <section style={{ padding: '80px 64px', background: surface }}>
+      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, marginBottom: 64, alignItems: 'center' }}>
+          <div className="lp-2col" style={{ gap: 64, marginBottom: 64, alignItems: 'center' }}>
             <div>
               <Pill dark={dark} style={{ marginBottom: 14 }}>Add-ons</Pill>
               <h2 className="fis-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.services.title}</h2>
@@ -263,8 +394,8 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         </div>
       </section>
 
-      {/* TEAM */}
-      <section id="team" style={{ padding: '100px 64px', background: surface2 }}>
+      {/* TEAM — tạm ẩn */}
+      {false && <section id="team" style={{ padding: '100px 64px', background: surface2 }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Team</Pill>
@@ -328,17 +459,17 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
             </div>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* FINAL CTA */}
-      <section style={{ padding: '80px 64px', background: surface }}>
+      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
         <div style={{
           maxWidth: 1100, margin: '0 auto', padding: '56px 64px',
           background: dark ? 'linear-gradient(135deg, #142658, #0A2256)' : 'linear-gradient(135deg, var(--ink-950) 0%, #0B5FFF 100%)',
           borderRadius: 28, color: '#fff', position: 'relative', overflow: 'hidden',
         }}>
           <div style={{ position: 'absolute', right: -80, top: -80, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,.4), transparent 70%)', pointerEvents: 'none' }} />
-          <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 48 }}>
+          <div className="lp-cta-inner" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 48 }}>
             <div>
               <h2 className="fis-display" style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.035em', margin: '0 0 12px' }}>{t.finalCta.title}</h2>
               <p style={{ fontSize: 17, opacity: 0.85, margin: 0, maxWidth: 480 }}>{t.finalCta.sub}</p>
@@ -352,10 +483,10 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       </section>
 
       {/* FOOTER */}
-      <footer style={{ padding: '40px 56px', borderTop: `1px solid ${border}`, background: dark ? 'var(--ink-950)' : '#fff', color: ink2 }}>
+      <footer className="lp-nav" style={{ padding: '40px 56px', borderTop: `1px solid ${border}`, background: dark ? 'var(--ink-950)' : '#fff', color: ink2 }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FisMark size={26} dark={dark} />
+            <img src="/logo/fis-icon-blue.png" alt="FIS" width={26} height={26} style={{ display: 'block', objectFit: 'contain' }} />
             <span style={{ fontWeight: 700, color: ink }}>FIS</span>
             <span style={{ fontSize: 13, opacity: 0.6, marginLeft: 12 }}>{t.footer.tag}</span>
           </div>

@@ -36,7 +36,7 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
     return true
   })
 
-  async function markRead(id: number) {
+  async function markRead(id: string) {
     await notificationsApi.markRead(id)
     refetch()
     onMarkRead?.()
@@ -64,10 +64,10 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
   }
 
   return (
-    <div style={{ padding: '28px 36px', maxWidth: 680, margin: '0 auto' }}>
+    <div className="rsp-page-notif">
       {/* Header actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-        <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--ink-100)', borderRadius: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 4, padding: 4, background: 'var(--ink-100)', borderRadius: 10, flexWrap: 'wrap' }}>
           {filters.map((f) => (
             <button key={f.k} onClick={() => setFilter(f.k)} style={{
               padding: '6px 14px', borderRadius: 7, border: 'none',

@@ -1,4 +1,4 @@
-import type { ProjectStage, ProjectType } from '../api/types'
+import type { ProjectStage, ProjectType, ProjectSummaryResponse } from '../api/types'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -61,4 +61,35 @@ export function getTypeLabel(type: ProjectType, t: TFn): string {
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+const EXTENSION_MIME_TYPES: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+  webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf',
+}
+
+// `kind` from the backend is a coarse bucket (image / pdf / file), not a real MIME type.
+export function mimeTypeForReference(kind: string, name: string): string {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  if (EXTENSION_MIME_TYPES[ext]) return EXTENSION_MIME_TYPES[ext]
+  if (kind === 'pdf') return 'application/pdf'
+  if (kind === 'image') return 'image/png'
+  return 'application/octet-stream'
+}
+
+export function base64ToBlob(base64: string, mimeType: string): Blob {
+  const byteChars = atob(base64)
+  const bytes = new Uint8Array(byteChars.length)
+  for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i)
+  return new Blob([bytes], { type: mimeType })
+}
+
+export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
+
+/** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
+export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
+  if (p.price == null) return 'unpriced'
+  if (p.dueDate && new Date(p.dueDate) < new Date() && p.stage !== 'HANDOVER') return 'overdue'
+  if (p.paid < p.price) return 'unpaid'
+  return null
 }

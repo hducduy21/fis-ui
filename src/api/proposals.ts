@@ -2,22 +2,22 @@ import { apiClient } from './client'
 import type { ApiResult, ProposalResponse, ProposalCommentResponse } from './types'
 
 export const proposalsApi = {
-  list: (projectId: number) =>
+  list: (projectId: string) =>
     apiClient
       .get<ApiResult<ProposalResponse[]>>(`/api/projects/${projectId}/proposals`)
       .then((r) => r.data),
 
-  get: (projectId: number, proposalId: number) =>
+  get: (projectId: string, proposalId: string) =>
     apiClient
       .get<ApiResult<ProposalResponse>>(`/api/projects/${projectId}/proposals/${proposalId}`)
       .then((r) => r.data),
 
-  create: (projectId: number, data: { previewUrl?: string; note?: string }) =>
+  create: (projectId: string, data: { previewUrl?: string; note?: string }) =>
     apiClient
       .post<ApiResult<ProposalResponse>>(`/api/projects/${projectId}/proposals`, data)
       .then((r) => r.data),
 
-  decide: (projectId: number, proposalId: number, decision: 'approve' | 'revise', comment?: string) =>
+  decide: (projectId: string, proposalId: string, decision: 'approve' | 'revise', comment?: string) =>
     apiClient
       .post<ApiResult<ProposalResponse>>(
         `/api/projects/${projectId}/proposals/${proposalId}/decision`,
@@ -25,14 +25,14 @@ export const proposalsApi = {
       )
       .then((r) => r.data),
 
-  comments: (projectId: number, proposalId: number) =>
+  comments: (projectId: string, proposalId: string) =>
     apiClient
       .get<ApiResult<ProposalCommentResponse[]>>(
         `/api/projects/${projectId}/proposals/${proposalId}/comments`,
       )
       .then((r) => r.data),
 
-  addComment: (projectId: number, proposalId: number, text: string) =>
+  addComment: (projectId: string, proposalId: string, text: string) =>
     apiClient
       .post<ApiResult<ProposalCommentResponse>>(
         `/api/projects/${projectId}/proposals/${proposalId}/comments`,

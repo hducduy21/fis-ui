@@ -22,27 +22,37 @@ export const projectsApi = {
       .then((r) => r.data)
   },
 
-  get: (id: number) =>
+  get: (id: string) =>
     apiClient
       .get<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}`)
       .then((r) => r.data),
 
-  activity: (id: number) =>
+  activity: (id: string) =>
     apiClient
       .get<ApiResult<ProjectActivityResponse[]>>(`/api/projects/${id}/activity`)
       .then((r) => r.data),
 
-  references: (id: number) =>
+  references: (id: string) =>
     apiClient
       .get<ApiResult<ProjectReferenceResponse[]>>(`/api/projects/${id}/references`)
       .then((r) => r.data),
 
-  reference: (id: number, referenceId: number) =>
+  reference: (id: string, referenceId: string) =>
     apiClient
       .get<ApiResult<ProjectReferenceResponse>>(`/api/projects/${id}/references/${referenceId}`)
       .then((r) => r.data),
 
-  updateLinks: (id: number, body: UpdateProjectLinksRequest) =>
+  addReferences: (id: string, files: File[]) => {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    return apiClient
+      .post<ApiResult<ProjectReferenceResponse[]>>(`/api/projects/${id}/references`, form, {
+        headers: { 'Content-Type': undefined },
+      })
+      .then((r) => r.data)
+  },
+
+  updateLinks: (id: string, body: UpdateProjectLinksRequest) =>
     apiClient
       .patch<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/links`, body)
       .then((r) => r.data),

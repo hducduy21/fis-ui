@@ -32,7 +32,7 @@ export interface ApiResult<T> {
 }
 
 export interface UserProfileResponse {
-  id: number
+  id: string
   email: string
   fullName: string
   phone: string | null
@@ -57,7 +57,7 @@ export interface NotificationPreferenceResponse {
 }
 
 export interface ProjectSummaryResponse {
-  id: number
+  id: string
   code: string
   name: string
   type: ProjectType
@@ -76,15 +76,18 @@ export interface ProjectSummaryResponse {
 }
 
 export interface ProjectReferenceResponse {
-  id: number
+  id: string
   name: string
   kind: string
   fileSize: string | null
-  url: string
+  /** Relative link to this API's single-reference endpoint — never a direct R2 link. Omitted on the single-reference endpoint itself. */
+  url?: string | null
+  /** Base64-encoded file content. Only populated on the single-reference endpoint. */
+  content?: string | null
 }
 
 export interface ProjectActivityResponse {
-  id: number
+  id: string
   actorName: string
   action: string
   createdAt: string
@@ -115,7 +118,7 @@ export interface UpdateProjectLinksRequest {
 }
 
 export interface ProposalResponse {
-  id: number
+  id: string
   version: number
   status: ProposalStatus
   previewUrl: string | null
@@ -125,7 +128,7 @@ export interface ProposalResponse {
 }
 
 export interface ProposalCommentResponse {
-  id: number
+  id: string
   authorName: string
   authorRole: UserRole
   text: string
@@ -133,7 +136,7 @@ export interface ProposalCommentResponse {
 }
 
 export interface InvoiceResponse {
-  id: number
+  id: string
   invoiceNumber: string
   projectName: string
   projectCode: string
@@ -154,7 +157,7 @@ export interface InvoiceStatsResponse {
 }
 
 export interface NotificationResponse {
-  id: number
+  id: string
   title: string
   body: string
   kind: NotificationKind
@@ -201,6 +204,53 @@ export interface UpdateProfileRequest {
   phone?: string
   companyName?: string
   displayTitle?: string
+}
+
+export interface AdminActivityEntry {
+  id: string
+  actorName: string
+  action: string
+  projectName: string
+  projectCode: string
+  createdAt: string
+}
+
+export interface AdminDashboardResponse {
+  totalRevenueCollected: number
+  totalRevenueValue: number
+  activeProjectCount: number
+  totalProjectCount: number
+  pendingReviewCount: number
+  totalClientCount: number
+  activeClientCount: number
+  pipelineCounts: Partial<Record<ProjectStage, number>>
+  needsAttention: ProjectSummaryResponse[]
+  recentActivity: AdminActivityEntry[]
+}
+
+export interface ClientProjectSummary {
+  id: string
+  code: string
+  name: string
+  stage: ProjectStage
+  status: ProjectStatus
+}
+
+export interface ClientSummaryResponse {
+  id: string
+  fullName: string
+  email: string
+  companyName: string | null
+  avatarHue: number
+  createdAt: string
+  projectCount: number
+  activeProjectCount: number
+  lifetimeValue: number
+  projects: ClientProjectSummary[]
+}
+
+export interface SetPriceRequest {
+  price: number
 }
 
 export interface NotificationPreferenceRequest {

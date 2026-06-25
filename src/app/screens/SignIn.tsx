@@ -53,7 +53,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--app-bg)' }}>
+    <div className="rsp-auth-grid" style={{ background: 'var(--app-bg)' }}>
       {/* Left: form */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 48 }}>
         <div style={{ width: '100%', maxWidth: 380 }}>
@@ -136,7 +136,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
       </div>
 
       {/* Right: visual */}
-      <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #03174A 0%, #0B5FFF 60%, #06B6D4 100%)', display: 'flex', alignItems: 'flex-end', padding: 48 }}>
+      <div className="rsp-auth-right" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #03174A 0%, #0B5FFF 60%, #06B6D4 100%)', alignItems: 'flex-end', padding: 48 }}>
         <div style={{ position: 'absolute', inset: 0, opacity: .95 }}>
           <FloatCard top="14%" left="12%" rotate="-4deg" w={300}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>

@@ -1,10 +1,15 @@
-import { useState, useEffect, type JSX } from 'react'
+import { useState, useEffect, useRef, type JSX } from 'react'
+import axios from 'axios'
 import { Card, Button, Ico, Avatar } from '../../components/shared'
 import { useAsync } from '../../hooks/useAsync'
+import { useAvatar } from '../../hooks/useAvatar'
 import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import type { NotificationPreferenceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024
+const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
 
 type Tab = 'profile' | 'billing' | 'security' | 'notifications'
 
@@ -23,6 +28,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 export function ScreenSettings({ t }: { t: TFn }) {
   const [tab, setTab] = useState<Tab>('profile')
   const { profile, refetch: refetchProfile } = useUserProfile()
+  const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id)
 
   const { data: prefs, refetch: refetchPrefs } = useAsync(userApi.notificationPreferences)
 
@@ -32,6 +38,9 @@ export function ScreenSettings({ t }: { t: TFn }) {
   const [displayTitle, setDisplayTitle] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [avatarMsg, setAvatarMsg] = useState('')
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   const [notifs, setNotifs] = useState<NotificationPreferenceResponse>({
     proposalReady: true, proposalReadyEmail: true,
@@ -75,6 +84,36 @@ export function ScreenSettings({ t }: { t: TFn }) {
     }
   }
 
+  async function handleAvatarSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setAvatarMsg('')
+    if (!AVATAR_ALLOWED_TYPES.includes(file.type)) {
+      setAvatarMsg(t('set.avatarInvalidType'))
+      return
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarMsg(t('set.avatarTooLarge'))
+      return
+    }
+
+    setUploadingAvatar(true)
+    try {
+      await userApi.uploadAvatar(file)
+      refetchProfile()
+      refetchAvatar()
+    } catch (err) {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string })?.message
+        : undefined
+      setAvatarMsg(message ?? t('common.saveFailed'))
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
   async function handleSaveNotifs() {
     setSaving(true)
     setSaveMsg('')
@@ -113,8 +152,8 @@ export function ScreenSettings({ t }: { t: TFn }) {
   ]
 
   return (
-    <div style={{ padding: '28px 36px', maxWidth: 860, margin: '0 auto' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 24 }}>
+    <div className="rsp-page-sm">
+      <div className="rsp-grid-set" style={{ gap: 24 }}>
         {/* Tab nav */}
         <div>
           <Card pad={8}>
@@ -142,11 +181,21 @@ export function ScreenSettings({ t }: { t: TFn }) {
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 22 }}>{t('set.profile_t')}</div>
               {/* Avatar */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28, paddingBottom: 24, borderBottom: '1px solid var(--app-border)' }}>
-                <Avatar name={profile?.fullName ?? ''} size={64} hue={profile?.avatarHue ?? 240} />
+                <Avatar name={profile?.fullName ?? ''} size={64} hue={profile?.avatarHue ?? 240} src={avatarSrc} />
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{profile?.fullName ?? ''}</div>
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginBottom: 10 }}>{profile?.email ?? ''}</div>
-                  <button style={{ padding: '6px 14px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12, cursor: 'pointer', color: 'var(--app-ink2)' }}>{t('set.changePhoto')}</button>
+                  <input
+                    ref={avatarInputRef} type="file" accept="image/png,image/jpeg" hidden
+                    onChange={handleAvatarSelected}
+                  />
+                  <button
+                    onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}
+                    style={{ padding: '6px 14px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12, cursor: uploadingAvatar ? 'default' : 'pointer', color: 'var(--app-ink2)' }}
+                  >
+                    {uploadingAvatar ? t('set.uploadingPhoto') : t('set.changePhoto')}
+                  </button>
+                  {avatarMsg && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 8 }}>{avatarMsg}</div>}
                 </div>
               </div>
               {/* Fields */}
@@ -194,7 +243,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
               <Card pad={24}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 4 }}>{t('set.billingAddress')}</div>
                 <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 16 }}>{t('set.billingAddressDesc')}</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="rsp-grid-bill" style={{ gap: 12 }}>
                   {billingFields.map((field) => (
                     <div key={field} style={{ gridColumn: field === t('set.f_address') ? '1 / -1' : 'auto' }}>
                       <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink)', display: 'block', marginBottom: 5 }}>{field}</label>

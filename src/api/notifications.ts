@@ -7,7 +7,7 @@ export const notificationsApi = {
       .get<ApiResult<NotificationResponse[]>>('/api/notifications')
       .then((r) => r.data),
 
-  markRead: (id: number) =>
+  markRead: (id: string) =>
     apiClient
       .patch<ApiResult<NotificationResponse>>(`/api/notifications/${id}/read`)
       .then((r) => r.data),

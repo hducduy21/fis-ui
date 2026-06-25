@@ -10,14 +10,23 @@ import { ScreenNotifications } from './app/screens/Notifications'
 import { ScreenSettings } from './app/screens/Settings'
 import { ScreenRegister } from './app/screens/Register'
 import { GoogleCallback } from './app/screens/GoogleCallback'
+import { ScreenAdminDashboard } from './app/screens/admin/Dashboard'
+import { ScreenAdminProjects } from './app/screens/admin/Projects'
+import { ScreenAdminClients } from './app/screens/admin/Clients'
+import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { Sidebar, Topbar } from './app/AppLayout'
+import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
-import { ProtectedRoute } from './auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute } from './auth/ProtectedRoute'
+import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
+import { ChatWidget } from './components/ChatWidget'
+import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { notificationsApi } from './api/notifications'
 import { userApi } from './api/user'
+import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
@@ -46,6 +55,15 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
+type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'payments'
+
+function deriveAdminRoute(pathname: string): AdminRouteKey {
+  if (pathname.startsWith('/admin/projects')) return 'projects'
+  if (pathname.startsWith('/admin/clients')) return 'clients'
+  if (pathname.startsWith('/admin/payments')) return 'payments'
+  return 'dashboard'
+}
+
 function LandingRoute({ lang, setLang, dark }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean }) {
   const navigate = useNavigate()
   return <LandingPage lang={lang} setLang={setLang} dark={dark} onOpenApp={() => navigate('/login')} />
@@ -55,11 +73,11 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
-  if (session) return <Navigate to="/app" replace />
+  if (session) return <Navigate to={session.role === 'ADMIN' ? '/admin' : '/app'} replace />
   const googleError = searchParams.get('error') ?? undefined
   const sessionExpired = sessionStorage.getItem('fis_session_expired') === '1'
   if (sessionExpired) sessionStorage.removeItem('fis_session_expired')
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate('/app')} googleError={googleError} sessionExpired={sessionExpired} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(getSession()?.role === 'ADMIN' ? '/admin' : '/app')} googleError={googleError} sessionExpired={sessionExpired} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -76,6 +94,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const location = useLocation()
   const { logout } = useAuth()
   const t = makeT(lang)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const { data: notifications, refetch: refetchNotifs } = useAsync(notificationsApi.list)
   const unread = notifications?.filter((n) => !n.read).length ?? 0
@@ -84,7 +103,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const [showConsentModal, setShowConsentModal] = useState(false)
 
   useEffect(() => {
-    if (!profileLoading && profile?.privacyPolicyAccepted === false) {
+    if (!profileLoading && profile !== null && profile.privacyPolicyAccepted !== true) {
       setShowConsentModal(true)
     }
   }, [profile, profileLoading])
@@ -110,8 +129,20 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const topbarMeta = TOPBAR[routeKey](t, projectName)
 
   return (
+    <ChatWidgetProvider>
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
-      <Sidebar dark={dark} unread={unread} t={t} onLogout={handleLogout} />
+      <div
+        className={`sidebar-backdrop${mobileMenuOpen ? ' open' : ''}`}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <Sidebar
+        dark={dark}
+        unread={unread}
+        t={t}
+        onLogout={handleLogout}
+        mobileOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+      />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <Topbar
           title={topbarMeta.title}
@@ -123,6 +154,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
           lang={lang}
           setLang={setLang}
           onBell={() => navigate('/app/notifications')}
+          onMenuOpen={() => setMobileMenuOpen(true)}
           actions={
             routeKey === 'dashboard' ? (
               <button
@@ -151,6 +183,78 @@ function AppShell({ dark, setDark, lang, setLang }: {
       {showConsentModal && (
         <PrivacyPolicyModal t={t} onAccept={handleConsentAccept} onDecline={handleConsentDecline} />
       )}
+      <ChatWidget />
+    </div>
+    </ChatWidgetProvider>
+  )
+}
+
+function AdminShell({ dark, setDark, lang, setLang }: {
+  dark: boolean; setDark: (d: boolean) => void; lang: AppLang; setLang: (l: AppLang) => void
+}) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { logout } = useAuth()
+  const t = makeT(lang)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const { data: dashboard } = useAsync(adminApi.dashboard)
+
+  async function handleLogout() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  const routeKey = deriveAdminRoute(location.pathname)
+  const topbarMeta = { title: t(`admin.topbar.${routeKey}.title`), sub: t(`admin.topbar.${routeKey}.sub`) }
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
+      <div
+        className={`sidebar-backdrop${mobileMenuOpen ? ' open' : ''}`}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <AdminSidebar
+        dark={dark}
+        t={t}
+        onLogout={handleLogout}
+        mobileOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        activeProjectCount={dashboard?.activeProjectCount ?? 0}
+        totalClientCount={dashboard?.totalClientCount ?? 0}
+        overdueInvoiceCount={dashboard?.pendingReviewCount ?? 0}
+      />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <AdminTopbar
+          title={topbarMeta.title}
+          sub={topbarMeta.sub}
+          searchPlaceholder={t('admin.topbar.search')}
+          dark={dark}
+          lang={lang}
+          setLang={setLang}
+          onMenuOpen={() => setMobileMenuOpen(true)}
+          actions={
+            routeKey === 'dashboard' ? (
+              <button
+                onClick={() => setDark(!dark)}
+                style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: '1px solid var(--app-border)', color: 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}
+              >
+                {dark ? '☀' : '☾'}
+              </button>
+            ) : undefined
+          }
+        />
+        <main style={{ flex: 1, overflowY: 'auto' }}>
+          <Routes>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<ScreenAdminDashboard t={t} />} />
+            <Route path="projects" element={<ScreenAdminProjects t={t} />} />
+            <Route path="clients" element={<ScreenAdminClients t={t} />} />
+            <Route path="payments" element={<ScreenAdminPayments t={t} />} />
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
+          </Routes>
+        </main>
+      </div>
     </div>
   )
 }
@@ -172,6 +276,7 @@ export default function App() {
           <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
           <Route path="/auth/callback" element={<GoogleCallback />} />
           <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
+          <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </UserProfileProvider>

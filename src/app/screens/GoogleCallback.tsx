@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { getSession } from '../../auth/session'
 
 const REDIRECT_URI = `${window.location.origin}/auth/callback`
 
@@ -24,7 +25,7 @@ export function GoogleCallback() {
 
     loginWithGoogle(code, REDIRECT_URI).then((result) => {
       if (result.success) {
-        navigate('/app', { replace: true })
+        navigate(getSession()?.role === 'ADMIN' ? '/admin' : '/app', { replace: true })
       } else {
         navigate(`/login?error=${encodeURIComponent(result.message)}`, { replace: true })
       }

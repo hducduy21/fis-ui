@@ -23,7 +23,7 @@ function Spinner({ t }: { t: TFn }) {
 export function ScreenPayments({ t }: { t: TFn }) {
   const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
   const { data: stats, loading: loadingStats } = useAsync(invoicesApi.stats)
-  const [paying, setPaying] = useState<number | null>(null)
+  const [paying, setPaying] = useState<string | null>(null)
 
   if (loadingInvoices || loadingStats) return <Spinner t={t} />
 
@@ -44,7 +44,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
     return status
   }
 
-  async function handlePay(id: number) {
+  async function handlePay(id: string) {
     setPaying(id)
     try {
       await invoicesApi.pay(id, 'Online payment')
@@ -55,9 +55,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
   }
 
   return (
-    <div style={{ padding: '28px 36px', maxWidth: 980, margin: '0 auto' }}>
+    <div className="rsp-page-md">
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 28 }}>
+      <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 28 }}>
         {statCards.map((s) => (
           <Card key={s.label} pad={18}>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
@@ -67,7 +67,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 20 }}>
+      <div className="rsp-grid-pay" style={{ gap: 20 }}>
         {/* Invoice table */}
         <div>
           <Card pad={0}>
@@ -80,7 +80,8 @@ export function ScreenPayments({ t }: { t: TFn }) {
             {list.length === 0 ? (
               <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>{t('pay.noInvoices')}</div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+              <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--app-border)' }}>
                     {[t('pay.col_invoice'), t('pay.col_project'), t('pay.col_date'), t('pay.col_type'), t('pay.col_amount'), t('pay.col_status'), ''].map((h) => (
@@ -121,6 +122,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                   })}
                 </tbody>
               </table>
+              </div>
             )}
           </Card>
         </div>

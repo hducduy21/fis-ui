@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { Card } from '../../../components/shared'
+import { useAsync } from '../../../hooks/useAsync'
+import { adminApi } from '../../../api/admin'
+import { formatDate } from '../../../data/utils'
+import type { InvoiceResponse } from '../../../api/types'
+import type { TFn } from '../../../data/i18n'
+
+function Spinner({ t }: { t: TFn }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80, color: 'var(--app-ink3)' }}>
+      {t('common.loading')}
+    </div>
+  )
+}
+
+const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
+  PAID: { bg: '#ECFDF5', color: '#10B981' },
+  PENDING: { bg: '#FFF7ED', color: '#F59E0B' },
+  OVERDUE: { bg: '#FEF2F2', color: '#EF4444' },
+}
+
+const SECTION_COLS = 'minmax(0,1fr) 96px 110px 110px 120px'
+
+function Section({ t, title, rows, confirmingId, onConfirm }: {
+  t: TFn; title: string; rows: InvoiceResponse[]; confirmingId: string | null; onConfirm: (inv: InvoiceResponse) => void
+}) {
+  function getStatusLabel(status: string): string {
+    if (status === 'PAID') return t('admin.payments.statusPaid')
+    if (status === 'OVERDUE') return t('admin.payments.statusOverdue')
+    return t('admin.payments.statusPending')
+  }
+
+  function getKindLabel(kind: string): string {
+    return kind === 'DEPOSIT' ? t('admin.payments.typeDeposit') : t('admin.payments.typeFinal')
+  }
+
+  return (
+    <Card pad={0} style={{ marginBottom: 16 }}>
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--app-ink)' }}>{title}</h3>
+        <span style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 600 }}>{rows.length}</span>
+      </div>
+      {rows.length === 0 ? (
+        <div style={{ padding: '32px 20px', textAlign: 'center', fontSize: 13, color: 'var(--app-ink3)' }}>{t('admin.payments.noInvoices')}</div>
+      ) : (
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ minWidth: 700 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: SECTION_COLS, gap: 16, padding: '10px 20px', borderBottom: '1px solid var(--app-border)', fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>
+          <div>{t('admin.payments.col_client')}</div>
+          <div>{t('admin.payments.col_type')}</div>
+          <div>{t('admin.payments.col_date')}</div>
+          <div style={{ textAlign: 'right' }}>{t('admin.payments.col_amount')}</div>
+          <div style={{ textAlign: 'right' }}>{t('admin.payments.col_actions')}</div>
+        </div>
+        {rows.map((iv, i) => {
+          const st = STATUS_COLORS[iv.status] ?? STATUS_COLORS.PENDING
+          return (
+            <div key={iv.id} style={{ display: 'grid', gridTemplateColumns: SECTION_COLS, gap: 16, padding: '13px 20px', borderBottom: i < rows.length - 1 ? '1px solid var(--app-border)' : 'none', alignItems: 'center' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{iv.projectName}</div>
+                <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}><span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{iv.invoiceNumber}</span></div>
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--app-ink)' }}>{getKindLabel(iv.kind)}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--app-ink2)' }}>{formatDate(iv.paidAt ?? iv.dueAt ?? iv.createdAt)}</div>
+              <div style={{ textAlign: 'right' }}>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>${iv.amount.toLocaleString()}</span>
+                <div style={{ marginTop: 2 }}><span style={{ padding: '2px 8px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{getStatusLabel(iv.status)}</span></div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                {iv.status !== 'PAID' && (
+                  <button
+                    onClick={() => onConfirm(iv)}
+                    disabled={confirmingId === iv.id}
+                    style={{ padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: confirmingId === iv.id ? 'not-allowed' : 'pointer', opacity: confirmingId === iv.id ? 0.7 : 1 }}
+                  >
+                    {confirmingId === iv.id ? '…' : t('admin.payments.confirmPayment')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
+        </div>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+export function ScreenAdminPayments({ t }: { t: TFn }) {
+  const { data: invoices, loading, refetch } = useAsync(adminApi.invoices)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+
+  if (loading) return <Spinner t={t} />
+
+  const list: InvoiceResponse[] = invoices ?? []
+  const paid = list.filter((i) => i.status === 'PAID')
+  const open = list.filter((i) => i.status !== 'PAID')
+  const overdue = list.filter((i) => i.status === 'OVERDUE')
+  const collected = paid.reduce((a, i) => a + i.amount, 0)
+  const outstanding = open.reduce((a, i) => a + i.amount, 0)
+
+  async function handleConfirm(inv: InvoiceResponse) {
+    if (!window.confirm(t('admin.payments.confirmPaymentConfirm', { n: inv.invoiceNumber }))) return
+    setConfirmingId(inv.id)
+    try {
+      await adminApi.confirmPayment(inv.id)
+      refetch()
+    } finally {
+      setConfirmingId(null)
+    }
+  }
+
+  const kpis = [
+    { label: t('admin.payments.kpi_collected'), value: `$${collected.toLocaleString()}`, sub: t('admin.payments.kpi_collected_sub', { n: paid.length }) },
+    { label: t('admin.payments.kpi_outstanding'), value: `$${outstanding.toLocaleString()}`, sub: t('admin.payments.kpi_outstanding_sub', { n: open.length }) },
+    { label: t('admin.payments.kpi_overdue'), value: overdue.length, sub: overdue.length ? `$${overdue.reduce((a, i) => a + i.amount, 0).toLocaleString()}` : t('admin.payments.kpi_overdue_none') },
+  ]
+
+  return (
+    <div className="rsp-page">
+      <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--app-ink2)' }}>{t('admin.payments.sub')}</p>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 18 }}>
+        {kpis.map((s, i) => (
+          <Card key={i} pad={18}>
+            <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
+            <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{s.value}</div>
+            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>{s.sub}</div>
+          </Card>
+        ))}
+      </div>
+
+      <Section t={t} title={t('admin.payments.section_pending')} rows={open} confirmingId={confirmingId} onConfirm={handleConfirm} />
+      <Section t={t} title={t('admin.payments.section_history')} rows={paid} confirmingId={confirmingId} onConfirm={handleConfirm} />
+    </div>
+  )
+}

@@ -80,7 +80,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'var(--app-bg)' }}>
+    <div className="rsp-auth-grid" style={{ background: 'var(--app-bg)' }}>
       {/* Left: form */}
       <div style={{ overflowY: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 48px 64px' }}>
         <div style={{ width: '100%', maxWidth: 380 }}>
@@ -238,7 +238,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
       </div>
 
       {/* Right: visual */}
-      <div style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #022C22 0%, #059669 55%, #06B6D4 100%)' }}>
+      <div className="rsp-auth-right" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg, #022C22 0%, #059669 55%, #06B6D4 100%)' }}>
         <FloatCard top="8%" left="8%" rotate="-3deg" w={300}>
           <div style={{ fontSize: 11, fontWeight: 600, color: '#7C3AED', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
             {t('register.cardStep1')}

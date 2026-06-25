@@ -183,3 +183,123 @@ body {
     transform: none;
   }
 }
+
+/* ── Responsive helpers ──────────────────────────────────────────────── */
+
+/* Page wrappers */
+.rsp-page       { padding: 28px 32px; max-width: 1280px; margin: 0 auto; }
+.rsp-page-sm    { padding: 28px 36px; max-width: 860px;  margin: 0 auto; }
+.rsp-page-md    { padding: 28px 36px; max-width: 980px;  margin: 0 auto; }
+.rsp-page-notif { padding: 28px 36px; max-width: 680px;  margin: 0 auto; }
+
+/* App grid classes */
+.rsp-grid-4    { display: grid; grid-template-columns: repeat(4, 1fr); }
+.rsp-grid-2    { display: grid; grid-template-columns: repeat(2, 1fr); }
+.rsp-grid-feat { display: grid; grid-template-columns: 1fr 360px; }
+.rsp-grid-side { display: grid; grid-template-columns: 1.4fr 1fr; }
+.rsp-grid-pay  { display: grid; grid-template-columns: 1fr 340px; }
+.rsp-grid-set  { display: grid; grid-template-columns: 220px 1fr; }
+.rsp-grid-bill { display: grid; grid-template-columns: 1fr 1fr; }
+
+/* Auth screen grid */
+.rsp-auth-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.rsp-auth-right { display: flex; }
+
+/* Landing page grids */
+.lp-hero  { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; position: relative; }
+.lp-3col  { display: grid; grid-template-columns: repeat(3, 1fr); }
+.lp-2col  { display: grid; grid-template-columns: 1fr 1fr; }
+.lp-4col  { display: grid; grid-template-columns: repeat(4, 1fr); }
+.lp-nav-links { display: flex; }
+
+/* Hamburger — hidden on desktop, shown on mobile via media query */
+.rsp-hamburger { display: none !important; }
+
+/* Topbar search — shown on desktop */
+.rsp-topbar-search { display: flex !important; }
+
+/* ── Tablet (≤ 1024px) ────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  /* Sidebar becomes a slide-in drawer */
+  .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    height: 100vh !important;
+    z-index: 100;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .app-sidebar.sidebar-open {
+    transform: translateX(0) !important;
+    box-shadow: 4px 0 32px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Backdrop shown when sidebar is open */
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 99;
+    animation: fis-fade 0.2s ease;
+    cursor: pointer;
+  }
+  .sidebar-backdrop.open { display: block; }
+
+  /* Show hamburger, hide search */
+  .rsp-hamburger { display: inline-flex !important; }
+  .rsp-topbar-search { display: none !important; }
+
+  /* Page paddings */
+  .rsp-page, .rsp-page-sm, .rsp-page-md, .rsp-page-notif { padding: 20px; }
+
+  /* App grids collapse */
+  .rsp-grid-4    { grid-template-columns: repeat(2, 1fr); }
+  .rsp-grid-feat { grid-template-columns: 1fr; }
+  .rsp-grid-side { grid-template-columns: 1fr; }
+  .rsp-grid-pay  { grid-template-columns: 1fr; }
+  .rsp-grid-set  { grid-template-columns: 1fr; }
+
+  /* Landing grids */
+  .lp-hero  { grid-template-columns: 1fr; gap: 40px; }
+  .lp-3col  { grid-template-columns: repeat(2, 1fr); }
+  .lp-4col  { grid-template-columns: repeat(2, 1fr); }
+  .lp-nav-links { display: none; }
+
+  /* Landing font sizes */
+  .lp-h1 { font-size: clamp(40px, 6vw, 64px) !important; }
+  .lp-h2 { font-size: clamp(30px, 4vw, 42px) !important; }
+  .lp-hero-mock { display: none !important; }
+
+  /* Landing section padding */
+  .lp-section { padding-left: 32px !important; padding-right: 32px !important; }
+  .lp-nav     { padding-left: 24px !important; padding-right: 24px !important; }
+}
+
+/* ── Mobile (≤ 640px) ─────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .rsp-page, .rsp-page-sm, .rsp-page-md, .rsp-page-notif { padding: 14px; }
+
+  .rsp-grid-4  { grid-template-columns: repeat(2, 1fr); }
+  .rsp-grid-2  { grid-template-columns: 1fr; }
+  .rsp-grid-bill { grid-template-columns: 1fr; }
+
+  /* Auth: hide decorative right panel */
+  .rsp-auth-grid  { grid-template-columns: 1fr; }
+  .rsp-auth-right { display: none !important; }
+
+  /* Landing */
+  .lp-2col { grid-template-columns: 1fr; }
+  .lp-3col { grid-template-columns: 1fr; }
+  .lp-4col { grid-template-columns: 1fr; }
+
+  .lp-h1 { font-size: clamp(34px, 9vw, 52px) !important; }
+  .lp-h2 { font-size: clamp(26px, 7vw, 36px) !important; }
+
+  .lp-section { padding-left: 20px !important; padding-right: 20px !important; }
+  .lp-nav     { padding-left: 16px !important; padding-right: 16px !important; }
+
+  /* Final CTA flex stack */
+  .lp-cta-inner { flex-direction: column !important; align-items: flex-start !important; }
+}

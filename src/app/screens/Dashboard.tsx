@@ -24,7 +24,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const { data: projects, loading: loadingProjects } = useAsync(projectsApi.list)
   const { data: notifications, loading: loadingNotifs } = useAsync(notificationsApi.list)
 
-  const featuredId = projects?.[0]?.id ?? 0
+  const featuredId = projects?.[0]?.id ?? ''
   const { data: featuredDetail } = useAsync(() => projectsApi.get(featuredId), [featuredId])
 
   if (loadingProjects || loadingNotifs) return <Spinner t={t} />
@@ -48,7 +48,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
 
   if (!featuredProject) {
     return (
-      <div style={{ padding: '28px 32px', maxWidth: 1280, margin: '0 auto' }}>
+      <div className="rsp-page">
         <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
           {t('dash.greeting')}, {firstName}.
         </h1>
@@ -62,9 +62,9 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const recentActivity = featuredDetail?.recentActivity ?? []
 
   return (
-    <div style={{ padding: '28px 32px', maxWidth: 1280, margin: '0 auto' }}>
+    <div className="rsp-page">
       {/* Greeting */}
-      <div style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 }}>
+      <div style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 4, fontWeight: 500 }}>{today}</div>
           <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
@@ -78,7 +78,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 24 }}>
         {stats.map((s, i) => (
           <Card key={i} pad={18}>
             <div style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.label}</div>
@@ -90,7 +90,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
 
       {/* Featured project */}
       <Card pad={0} style={{ marginBottom: 24, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px' }}>
+        <div className="rsp-grid-feat">
           <div style={{ padding: '24px 28px', borderRight: '1px solid var(--app-border)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
               <div>
@@ -174,7 +174,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14, marginBottom: 32 }}>
+          <div className="rsp-grid-2" style={{ gap: 14, marginBottom: 32 }}>
             {projectList.slice(1).map((p) => {
               const idx = stageIndex(p.stage)
               const cover = COVER_BY_TYPE[p.type]
@@ -214,7 +214,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
       )}
 
       {/* Bottom 2-col */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
+      <div className="rsp-grid-side" style={{ gap: 14 }}>
         <Card pad={0}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('dash.recentUpdates')}</h3>

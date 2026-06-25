@@ -1,18 +1,28 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectSummaryResponse, InvoiceResponse } from './types'
+import type { ApiResult, ProjectSummaryResponse, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
 
 export const adminApi = {
+  dashboard: () =>
+    apiClient
+      .get<ApiResult<AdminDashboardResponse>>('/api/admin/dashboard')
+      .then((r) => r.data),
+
   projects: () =>
     apiClient
       .get<ApiResult<ProjectSummaryResponse[]>>('/api/admin/projects')
       .then((r) => r.data),
 
-  advanceStage: (id: number) =>
+  clients: () =>
+    apiClient
+      .get<ApiResult<ClientSummaryResponse[]>>('/api/admin/clients')
+      .then((r) => r.data),
+
+  advanceStage: (id: string) =>
     apiClient
       .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/stage`)
       .then((r) => r.data),
 
-  assignLead: (id: number, leadId: number) =>
+  assignLead: (id: string, leadId: string) =>
     apiClient
       .post<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/lead`, { leadId })
       .then((r) => r.data),
@@ -22,12 +32,12 @@ export const adminApi = {
       .get<ApiResult<InvoiceResponse[]>>('/api/admin/invoices')
       .then((r) => r.data),
 
-  confirmPayment: (id: number) =>
+  confirmPayment: (id: string) =>
     apiClient
       .patch<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/confirm`)
       .then((r) => r.data),
 
-  setPrice: (id: number, price: number) =>
+  setPrice: (id: string, price: number) =>
     apiClient
       .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, { price })
       .then((r) => r.data),

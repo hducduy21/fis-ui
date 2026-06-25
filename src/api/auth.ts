@@ -4,7 +4,7 @@ export interface AuthResponse {
   token: string
   tokenType: string
   refreshToken: string
-  userId: number
+  userId: string
   email: string
   fullName: string
   role: 'ADMIN' | 'CUSTOMER'

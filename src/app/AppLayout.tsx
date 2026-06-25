@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { FisLockup, Avatar, Ico, LangSwitch } from '../components/shared'
 import { useAuth } from '../auth/AuthContext'
 import { useUserProfile } from '../auth/UserProfileContext'
+import { useAvatar } from '../hooks/useAvatar'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
@@ -17,16 +18,19 @@ const NAV_PATHS: Record<NavKey, string> = {
 }
 
 export function Sidebar({
-  dark, unread, t, onLogout,
+  dark, unread, t, onLogout, mobileOpen, onClose,
 }: {
   dark: boolean
   unread: number; t: TFn
   onLogout: () => void
+  mobileOpen?: boolean
+  onClose?: () => void
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { session } = useAuth()
   const { profile } = useUserProfile()
+  const { src: avatarSrc } = useAvatar(profile?.id)
 
   const displayName = session?.fullName ?? ''
   const displayEmail = session?.email ?? ''
@@ -47,13 +51,31 @@ export function Sidebar({
   ]
 
   return (
-    <aside style={{
-      width: 'var(--app-sidebar-w)', height: '100vh',
-      background: dark ? 'rgba(255,255,255,.02)' : '#fff',
-      borderRight: '1px solid var(--app-border)',
-      display: 'flex', flexDirection: 'column',
-      position: 'sticky', top: 0, flexShrink: 0,
-    }}>
+    <aside
+      className={`app-sidebar${mobileOpen ? ' sidebar-open' : ''}`}
+      style={{
+        width: 'var(--app-sidebar-w)', height: '100vh',
+        background: dark ? 'rgba(255,255,255,.02)' : '#fff',
+        borderRight: '1px solid var(--app-border)',
+        display: 'flex', flexDirection: 'column',
+        position: 'sticky', top: 0, flexShrink: 0,
+      }}
+    >
+      {/* Mobile close button */}
+      <button
+        className="rsp-hamburger"
+        onClick={onClose}
+        aria-label="Close menu"
+        style={{
+          position: 'absolute', top: 14, right: 14,
+          width: 32, height: 32, borderRadius: 8,
+          background: 'transparent', border: '1px solid var(--app-border)',
+          color: 'var(--app-ink)', cursor: 'pointer',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 18, zIndex: 1,
+        }}
+      >✕</button>
+
       {/* Brand */}
       <div style={{ height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '0 20px', borderBottom: '1px solid var(--app-border)' }}>
         <FisLockup dark={dark} height={28} />
@@ -106,7 +128,7 @@ export function Sidebar({
           padding: 8, background: 'transparent', border: 'none',
           borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', color: 'var(--app-ink)',
         }}>
-          <Avatar name={displayName} size={32} hue={avatarHue} />
+          <Avatar name={displayName} size={32} hue={avatarHue} src={avatarSrc} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayEmail}</div>
@@ -131,11 +153,12 @@ export function Sidebar({
 }
 
 export function Topbar({
-  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark, lang, setLang,
+  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark, lang, setLang, onMenuOpen,
 }: {
   title: string; sub?: string; breadcrumbs?: string[]
   actions?: ReactNode; unread: number; onBell: () => void; searchPlaceholder?: string; dark?: boolean
   lang: AppLang; setLang: (l: AppLang) => void
+  onMenuOpen?: () => void
 }) {
   return (
     <header style={{
@@ -145,6 +168,24 @@ export function Topbar({
       backdropFilter: 'blur(12px)',
       position: 'sticky', top: 0, zIndex: 10,
     }}>
+      {/* Mobile hamburger */}
+      <button
+        className="rsp-hamburger"
+        onClick={onMenuOpen}
+        aria-label="Open menu"
+        style={{
+          width: 36, height: 36, borderRadius: 8,
+          background: 'transparent', border: `1px solid ${dark ? 'rgba(255,255,255,.12)' : 'var(--app-border)'}`,
+          color: dark ? 'rgba(255,255,255,.7)' : 'var(--app-ink)',
+          cursor: 'pointer', display: 'inline-flex', alignItems: 'center',
+          justifyContent: 'center', flexShrink: 0, fontSize: 16,
+        }}
+      >
+        <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+      </button>
+
       <div style={{ flex: 1, minWidth: 0 }}>
         {breadcrumbs && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--app-ink2)', marginBottom: 2 }}>
@@ -160,7 +201,7 @@ export function Topbar({
         {sub && !breadcrumbs && <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 2 }}>{sub}</div>}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: dark ? 'rgba(255,255,255,.06)' : 'var(--ink-50)', border: `1px solid ${dark ? 'rgba(255,255,255,.1)' : 'var(--app-border)'}`, borderRadius: 8, width: 280, fontSize: 13, color: dark ? 'rgba(255,255,255,.45)' : 'var(--app-ink2)' }}>
+      <div className="rsp-topbar-search" style={{ alignItems: 'center', gap: 8, padding: '7px 12px', background: dark ? 'rgba(255,255,255,.06)' : 'var(--ink-50)', border: `1px solid ${dark ? 'rgba(255,255,255,.1)' : 'var(--app-border)'}`, borderRadius: 8, width: 280, fontSize: 13, color: dark ? 'rgba(255,255,255,.45)' : 'var(--app-ink2)' }}>
         <Ico.search style={{ fontSize: 14 }} />
         <span style={{ flex: 1 }}>{searchPlaceholder ?? 'Search projects, files...'}</span>
         <span className="kbd" style={{ opacity: dark ? 0.5 : 1 }}>⌘K</span>

@@ -1,7 +1,7 @@
 export interface AuthSession {
   token: string
   refreshToken: string
-  userId: number
+  userId: string
   email: string
   fullName: string
   role: 'ADMIN' | 'CUSTOMER'

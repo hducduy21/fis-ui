@@ -4,8 +4,13 @@ import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../comp
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate } from '../../data/utils'
+import { useChatWidget } from '../../components/ChatWidgetContext'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
+
+const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
+const MAX_REF_FILE_SIZE = 20 * 1024 * 1024
+const MAX_REF_FILES = 6
 
 function Spinner({ t }: { t: TFn }) {
   return (
@@ -37,8 +42,8 @@ export function ScreenProjects({ t }: { t: TFn }) {
   if (loading) return <Spinner t={t} />
 
   return (
-    <div style={{ padding: '28px 32px', maxWidth: 1280, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+    <div className="rsp-page">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
         <div>
           <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{t('projects.title')}</h1>
           <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{t('projects.sub')}</p>
@@ -56,6 +61,8 @@ export function ScreenProjects({ t }: { t: TFn }) {
       </div>
 
       <Card pad={0}>
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ minWidth: 680 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px 200px 110px 140px 40px', gap: 16, padding: '12px 20px', borderBottom: '1px solid var(--app-border)', fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>
           <div>{t('projects.col_project')}</div>
           <div>{t('projects.col_stage')}</div>
@@ -95,6 +102,8 @@ export function ScreenProjects({ t }: { t: TFn }) {
             </div>
           )
         })}
+        </div>
+        </div>
       </Card>
     </div>
   )
@@ -103,12 +112,16 @@ export function ScreenProjects({ t }: { t: TFn }) {
 export function ScreenProjectDetail({ t }: { t: TFn }) {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
-  const projectId = parseInt(id ?? '0', 10)
+  const projectId = id ?? ''
 
   const { data: project, loading, error, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
-  const { data: refList, loading: refsLoading } = useAsync(() => projectsApi.references(projectId), [projectId])
+  const { data: refList, loading: refsLoading, refetch: refetchRefs } = useAsync(() => projectsApi.references(projectId), [projectId])
+  const { openProjectChat } = useChatWidget()
 
-  const [downloading, setDownloading] = useState<Set<number>>(new Set())
+  const [opening, setOpening] = useState<Set<string>>(new Set())
+  const [uploadingRefs, setUploadingRefs] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+  const refFileInputRef = useRef<HTMLInputElement>(null)
   const [linksPopupOpen, setLinksPopupOpen] = useState(false)
   const [linkForm, setLinkForm] = useState({ designLink: '', documentsLink: '', repoLink: '', meetingLink: '' })
   const [savingLinks, setSavingLinks] = useState(false)
@@ -147,21 +160,49 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
     }
   }, [projectId, linkForm, refetchProject])
 
-  const handleDownload = useCallback(async (refId: number) => {
-    setDownloading((prev) => new Set(prev).add(refId))
+  const handleOpenReference = useCallback(async (refId: string) => {
+    setOpening((prev) => new Set(prev).add(refId))
     try {
       const result = await projectsApi.reference(projectId, refId)
-      if (result.success && result.data?.url) {
-        window.open(result.data.url, '_blank', 'noreferrer')
+      const ref = result.data
+      if (result.success && ref?.content) {
+        const blob = base64ToBlob(ref.content, mimeTypeForReference(ref.kind, ref.name))
+        const blobUrl = URL.createObjectURL(blob)
+        window.open(blobUrl, '_blank', 'noreferrer')
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000)
       }
     } finally {
-      setDownloading((prev) => {
+      setOpening((prev) => {
         const next = new Set(prev)
         next.delete(refId)
         return next
       })
     }
   }, [projectId])
+
+  const handleAddReferences = useCallback(async (incoming: FileList | null) => {
+    if (!incoming || incoming.length === 0) return
+    setUploadError('')
+    const files = Array.from(incoming)
+    if (files.length > MAX_REF_FILES) { setUploadError(t('newp_extra.fileMaxError', { n: MAX_REF_FILES })); return }
+    for (const file of files) {
+      if (!ALLOWED_REF_TYPES.includes(file.type)) { setUploadError(t('newp_extra.fileTypeError')); return }
+      if (file.size > MAX_REF_FILE_SIZE) { setUploadError(t('newp_extra.fileSizeError')); return }
+    }
+    setUploadingRefs(true)
+    try {
+      const result = await projectsApi.addReferences(projectId, files)
+      if (result.success) {
+        refetchRefs()
+      } else {
+        setUploadError(result.message ?? t('common.saveFailed'))
+      }
+    } catch {
+      setUploadError(t('common.saveFailed'))
+    } finally {
+      setUploadingRefs(false)
+    }
+  }, [projectId, refetchRefs, t])
 
   if (loading) return <Spinner t={t} />
   if (error || !project) return <Navigate to="/app/projects" replace />
@@ -172,8 +213,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const cover = COVER_BY_TYPE[p.type]
 
   return (
-    <div style={{ padding: '28px 32px', maxWidth: 1280, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 24, marginBottom: 24 }}>
+    <div className="rsp-page">
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18 }}>
           <div style={{ width: 64, height: 64, borderRadius: 14, background: cover, flexShrink: 0, boxShadow: 'var(--shadow-md)' }} />
           <div>
@@ -207,7 +248,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <Button kind="secondary" size="md" icon={<Ico.spark style={{ fontSize: 13 }} />}>{t('detail.goToMeeting')}</Button>
             </a>
           )}
-          <Button kind="secondary" size="md" icon={<Ico.msg style={{ fontSize: 14 }} />}>{t('common.messageTeam')}</Button>
+          <Button kind="secondary" size="md" icon={<Ico.msg style={{ fontSize: 14 }} />} onClick={() => openProjectChat(p.id)}>{t('common.messageTeam')}</Button>
           {/* Link settings popup */}
           <div style={{ position: 'relative' }} ref={popupRef}>
             <button
@@ -326,7 +367,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         <StagePipeline stage={idx} t={t} />
       </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 18 }}>
+      <div className="rsp-grid-side" style={{ gap: 18 }}>
         {/* Activity */}
         <Card pad={0}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -358,10 +399,25 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           <Card pad={0}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('detail.filesRefs')}</h3>
-              <button style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Ico.upload style={{ fontSize: 13 }} /> {t('common.add')}
+              <input
+                ref={refFileInputRef}
+                type="file"
+                multiple
+                accept=".png,.jpg,.jpeg,.pdf"
+                style={{ display: 'none' }}
+                onChange={(e) => { handleAddReferences(e.target.files); e.target.value = '' }}
+              />
+              <button
+                disabled={uploadingRefs}
+                onClick={() => refFileInputRef.current?.click()}
+                style={{ background: 'transparent', border: 'none', color: uploadingRefs ? 'var(--app-ink3)' : 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: uploadingRefs ? 'default' : 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                <Ico.upload style={{ fontSize: 13 }} /> {uploadingRefs ? t('common.loading') : t('common.add')}
               </button>
             </div>
+            {uploadError && (
+              <div style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
+            )}
             <div style={{ padding: '8px 0' }}>
               {refsLoading ? (
                 <div style={{ padding: '20px', fontSize: 13, color: 'var(--app-ink3)', textAlign: 'center' }}>{t('common.loading')}</div>
@@ -371,7 +427,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                 (refList ?? []).map((f) => {
                   const colors: Record<string, string> = { pdf: '#F43F5E', image: '#0B5FFF', zip: '#F59E0B', fig: '#7C3AED', url: '#10B981' }
                   const c = colors[f.kind] || '#6B7280'
-                  const isDownloading = downloading.has(f.id)
+                  const isOpening = opening.has(f.id)
                   return (
                     <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px' }}>
                       <div style={{ width: 32, height: 32, borderRadius: 6, background: `color-mix(in oklab, ${c} 14%, transparent)`, color: c, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontFamily: 'var(--font-mono)', fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase' }}>{f.kind}</div>
@@ -380,11 +436,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                         {f.fileSize && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{f.fileSize}</div>}
                       </div>
                       <button
-                        disabled={isDownloading}
-                        onClick={() => handleDownload(f.id)}
-                        style={{ display: 'flex', background: 'transparent', border: 'none', color: isDownloading ? 'var(--app-ink3)' : 'var(--app-ink2)', cursor: isDownloading ? 'default' : 'pointer', padding: 6, borderRadius: 6, opacity: isDownloading ? 0.5 : 1 }}
+                        disabled={isOpening}
+                        onClick={() => handleOpenReference(f.id)}
+                        style={{ display: 'flex', background: 'transparent', border: 'none', color: isOpening ? 'var(--app-ink3)' : 'var(--app-ink2)', cursor: isOpening ? 'default' : 'pointer', padding: 6, borderRadius: 6, opacity: isOpening ? 0.5 : 1 }}
                       >
-                        <Ico.download style={{ fontSize: 14 }} />
+                        <Ico.external style={{ fontSize: 14 }} />
                       </button>
                     </div>
                   )

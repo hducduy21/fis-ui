@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CSSProperties, ReactNode, MouseEvent } from 'react'
 import type { AppLang, TFn } from '../data/i18n'
 
@@ -152,6 +153,31 @@ export const Ico = {
       <path d="M3 6h18M16 10a4 4 0 01-8 0" />
     </svg>
   ),
+  mobile: (p: SvgProps = {}) => (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <path d="M12 18h.01" />
+    </svg>
+  ),
+  grid: (p: SvgProps = {}) => (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  ),
+  globe: (p: SvgProps = {}) => (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+    </svg>
+  ),
+  users: (p: SvgProps = {}) => (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+    </svg>
+  ),
 }
 
 // ── FIS Logo Mark ──────────────────────────────────────────────────────────
@@ -262,8 +288,17 @@ export function Button({
 
 // ── Avatar ──────────────────────────────────────────────────────────────────
 
-export function Avatar({ name, size = 44, hue = 210 }: { name: string; size?: number; hue?: number }) {
+export function Avatar({ name, size = 44, hue = 210, src }: { name: string; size?: number; hue?: number; src?: string | null }) {
   const initials = name.split(/\s+/).map((s) => s[0]).slice(0, 2).join('')
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (src && src !== failedSrc) {
+    return (
+      <img
+        src={src} alt={name} onError={() => setFailedSrc(src)}
+        style={{ width: size, height: size, borderRadius: size / 2, objectFit: 'cover', flexShrink: 0 }}
+      />
+    )
+  }
   return (
     <div style={{
       width: size, height: size, borderRadius: size / 2,
@@ -322,48 +357,158 @@ export function StageBadge({ stage, size = 'md', t }: { stage: number; size?: 's
 
 // ── StagePipeline ───────────────────────────────────────────────────────────
 
+const BUILD_LOOP_STEPS = [
+  { key: 'loop_analysis', fb: 'Phân tích' },
+  { key: 'loop_design',   fb: 'Thiết kế'  },
+  { key: 'loop_dev',      fb: 'Phát triển' },
+  { key: 'loop_test',     fb: 'Kiểm thử'  },
+  { key: 'loop_demo',     fb: 'Demo'       },
+]
+
 export function StagePipeline({ stage, compact = false, t }: { stage: number; compact?: boolean; t?: TFn }) {
+  const buildColor = STAGES[2].color
+  const tl = (key: string, fb: string) => t ? t('stage.' + key) : fb
+
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: '100%' }}>
-      {STAGES.map((s, i) => {
-        const done = i < stage
-        const active = i === stage
-        return (
-          <div key={s.key} style={{ display: 'flex', alignItems: 'center', flex: i < STAGES.length - 1 ? 1 : 'none' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <div style={{
-                width: compact ? 28 : 36, height: compact ? 28 : 36, borderRadius: '50%',
-                background: done ? s.color : (active ? `color-mix(in oklab, ${s.color} 16%, var(--app-surface))` : 'var(--ink-100)'),
-                color: done ? '#fff' : (active ? s.color : 'var(--app-ink3)'),
-                border: active ? `2px solid ${s.color}` : (done ? 'none' : '1px solid var(--app-border)'),
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 700, fontSize: compact ? 12 : 13,
-                boxShadow: active ? `0 0 0 4px color-mix(in oklab, ${s.color} 14%, transparent)` : 'none',
-                fontVariantNumeric: 'tabular-nums' as const,
-                transition: 'all .25s',
-              }}>
-                {done ? <Ico.check style={{ fontSize: compact ? 12 : 14 }} /> : i + 1}
-              </div>
-              {!compact && (
+    <div>
+      {/* ── Main 4-stage pipeline ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: '100%' }}>
+        {STAGES.map((s, i) => {
+          const done = i < stage
+          const active = i === stage
+          return (
+            <div key={s.key} style={{ display: 'flex', alignItems: 'center', flex: i < STAGES.length - 1 ? 1 : 'none' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 <div style={{
-                  fontSize: 11.5, fontWeight: active ? 600 : 500,
-                  color: active ? s.color : (done ? 'var(--app-ink)' : 'var(--app-ink3)'),
-                  letterSpacing: '-0.005em', whiteSpace: 'nowrap',
-                }}>{t ? t('stage.' + s.key) : s.label}</div>
+                  width: compact ? 28 : 36, height: compact ? 28 : 36, borderRadius: '50%',
+                  background: done ? s.color : (active ? `color-mix(in oklab, ${s.color} 16%, var(--app-surface))` : 'var(--ink-100)'),
+                  color: done ? '#fff' : (active ? s.color : 'var(--app-ink3)'),
+                  border: active ? `2px solid ${s.color}` : (done ? 'none' : '1px solid var(--app-border)'),
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontWeight: 700, fontSize: compact ? 12 : 13,
+                  boxShadow: active ? `0 0 0 4px color-mix(in oklab, ${s.color} 14%, transparent)` : 'none',
+                  fontVariantNumeric: 'tabular-nums' as const,
+                  transition: 'all .25s',
+                }}>
+                  {done ? <Ico.check style={{ fontSize: compact ? 12 : 14 }} /> : i + 1}
+                </div>
+                {!compact && (
+                  <div style={{
+                    fontSize: 11.5, fontWeight: active ? 600 : 500,
+                    color: active ? s.color : (done ? 'var(--app-ink)' : 'var(--app-ink3)'),
+                    letterSpacing: '-0.005em', whiteSpace: 'nowrap',
+                  }}>{t ? t('stage.' + s.key) : s.label}</div>
+                )}
+              </div>
+              {i < STAGES.length - 1 && (
+                <div style={{
+                  flex: 1, height: 2,
+                  background: done ? s.color : (active ? `linear-gradient(90deg, ${s.color}, var(--app-border))` : 'var(--app-border)'),
+                  margin: compact ? '0 6px' : '0 4px',
+                  marginTop: compact ? 0 : -22,
+                  borderRadius: 1, minWidth: compact ? 24 : 32,
+                }} />
               )}
             </div>
-            {i < STAGES.length - 1 && (
-              <div style={{
-                flex: 1, height: 2,
-                background: done ? s.color : (active ? `linear-gradient(90deg, ${s.color}, var(--app-border))` : 'var(--app-border)'),
-                margin: compact ? '0 6px' : '0 4px',
-                marginTop: compact ? 0 : -22,
-                borderRadius: 1, minWidth: compact ? 24 : 32,
-              }} />
-            )}
+          )
+        })}
+      </div>
+
+      {/* ── Build loop (chỉ hiện khi đang ở bước Build, không compact) ── */}
+      {stage === 2 && !compact && (
+        <div style={{ marginTop: 18 }}>
+          {/* Connector từ Build circle (≈ 66.67% - 7px from left) xuống */}
+          <div style={{
+            width: 2, height: 18,
+            background: `linear-gradient(180deg, ${buildColor}, ${buildColor}55)`,
+            marginLeft: 'calc(66.67% - 7px)',
+          }} />
+
+          {/* Loop container */}
+          <div style={{
+            border: `1.5px dashed color-mix(in oklab, ${buildColor} 38%, transparent)`,
+            borderRadius: 14,
+            padding: '14px 20px 18px',
+            background: `color-mix(in oklab, ${buildColor} 5%, var(--app-bg, #fff))`,
+          }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
+              {/* Circular arrow icon */}
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={buildColor} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span style={{
+                fontSize: 11, fontWeight: 700, color: buildColor,
+                textTransform: 'uppercase', letterSpacing: '.08em',
+              }}>
+                {tl('loop_label', 'Vòng lặp phát triển')}
+              </span>
+            </div>
+
+            {/* Steps row + loop arc */}
+            <div style={{ maxWidth: 580, margin: '0 auto' }}>
+              {/* Steps */}
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                {BUILD_LOOP_STEPS.map((step, i) => (
+                  <div key={step.key} style={{ display: 'flex', alignItems: 'center', flex: i < BUILD_LOOP_STEPS.length - 1 ? 1 : 'none' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                      <div style={{
+                        width: 32, height: 32, borderRadius: '50%',
+                        background: `color-mix(in oklab, ${buildColor} 13%, var(--app-surface))`,
+                        color: buildColor,
+                        border: `1.5px solid color-mix(in oklab, ${buildColor} 28%, transparent)`,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 12, fontWeight: 700,
+                      }}>{i + 1}</div>
+                      <span style={{
+                        fontSize: 10.5, fontWeight: 500, color: 'var(--app-ink)',
+                        whiteSpace: 'nowrap',
+                      }}>{tl(step.key, step.fb)}</span>
+                    </div>
+                    {i < BUILD_LOOP_STEPS.length - 1 && (
+                      <div style={{
+                        flex: 1, height: 1.5, minWidth: 10,
+                        background: `color-mix(in oklab, ${buildColor} 28%, transparent)`,
+                        margin: '0 4px', marginTop: -14,
+                      }} />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Loop return arc: U-shape dưới các steps, arrow ở đầu trái (quay lại Phân tích) */}
+              <svg
+                viewBox="0 0 580 26"
+                width="100%"
+                height="26"
+                style={{ display: 'block', marginTop: 3, overflow: 'visible' }}
+              >
+                <path
+                  d="M 570 5 L 570 17 Q 570 22 564 22 L 16 22 Q 10 22 10 17 L 10 5"
+                  stroke={buildColor} strokeWidth="1.5" fill="none"
+                  strokeOpacity="0.38" strokeDasharray="5 3.5"
+                />
+                {/* Arrowhead tại (10, 5) trỏ lên trên (← quay về bước đầu) */}
+                <polyline
+                  points="14,10 10,5 6,10"
+                  stroke={buildColor} strokeWidth="1.5" fill="none"
+                  strokeOpacity="0.6" strokeLinecap="round" strokeLinejoin="round"
+                />
+                {/* Label ở giữa cung */}
+                <text
+                  x="290" y="19"
+                  textAnchor="middle" fontSize="8.5"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  fill={buildColor} fillOpacity="0.5" fontWeight="500" letterSpacing="0.04em"
+                >
+                  {tl('loop_repeat', 'lặp đến khi được duyệt')}
+                </text>
+              </svg>
+            </div>
           </div>
-        )
-      })}
+        </div>
+      )}
     </div>
   )
 }

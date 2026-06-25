@@ -15,6 +15,16 @@ export const userApi = {
       .put<ApiResult<UserProfileResponse>>('/api/users/me', data)
       .then((r) => r.data),
 
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return apiClient
+      .post<ApiResult<UserProfileResponse>>('/api/users/me/avatar', form, {
+        headers: { 'Content-Type': undefined },
+      })
+      .then((r) => r.data)
+  },
+
   notificationPreferences: () =>
     apiClient
       .get<ApiResult<NotificationPreferenceResponse>>('/api/users/me/notification-preferences')

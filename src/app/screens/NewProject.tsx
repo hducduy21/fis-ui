@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Button, Ico } from '../../components/shared'
+import { Button, Ico } from '../../components/shared'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectFeature } from '../../api/types'
 import type { TFn } from '../../data/i18n'

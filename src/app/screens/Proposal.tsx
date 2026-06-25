@@ -16,7 +16,7 @@ const PINS = [
 
 export function ScreenProposal({ t, onDecision }: { t: TFn; onDecision?: () => void }) {
   const [searchParams] = useSearchParams()
-  const projectId = parseInt(searchParams.get('projectId') ?? '0', 10)
+  const projectId = searchParams.get('projectId') ?? ''
 
   const { data: project } = useAsync(() => projectsApi.get(projectId), [projectId])
   const { data: proposals, refetch: refetchProposals } = useAsync(
@@ -24,7 +24,7 @@ export function ScreenProposal({ t, onDecision }: { t: TFn; onDecision?: () => v
     [projectId],
   )
   const latestProposal: ProposalResponse | null = proposals?.[0] ?? null
-  const proposalId = latestProposal?.id ?? 0
+  const proposalId = latestProposal?.id ?? ''
 
   const { data: comments, refetch: refetchComments } = useAsync(
     () => proposalsApi.comments(projectId, proposalId),
