@@ -10,6 +10,8 @@ import { ScreenNotifications } from './app/screens/Notifications'
 import { ScreenSettings } from './app/screens/Settings'
 import { ScreenRegister } from './app/screens/Register'
 import { GoogleCallback } from './app/screens/GoogleCallback'
+import { PayOsSuccess } from './app/screens/PayOsSuccess'
+import { PayOsCancel } from './app/screens/PayOsCancel'
 import { ScreenAdminDashboard } from './app/screens/admin/Dashboard'
 import { ScreenAdminProjects } from './app/screens/admin/Projects'
 import { ScreenAdminClients } from './app/screens/admin/Clients'
@@ -275,6 +277,8 @@ export default function App() {
           <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
           <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
           <Route path="/auth/callback" element={<GoogleCallback />} />
+          <Route path="/app/payos/success" element={<PayOsSuccess />} />
+          <Route path="/app/payos/cancel" element={<PayOsCancel />} />
           <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
           <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />

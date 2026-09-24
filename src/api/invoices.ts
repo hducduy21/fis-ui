@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, InvoiceResponse, InvoiceStatsResponse } from './types'
+import type { ApiResult, InvoiceResponse, InvoiceStatsResponse, PayOsPaymentResponse } from './types'
 
 export const invoicesApi = {
   list: () =>
@@ -15,5 +15,10 @@ export const invoicesApi = {
   pay: (id: string, paymentMethod: string) =>
     apiClient
       .post<ApiResult<InvoiceResponse>>(`/api/invoices/${id}/pay`, { paymentMethod })
+      .then((r) => r.data),
+
+  payos: (id: string) =>
+    apiClient
+      .post<ApiResult<PayOsPaymentResponse>>(`/api/invoices/${id}/payos`)
       .then((r) => r.data),
 }

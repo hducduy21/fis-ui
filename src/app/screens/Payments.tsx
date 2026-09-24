@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card, Button, Ico } from '../../components/shared'
+import { PayOsModal } from '../../components/PayOsModal'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
 import { formatDate } from '../../data/utils'
@@ -23,9 +24,9 @@ function Spinner({ t }: { t: TFn }) {
 export function ScreenPayments({ t }: { t: TFn }) {
   const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
   const { data: stats, loading: loadingStats } = useAsync(invoicesApi.stats)
-  const [paying, setPaying] = useState<string | null>(null)
+  const [payOsInvoiceId, setPayOsInvoiceId] = useState<string | null>(null)
 
-  if (loadingInvoices || loadingStats) return <Spinner t={t} />
+  if ((loadingInvoices && invoices === null) || (loadingStats && stats === null)) return <Spinner t={t} />
 
   const list: InvoiceResponse[] = invoices ?? []
   const pending = list.filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
@@ -44,14 +45,8 @@ export function ScreenPayments({ t }: { t: TFn }) {
     return status
   }
 
-  async function handlePay(id: string) {
-    setPaying(id)
-    try {
-      await invoicesApi.pay(id, 'Online payment')
-      refetch()
-    } finally {
-      setPaying(null)
-    }
+  function handlePaid() {
+    refetch()
   }
 
   return (
@@ -105,11 +100,10 @@ export function ScreenPayments({ t }: { t: TFn }) {
                         <td style={{ padding: '14px 20px' }}>
                           {inv.status !== 'PAID' ? (
                             <button
-                              onClick={() => handlePay(inv.id)}
-                              disabled={paying === inv.id}
-                              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: paying === inv.id ? 'not-allowed' : 'pointer', opacity: paying === inv.id ? 0.7 : 1 }}
+                              onClick={() => setPayOsInvoiceId(inv.id)}
+                              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: 'pointer' }}
                             >
-                              {paying === inv.id ? '…' : t('pay.payBtn')}
+                              {t('pay.payBtn')}
                             </button>
                           ) : (
                             <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
@@ -142,9 +136,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 <Button
                   size="sm"
                   style={{ marginTop: 12, width: '100%' }}
-                  onClick={() => handlePay(inv.id)}
+                  onClick={() => setPayOsInvoiceId(inv.id)}
                 >
-                  {paying === inv.id ? '…' : t('pay.payNow')}
+                  {t('pay.payNow')}
                 </Button>
               </div>
             ))}
@@ -170,6 +164,15 @@ export function ScreenPayments({ t }: { t: TFn }) {
           </Card>
         </div>
       </div>
+
+      {payOsInvoiceId && (
+        <PayOsModal
+          invoiceId={payOsInvoiceId}
+          t={t}
+          onClose={() => setPayOsInvoiceId(null)}
+          onPaid={handlePaid}
+        />
+      )}
     </div>
   )
 }

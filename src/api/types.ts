@@ -149,6 +149,15 @@ export interface InvoiceResponse {
   createdAt: string
 }
 
+export interface PayOsPaymentResponse {
+  invoiceId: string
+  orderCode: number
+  amount: number
+  checkoutUrl: string
+  qrCode: string
+  expiredAt: string | null
+}
+
 export interface InvoiceStatsResponse {
   totalPaid: number
   upcomingAmount: number
