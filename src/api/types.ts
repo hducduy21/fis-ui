@@ -7,11 +7,12 @@ export type ProjectDomain =
 
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
-export type ProjectTimeline = 'URGENT' | 'FLEX' | 'LONG_TERM'
+export type ProjectTimeline = 'URGENT' | 'FIS_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
 export type ProjectStage = 'REQUIREMENTS' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+export type PriceConfirmationStatus = 'ESTIMATING' | 'WAITING_CONFIRMATION' | 'CONFIRMED' | 'RE_ESTIMATE'
 export type ProjectFeature =
   | 'CONTACT' | 'BLOG' | 'CMS' | 'FAQ' | 'GALLERY' | 'TESTIMONIALS' | 'COUNTDOWN' | 'SEARCH' | 'NEWSLETTER'
   | 'SHOP' | 'BOOKING' | 'PAYMENT' | 'SUBSCRIPTION' | 'WISHLIST' | 'COMPARISON' | 'LOYALTY' | 'AFFILIATE'
@@ -68,6 +69,7 @@ export interface ProjectSummaryResponse {
   progress: number
   budget: number | null
   price: number | null
+  priceConfirmationStatus?: PriceConfirmationStatus | null
   paid: number
   dueDate: string | null
   leadName: string | null
@@ -104,17 +106,66 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   complexity?: ProjectComplexity
   references?: ProjectReferenceResponse[]
   recentActivity: ProjectActivityResponse[]
-  designLink?: string | null
-  documentsLink?: string | null
-  repoLink?: string | null
-  meetingLink?: string | null
+  links?: ProjectLinks | null
+  // Entity info — null on projects created before the create-project v2 migration
+  entityType?: string | null
+  entityName?: string | null
+  entityPhone?: string | null
+  entityEmail?: string | null
+  entityAddress?: string | null
+  entityTaxId?: string | null
+  entityTimezone?: string | null
+  // Project details
+  timeline?: ProjectTimeline | null
+  budgetCurrency?: string | null
+  styleDescription?: string | null
+  styleReferenceUrl?: string | null
+  expectedUsers?: string | null
+  // Collab
+  contractType?: ProjectContractType | null
+  nda?: boolean | null
 }
 
-export interface UpdateProjectLinksRequest {
+/** Admin-only partial update. Send only the fields that changed; `null` clears an optional field. */
+export interface AdminUpdateProjectRequest {
+  name?: string
+  type?: ProjectType
+  status?: ProjectStatus
+  description?: string
+  domain?: ProjectDomain | null
+  market?: ProjectMarket | null
+  complexity?: ProjectComplexity | null
+  audience?: string | null
+  targetLaunch?: string | null
+  dueDate?: string | null
+  targetCountries?: string[]
+  features?: ProjectFeature[]
+  currentWebsiteUrl?: string | null
+  inspirationUrl?: string | null
+  entityType?: string | null
+  entityName?: string | null
+  entityPhone?: string | null
+  entityEmail?: string | null
+  entityAddress?: string | null
+  entityTaxId?: string | null
+  entityTimezone?: string | null
+  timeline?: ProjectTimeline | null
+  budget?: number | null
+  styleDescription?: string | null
+  styleReferenceUrl?: string | null
+  expectedUsers?: string | null
+  contractType?: ProjectContractType | null
+  nda?: boolean | null
+  /** Sent as a whole object: every link key is included whenever any link changes. */
+  links?: ProjectLinks
+}
+
+export interface ProjectLinks {
   designLink?: string | null
   documentsLink?: string | null
   repoLink?: string | null
   meetingLink?: string | null
+  boardLink?: string | null
 }
 
 export interface ProposalResponse {
@@ -260,6 +311,10 @@ export interface ClientSummaryResponse {
 
 export interface SetPriceRequest {
   price: number
+}
+
+export interface PriceConfirmationRequest {
+  status: 'CONFIRMED' | 'RE_ESTIMATE'
 }
 
 export interface NotificationPreferenceRequest {

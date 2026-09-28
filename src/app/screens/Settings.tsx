@@ -7,6 +7,7 @@ import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import type { NotificationPreferenceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { isValidPhone } from '../../data/utils'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
@@ -71,6 +72,10 @@ export function ScreenSettings({ t }: { t: TFn }) {
   }, [prefs])
 
   async function handleSaveProfile() {
+    if (phone && !isValidPhone(phone)) {
+      setSaveMsg(t('common.invalidPhone'))
+      return
+    }
     setSaving(true)
     setSaveMsg('')
     try {
@@ -216,7 +221,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
                 ))}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
                   <Button onClick={handleSaveProfile} disabled={saving}>{saving ? '…' : t('common.save')}</Button>
-                  {saveMsg && <span style={{ fontSize: 13, color: saveMsg === t('common.saveFailed') ? '#EF4444' : '#10B981' }}>{saveMsg}</span>}
+                  {saveMsg && <span style={{ fontSize: 13, color: saveMsg === t('common.saved') ? '#10B981' : '#EF4444' }}>{saveMsg}</span>}
                 </div>
               </div>
             </Card>

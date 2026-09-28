@@ -3,7 +3,7 @@ import { Card, Button, Ico } from '../../components/shared'
 import { PayOsModal } from '../../components/PayOsModal'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
-import { formatDate } from '../../data/utils'
+import { formatDate, formatVND } from '../../data/utils'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
@@ -32,10 +32,10 @@ export function ScreenPayments({ t }: { t: TFn }) {
   const pending = list.filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
 
   const statCards = [
-    { label: t('pay.stat_paid'), value: `$${(stats?.totalPaid ?? 0).toLocaleString()}`, sub: t('pay.lifetime') },
-    { label: t('pay.stat_outstanding'), value: `$${(stats?.upcomingAmount ?? 0).toLocaleString()}`, sub: `${stats?.upcomingCount ?? 0} ${(stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : t('pay.col_invoice')}`, accent: true },
+    { label: t('pay.stat_paid'), value: formatVND(stats?.totalPaid ?? 0), sub: t('pay.lifetime') },
+    { label: t('pay.stat_outstanding'), value: formatVND(stats?.upcomingAmount ?? 0), sub: `${stats?.upcomingCount ?? 0} ${(stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : t('pay.col_invoice')}`, accent: true },
     { label: t('pay.stat_total'), value: String(stats?.totalInvoices ?? 0), sub: t('pay.allTime') },
-    { label: t('pay.stat_avg_inv'), value: stats && stats.totalInvoices ? `$${Math.round((stats.totalPaid + stats.upcomingAmount) / stats.totalInvoices).toLocaleString()}` : '—', sub: t('pay.perInvoice') },
+    { label: t('pay.stat_avg_inv'), value: stats && stats.totalInvoices ? formatVND(Math.round((stats.totalPaid + stats.upcomingAmount) / stats.totalInvoices)) : '—', sub: t('pay.perInvoice') },
   ]
 
   function getStatusLabel(status: string): string {
@@ -93,7 +93,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</td>
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
                         <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>${inv.amount.toLocaleString()}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatVND(inv.amount)}</td>
                         <td style={{ padding: '14px 20px' }}>
                           <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{getStatusLabel(inv.status)}</span>
                         </td>
@@ -130,7 +130,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
               <div key={inv.id} style={{ padding: '14px 16px', background: '#FFF7ED', borderRadius: 12, marginBottom: 10, border: '1px solid #FDE68A' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>${inv.amount.toLocaleString()}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>{formatVND(inv.amount)}</div>
                 </div>
                 <div style={{ fontSize: 12, color: '#92400E' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
                 <Button

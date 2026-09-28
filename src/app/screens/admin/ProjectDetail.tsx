@@ -1,0 +1,505 @@
+import { useState, type ReactNode, type CSSProperties } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import axios from 'axios'
+import { Card, Button, StageBadge } from '../../../components/shared'
+import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, priceStatusOf, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY } from '../../../data/projectOptions'
+import { useAsync } from '../../../hooks/useAsync'
+import { adminApi } from '../../../api/admin'
+import { projectsApi } from '../../../api/projects'
+import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectFeature, ProjectLinks, ProjectType } from '../../../api/types'
+import type { TFn } from '../../../data/i18n'
+
+/** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
+type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks
+type FieldKey = keyof Draft
+type FieldKind = 'text' | 'textarea' | 'url' | 'email' | 'date' | 'money' | 'select' | 'bool' | 'features' | 'list'
+type Option = { value: string; label: string }
+interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean }
+interface Section { titleKey: string; fields: Field[] }
+
+const PROJECT_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
+const DOMAINS = ['HEALTHCARE', 'FINANCE', 'EDUCATION', 'RETAIL', 'TECHNOLOGY', 'REAL_ESTATE', 'FOOD_BEVERAGE', 'ENTERTAINMENT', 'LOGISTICS', 'OTHER']
+const MARKETS = ['B2B', 'B2C', 'B2B2C', 'D2C', 'INTERNAL']
+const COMPLEXITIES = ['SIMPLE', 'MODERATE', 'COMPLEX', 'ENTERPRISE']
+const STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED']
+
+function buildSections(t: TFn): Section[] {
+  const opts = (values: readonly string[], label: (v: string) => string): Option[] => values.map((v) => ({ value: v, label: label(v) }))
+  return [
+    {
+      titleKey: 'sec_overview',
+      fields: [
+        { key: 'name', kind: 'text', required: true },
+        { key: 'type', kind: 'select', required: true, options: opts(PROJECT_TYPES, (v) => getTypeLabel(v as ProjectType, t)) },
+        { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
+        { key: 'dueDate', kind: 'date' },
+        { key: 'description', kind: 'textarea', wide: true, required: true },
+        { key: 'domain', kind: 'select', options: opts(DOMAINS, (v) => t(`newp_extra.domains.${v}`)) },
+        { key: 'market', kind: 'select', options: opts(MARKETS, (v) => t(`newp_extra.markets.${v}`)) },
+        { key: 'complexity', kind: 'select', options: opts(COMPLEXITIES, (v) => t(`newp_extra.complexities.${v}`)) },
+        { key: 'targetLaunch', kind: 'date' },
+        { key: 'audience', kind: 'text', wide: true },
+        { key: 'targetCountries', kind: 'list', wide: true },
+      ],
+    },
+    {
+      titleKey: 'sec_entity',
+      fields: [
+        { key: 'entityType', kind: 'select', options: opts(ENTITY_TYPE_KEYS, (v) => t(`newp_extra.entityTypes.${v}.l`)) },
+        { key: 'entityName', kind: 'text' },
+        { key: 'entityPhone', kind: 'text' },
+        { key: 'entityEmail', kind: 'email' },
+        { key: 'entityTaxId', kind: 'text' },
+        { key: 'entityTimezone', kind: 'text' },
+        { key: 'entityAddress', kind: 'text', wide: true },
+      ],
+    },
+    {
+      titleKey: 'sec_scope',
+      fields: [
+        { key: 'timeline', kind: 'select', options: opts(TIMELINE_KEYS, (v) => t(`newp_extra.timelines.${v}.l`)) },
+        { key: 'expectedUsers', kind: 'text' },
+        { key: 'features', kind: 'features', wide: true },
+        { key: 'currentWebsiteUrl', kind: 'url' },
+        { key: 'inspirationUrl', kind: 'url' },
+        { key: 'styleDescription', kind: 'textarea', wide: true },
+        { key: 'styleReferenceUrl', kind: 'url', wide: true },
+      ],
+    },
+    {
+      titleKey: 'sec_contract',
+      fields: [
+        { key: 'contractType', kind: 'select', options: opts(CONTRACT_KEYS, (v) => t(`newp_extra.contracts.${v}.l`)) },
+        { key: 'nda', kind: 'bool' },
+        { key: 'budget', kind: 'money' },
+      ],
+    },
+    {
+      titleKey: 'sec_links',
+      fields: [
+        { key: 'designLink', kind: 'url' },
+        { key: 'documentsLink', kind: 'url' },
+        { key: 'repoLink', kind: 'url' },
+        { key: 'meetingLink', kind: 'url' },
+        { key: 'boardLink', kind: 'url' },
+      ],
+    },
+  ]
+}
+
+const LINK_KEYS: (keyof ProjectLinks)[] = ['designLink', 'documentsLink', 'repoLink', 'meetingLink', 'boardLink']
+
+/** The project with its nested `links` spread onto the top level, so every field is looked up by its key. */
+function flatProject(p: ProjectDetailResponse): Record<string, unknown> {
+  return { ...p, ...p.links }
+}
+
+function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
+  const flat = flatProject(p)
+  const draft: Record<string, unknown> = {}
+  for (const k of keys) draft[k] = flat[k] ?? null
+  return draft as Draft
+}
+
+/** Nests changed link fields under `links`, sending every link so the backend never drops the untouched ones. */
+function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
+  const rest: Record<string, unknown> = { ...changes }
+  for (const k of LINK_KEYS) delete rest[k]
+  if (!LINK_KEYS.some((k) => k in changes)) return rest
+  const links: ProjectLinks = {}
+  for (const k of LINK_KEYS) links[k] = normalize(draft[k], 'url') as string | null
+  return { ...rest, links }
+}
+
+/** Trims strings, turns blanks into `null` and dates into `YYYY-MM-DD`, so an untouched field never looks changed. */
+function normalize(value: unknown, kind: FieldKind): unknown {
+  if (value == null) return kind === 'features' || kind === 'list' ? [] : null
+  if (kind === 'date') return String(value).slice(0, 10) || null
+  if (typeof value === 'string') return value.trim() || null
+  return value
+}
+
+function fullDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? fallback : fallback
+}
+
+const inputStyle: CSSProperties = {
+  width: '100%', padding: '8px 11px', background: 'var(--app-bg)', color: 'var(--app-ink)',
+  border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 13.5,
+  outline: 'none', boxSizing: 'border-box',
+}
+const labelStyle: CSSProperties = { fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }
+const smallBtn: CSSProperties = { padding: '6px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink)', cursor: 'pointer' }
+const primaryBtn: CSSProperties = { ...smallBtn, background: 'var(--blue-600)', border: 'none', color: '#fff', fontWeight: 600 }
+
+function SectionCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card pad={20}>
+      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 16 }}>{title}</div>
+      {children}
+    </Card>
+  )
+}
+
+export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { data: project, loading, error, refetch } = useAsync(() => projectsApi.get(id), [id])
+  const { data: activity, refetch: refetchActivity } = useAsync(() => projectsApi.activity(id), [id])
+
+  const sections = buildSections(t)
+  const fields = sections.flatMap((s) => s.fields)
+  const keys = fields.map((f) => f.key)
+
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<Draft>({})
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const [busy, setBusy] = useState(false)
+  const [priceValue, setPriceValue] = useState('')
+  const [leadValue, setLeadValue] = useState('')
+  const [opening, setOpening] = useState<string | null>(null)
+
+  if (loading && !project) {
+    return <div style={{ padding: 80, textAlign: 'center', color: 'var(--app-ink3)' }}>{t('common.loading')}</div>
+  }
+  if (!project) {
+    return (
+      <div className="rsp-page">
+        <button onClick={() => navigate('/admin/projects')} style={{ ...smallBtn, marginBottom: 16 }}>{t('admin.projectDetail.back')}</button>
+        <Card pad={24}><div style={{ color: '#DC2626', fontSize: 14 }}>{error ?? t('admin.projectDetail.loadError')}</div></Card>
+      </div>
+    )
+  }
+  const p = project
+
+  function refreshAll() {
+    refetch()
+    refetchActivity()
+  }
+
+  function setField(key: FieldKey, value: unknown) {
+    setDraft((d) => ({ ...d, [key]: value }))
+  }
+
+  function changedFields(): Draft {
+    const original = pickDraft(p, keys)
+    const changes: Record<string, unknown> = {}
+    for (const f of fields) {
+      const next = normalize(draft[f.key], f.kind)
+      if (JSON.stringify(next) !== JSON.stringify(normalize(original[f.key], f.kind))) changes[f.key] = next
+    }
+    return changes as Draft
+  }
+
+  async function handleSave() {
+    const changes = changedFields()
+    if (Object.keys(changes).length === 0) {
+      setEditing(false)
+      setMessage({ ok: true, text: t('admin.projectDetail.noChanges') })
+      return
+    }
+    const missing = fields.find((f) => f.required && f.key in changes && changes[f.key] == null)
+    if (missing) {
+      setMessage({ ok: false, text: t('admin.projectDetail.errorRequired', { field: t(`admin.projectDetail.f_${missing.key}`) }) })
+      return
+    }
+    if (changes.entityPhone && !isValidPhone(changes.entityPhone)) {
+      setMessage({ ok: false, text: t('common.invalidPhone') })
+      return
+    }
+    setSaving(true)
+    setMessage(null)
+    try {
+      const result = await adminApi.updateProject(p.id, toUpdateRequest(changes, draft))
+      if (!result.success) {
+        setMessage({ ok: false, text: result.message || t('admin.projectDetail.saveFailed') })
+        return
+      }
+      setEditing(false)
+      setMessage({ ok: true, text: t('admin.projectDetail.saved', { n: Object.keys(changes).length }) })
+      refreshAll()
+    } catch (err) {
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function runAction(action: () => Promise<unknown>, onDone?: () => void) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      await action()
+      onDone?.()
+      refreshAll()
+    } catch (err) {
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function openReference(refId: string) {
+    setOpening(refId)
+    try {
+      const result = await projectsApi.reference(p.id, refId)
+      const ref = result.data
+      if (result.success && ref?.content) {
+        const blobUrl = URL.createObjectURL(base64ToBlob(ref.content, mimeTypeForReference(ref.kind, ref.name)))
+        window.open(blobUrl, '_blank', 'noreferrer')
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 10000)
+      }
+    } finally {
+      setOpening(null)
+    }
+  }
+
+  const empty = <span style={{ color: 'var(--app-ink3)' }}>—</span>
+
+  function renderValue(f: Field): ReactNode {
+    const v = flatProject(p)[f.key]
+    if (v == null || v === '' || (Array.isArray(v) && v.length === 0)) return empty
+    switch (f.kind) {
+      case 'select': return f.options?.find((o) => o.value === v)?.label ?? String(v)
+      case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
+      case 'money': return formatVND(v as number)
+      case 'date': return fullDate(v as string)
+      case 'list': return (v as string[]).join(', ')
+      case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
+      case 'features':
+        return (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {(v as ProjectFeature[]).map((feat) => (
+              <span key={feat} style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12.5 }}>{t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}</span>
+            ))}
+          </div>
+        )
+      default: return <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(v)}</span>
+    }
+  }
+
+  function renderInput(f: Field): ReactNode {
+    const v = draft[f.key]
+    switch (f.kind) {
+      case 'textarea':
+        return <textarea value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+      case 'select':
+        return (
+          <select value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
+            {!f.required && <option value="">—</option>}
+            {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        )
+      case 'bool':
+        return (
+          <select value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
+            <option value="">—</option>
+            <option value="yes">{t('admin.projectDetail.yes')}</option>
+            <option value="no">{t('admin.projectDetail.no')}</option>
+          </select>
+        )
+      case 'money':
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="text" inputMode="numeric" value={v == null ? '' : formatAmountInput(String(v))}
+              onChange={(e) => setField(f.key, parseAmountInput(e.target.value) ?? null)} style={inputStyle} />
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>VND</span>
+          </div>
+        )
+      case 'date':
+        return <input type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
+      case 'list':
+        return (
+          <input value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
+            onChange={(e) => setField(f.key, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} style={inputStyle} />
+        )
+      case 'features': {
+        const selected = (v as ProjectFeature[] | null) ?? []
+        const toggle = (feat: ProjectFeature) => setField(f.key, selected.includes(feat) ? selected.filter((x) => x !== feat) : [...selected, feat])
+        return (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {FEATURE_GROUPS.flatMap((g) => g.features).map((feat) => {
+              const on = selected.includes(feat)
+              return (
+                <button key={feat} type="button" onClick={() => toggle(feat)}
+                  style={{ padding: '4px 10px', borderRadius: 6, fontFamily: 'inherit', fontSize: 12.5, cursor: 'pointer', background: on ? 'var(--blue-600)' : 'var(--app-surface)', color: on ? '#fff' : 'var(--app-ink)', border: `1px solid ${on ? 'var(--blue-600)' : 'var(--app-border)'}` }}>
+                  {t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}
+                </button>
+              )
+            })}
+          </div>
+        )
+      }
+      default:
+        return <input type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
+    }
+  }
+
+  const idx = stageIndex(p.stage)
+  const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
+  const priceStatus = priceStatusOf(p)
+  const canEstimate = priceStatus === 'ESTIMATING' || priceStatus === 'RE_ESTIMATE'
+
+  return (
+    <div className="rsp-page">
+      <button onClick={() => navigate('/admin/projects')} style={{ ...smallBtn, marginBottom: 16 }}>{t('admin.projectDetail.back')}</button>
+
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{p.name}</h1>
+            <StageBadge stage={idx} size="sm" t={t} />
+            <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
+            {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {editing ? (
+            <>
+              <Button kind="secondary" size="sm" onClick={() => { setEditing(false); setMessage(null) }} disabled={saving}>{t('admin.projects.cancel')}</Button>
+              <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
+            </>
+          ) : (
+            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null) }}>{t('admin.projectDetail.edit')}</Button>
+          )}
+        </div>
+      </div>
+
+      {message && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
+          {message.text}
+        </div>
+      )}
+
+      <div className="rsp-grid-feat" style={{ gap: 20, alignItems: 'start' }}>
+        {/* Fields */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          {sections.map((s) => (
+            <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
+                {s.fields.map((f) => (
+                  <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
+                    <div style={labelStyle}>{t(`admin.projectDetail.f_${f.key}`)}{editing && f.required ? ' *' : ''}</div>
+                    <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{editing ? renderInput(f) : renderValue(f)}</div>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          ))}
+        </div>
+
+        {/* Side: management, money, files, audit */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <SectionCard title={t('admin.projectDetail.sec_manage')}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <div>
+                <div style={labelStyle}>{t('admin.projectDetail.f_stage')}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <StageBadge stage={idx} size="sm" t={t} />
+                  {p.stage !== 'HANDOVER' && (
+                    <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
+                      onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
+                      {t('admin.projects.advanceStage')} →
+                    </button>
+                  )}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 6 }}>{t('admin.projectDetail.f_progress')}: {p.progress}%</div>
+              </div>
+
+              <div>
+                <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
+                <div style={{ fontSize: 14, color: 'var(--app-ink)', marginBottom: 8 }}>{p.leadName ?? empty}</div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input value={leadValue} onChange={(e) => setLeadValue(e.target.value)} placeholder={t('admin.projects.assignLeadPlaceholder')} style={inputStyle} />
+                  <button disabled={busy || !leadValue.trim()} style={{ ...primaryBtn, opacity: busy || !leadValue.trim() ? 0.6 : 1, whiteSpace: 'nowrap' }}
+                    onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''))}>
+                    {t('admin.projects.assignLead')}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                  <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
+                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.priceStatuses.${priceStatus}`)}</span>
+                </div>
+                {p.price != null && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
+                    <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatVND(p.price)}</span>
+                    {priceStatus === 'CONFIRMED' && (
+                      <>
+                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatVND(p.paid)}</span>
+                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatVND(outstanding ?? 0)}</span>
+                      </>
+                    )}
+                  </div>
+                )}
+                {canEstimate && (
+                  <>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input type="text" inputMode="numeric" value={priceValue} onChange={(e) => setPriceValue(formatAmountInput(e.target.value))}
+                        placeholder={t('admin.projects.setPricePlaceholder')} style={inputStyle} />
+                      <button disabled={busy || !parseAmountInput(priceValue)} style={{ ...primaryBtn, opacity: busy || !parseAmountInput(priceValue) ? 0.6 : 1, whiteSpace: 'nowrap' }}
+                        onClick={() => runAction(() => adminApi.setPrice(p.id, parseAmountInput(priceValue)!), () => setPriceValue(''))}>
+                        {priceStatus === 'RE_ESTIMATE' ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
+                      </button>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
+                  </>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard title={t('admin.projectDetail.sec_files')}>
+            {!p.references?.length ? (
+              <div style={{ fontSize: 13, color: 'var(--app-ink3)' }}>{t('admin.projectDetail.noFiles')}</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {p.references.map((ref) => (
+                  <div key={ref.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: '1px solid var(--app-border)', borderRadius: 8 }}>
+                    <span style={{ flex: 1, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--app-ink)' }}>{ref.name}</span>
+                    {ref.fileSize && <span style={{ fontSize: 12, color: 'var(--app-ink3)' }}>{ref.fileSize}</span>}
+                    <button onClick={() => openReference(ref.id)} disabled={opening === ref.id} style={smallBtn}>
+                      {opening === ref.id ? '…' : t('admin.projectDetail.open')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SectionCard>
+
+          <SectionCard title={t('admin.projectDetail.sec_audit')}>
+            {!activity?.length ? (
+              <div style={{ fontSize: 13, color: 'var(--app-ink3)' }}>{t('admin.projectDetail.noActivity')}</div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {activity.map((a, i) => (
+                    <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
+                      <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
+                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
+                      </div>
+                      <div title={new Date(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 8 }}>{t('admin.projectDetail.auditNote')}</div>
+              </>
+            )}
+          </SectionCard>
+        </div>
+      </div>
+    </div>
+  )
+}

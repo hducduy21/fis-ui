@@ -1,11 +1,12 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
+import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, priceStatusOf } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
 
 const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
@@ -97,7 +98,7 @@ export function ScreenProjects({ t }: { t: TFn }) {
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 500 }}>{formatDate(p.dueDate)}</div>
-              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + p.price.toLocaleString() : '—'}</div>
+              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : '—'}</div>
               <div style={{ color: 'var(--app-ink3)', display: 'flex', justifyContent: 'flex-end' }}><Ico.more style={{ fontSize: 18 }} /></div>
             </div>
           )
@@ -110,7 +111,6 @@ export function ScreenProjects({ t }: { t: TFn }) {
 }
 
 export function ScreenProjectDetail({ t }: { t: TFn }) {
-  const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const projectId = id ?? ''
 
@@ -122,43 +122,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const [uploadingRefs, setUploadingRefs] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const refFileInputRef = useRef<HTMLInputElement>(null)
-  const [linksPopupOpen, setLinksPopupOpen] = useState(false)
-  const [linkForm, setLinkForm] = useState({ designLink: '', documentsLink: '', repoLink: '', meetingLink: '' })
-  const [savingLinks, setSavingLinks] = useState(false)
-  const popupRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (project) {
-      setLinkForm({ designLink: project.designLink ?? '', documentsLink: project.documentsLink ?? '', repoLink: project.repoLink ?? '', meetingLink: project.meetingLink ?? '' })
-    }
-  }, [project])
-
-  useEffect(() => {
-    if (!linksPopupOpen) return
-    function onOutside(e: globalThis.MouseEvent) {
-      if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
-        setLinksPopupOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', onOutside)
-    return () => document.removeEventListener('mousedown', onOutside)
-  }, [linksPopupOpen])
-
-  const handleSaveLinks = useCallback(async () => {
-    setSavingLinks(true)
-    try {
-      await projectsApi.updateLinks(projectId, {
-        designLink: linkForm.designLink || null,
-        documentsLink: linkForm.documentsLink || null,
-        repoLink: linkForm.repoLink || null,
-        meetingLink: linkForm.meetingLink || null,
-      })
-      setLinksPopupOpen(false)
-      refetchProject()
-    } finally {
-      setSavingLinks(false)
-    }
-  }, [projectId, linkForm, refetchProject])
+  const [submittingPrice, setSubmittingPrice] = useState(false)
+  const [priceError, setPriceError] = useState('')
 
   const handleOpenReference = useCallback(async (refId: string) => {
     setOpening((prev) => new Set(prev).add(refId))
@@ -208,9 +173,37 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   if (error || !project) return <Navigate to="/app/projects" replace />
 
   const p = project
+  const priceStatus = priceStatusOf(p)
+
+  async function handlePriceDecision(status: 'CONFIRMED' | 'RE_ESTIMATE') {
+    const question = status === 'CONFIRMED'
+      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatVND(p.price) : '—' })
+      : t('detail.reEstimateConfirm')
+    if (!window.confirm(question)) return
+    setPriceError('')
+    setSubmittingPrice(true)
+    try {
+      const result = await projectsApi.submitPriceDecision(p.id, status)
+      if (result.success) refetchProject()
+      else setPriceError(result.message || t('common.saveFailed'))
+    } catch (err) {
+      setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
+    } finally {
+      setSubmittingPrice(false)
+    }
+  }
   const idx = stageIndex(p.stage)
   const stage = STAGES[idx]
   const cover = COVER_BY_TYPE[p.type]
+  const projectLinks = [
+    { key: 'board', href: p.links?.boardLink, hint: t('detail.linkHint.board'), label: t('detail.goToBoard'), icon: <Ico.grid /> },
+    { key: 'design', href: p.links?.designLink, hint: t('detail.linkHint.design'), label: t('detail.goToDesign'), icon: <Ico.external /> },
+    { key: 'docs', href: p.links?.documentsLink, hint: t('detail.linkHint.docs'), label: t('detail.goToDocs'), icon: <Ico.doc /> },
+    { key: 'repo', href: p.links?.repoLink, hint: t('detail.linkHint.repo'), label: t('detail.goToRepo'), icon: <Ico.code /> },
+    { key: 'meeting', href: p.links?.meetingLink, hint: t('detail.linkHint.meeting'), label: t('detail.goToMeeting'), icon: <Ico.spark /> },
+  ].filter((l): l is typeof l & { href: string } => !!l.href)
+  // During Build the links are where the client follows progress, so they get a prominent panel instead of the side list.
+  const highlightLinks = stage.key === 'build' && projectLinks.length > 0
 
   return (
     <div className="rsp-page">
@@ -224,122 +217,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · $' + p.price.toLocaleString() : ''}</p>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatVND(p.price) : ''}</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {p.designLink && (
-            <a href={p.designLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <Button kind="secondary" size="md" icon={<Ico.external style={{ fontSize: 13 }} />}>{t('detail.goToDesign')}</Button>
-            </a>
-          )}
-          {p.documentsLink && (
-            <a href={p.documentsLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <Button kind="secondary" size="md" icon={<Ico.doc style={{ fontSize: 13 }} />}>{t('detail.goToDocs')}</Button>
-            </a>
-          )}
-          {p.repoLink && (
-            <a href={p.repoLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <Button kind="secondary" size="md" icon={<Ico.code style={{ fontSize: 13 }} />}>{t('detail.goToRepo')}</Button>
-            </a>
-          )}
-          {p.meetingLink && (
-            <a href={p.meetingLink} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <Button kind="secondary" size="md" icon={<Ico.spark style={{ fontSize: 13 }} />}>{t('detail.goToMeeting')}</Button>
-            </a>
-          )}
           <Button kind="secondary" size="md" icon={<Ico.msg style={{ fontSize: 14 }} />} onClick={() => openProjectChat(p.id)}>{t('common.messageTeam')}</Button>
-          {/* Link settings popup */}
-          <div style={{ position: 'relative' }} ref={popupRef}>
-            <button
-              onClick={() => setLinksPopupOpen((v) => !v)}
-              title={t('detail.linkSettings')}
-              style={{
-                width: 36, height: 36, borderRadius: 8,
-                background: linksPopupOpen ? 'var(--ink-100)' : 'transparent',
-                border: '1px solid var(--app-border)', color: 'var(--app-ink)',
-                cursor: 'pointer', display: 'inline-flex', alignItems: 'center',
-                justifyContent: 'center', fontSize: 16, transition: 'background .15s',
-              }}
-            >
-              <Ico.cog />
-            </button>
-            {linksPopupOpen && (
-              <div style={{
-                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
-                width: 320, background: 'var(--app-surface)',
-                border: '1px solid var(--app-border)', borderRadius: 12,
-                boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 18, zIndex: 200,
-              }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>
-                  {t('detail.linkSettings')}
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-                    {t('detail.designLink')}
-                  </label>
-                  <input
-                    type="url"
-                    value={linkForm.designLink}
-                    onChange={(e) => setLinkForm((prev) => ({ ...prev, designLink: e.target.value }))}
-                    placeholder="https://figma.com/..."
-                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-                    {t('detail.documentsLink')}
-                  </label>
-                  <input
-                    type="url"
-                    value={linkForm.documentsLink}
-                    onChange={(e) => setLinkForm((prev) => ({ ...prev, documentsLink: e.target.value }))}
-                    placeholder="https://notion.so/..."
-                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
-                  />
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-                    {t('detail.repoLink')}
-                  </label>
-                  <input
-                    type="url"
-                    value={linkForm.repoLink}
-                    onChange={(e) => setLinkForm((prev) => ({ ...prev, repoLink: e.target.value }))}
-                    placeholder="https://github.com/..."
-                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
-                  />
-                </div>
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-                    {t('detail.meetingLink')}
-                  </label>
-                  <input
-                    type="url"
-                    value={linkForm.meetingLink}
-                    onChange={(e) => setLinkForm((prev) => ({ ...prev, meetingLink: e.target.value }))}
-                    placeholder="https://meet.google.com/..."
-                    style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none' }}
-                  />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                  <button
-                    onClick={() => { setLinksPopupOpen(false); setLinkForm({ designLink: p.designLink ?? '', documentsLink: p.documentsLink ?? '', repoLink: p.repoLink ?? '', meetingLink: p.meetingLink ?? '' }) }}
-                    style={{ padding: '7px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', cursor: 'pointer' }}
-                  >
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    onClick={handleSaveLinks}
-                    disabled={savingLinks}
-                    style={{ padding: '7px 14px', background: 'var(--blue-600)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: savingLinks ? 'default' : 'pointer', opacity: savingLinks ? 0.6 : 1 }}
-                  >
-                    {t('common.save')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
@@ -366,6 +248,29 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         </div>
         <StagePipeline stage={idx} t={t} />
       </Card>
+
+      {highlightLinks && (
+        <Card pad={24} style={{ marginBottom: 18, border: '1px solid color-mix(in oklab, var(--stage-build) 35%, transparent)', background: 'linear-gradient(135deg, color-mix(in oklab, var(--stage-build) 9%, var(--app-surface)), var(--app-surface))' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--stage-build)', boxShadow: '0 0 0 4px color-mix(in oklab, var(--stage-build) 20%, transparent)' }} />
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--stage-build)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('stage.build')}</span>
+          </div>
+          <h3 className="fis-display" style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--app-ink)' }}>{t('detail.buildLinksTitle')}</h3>
+          <p style={{ margin: '4px 0 18px', fontSize: 13, color: 'var(--app-ink2)' }}>{t('detail.buildLinksSub')}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            {projectLinks.map((l) => (
+              <a key={l.key} href={l.href} target="_blank" rel="noreferrer" className="fis-link-tile" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, background: 'var(--app-surface)', border: '1px solid var(--app-border)', textDecoration: 'none', minWidth: 0 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--stage-build)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{l.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{l.label}</div>
+                  <div style={{ fontSize: 12, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.hint}</div>
+                </div>
+                <Ico.external style={{ fontSize: 14, color: 'var(--app-ink3)', flexShrink: 0 }} />
+              </a>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <div className="rsp-grid-side" style={{ gap: 18 }}>
         {/* Activity */}
@@ -395,6 +300,27 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         </Card>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Design & docs links (managed by admin) */}
+          {projectLinks.length > 0 && !highlightLinks && (
+            <Card pad={0}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)' }}>
+                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('detail.links')}</h3>
+              </div>
+              <div style={{ padding: '8px 0' }}>
+                {projectLinks.map((l) => (
+                  <a key={l.key} href={l.href} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px', textDecoration: 'none' }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 6, background: 'color-mix(in oklab, var(--blue-600) 12%, transparent)', color: 'var(--blue-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{l.icon}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--app-ink)' }}>{l.label}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.href}</div>
+                    </div>
+                    <Ico.external style={{ fontSize: 14, color: 'var(--app-ink2)' }} />
+                  </a>
+                ))}
+              </div>
+            </Card>
+          )}
+
           {/* References / files */}
           <Card pad={0}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -452,9 +378,25 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           {/* Payment */}
           <Card pad={20}>
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>{t('detail.payment')}</h3>
+            {priceStatus !== 'CONFIRMED' && (
+              <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: priceStatus === 'WAITING_CONFIRMATION' ? 'color-mix(in oklab, var(--blue-600) 8%, transparent)' : 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.5 }}>{t(`detail.priceStatus.${priceStatus}`)}</div>
+                {priceStatus === 'WAITING_CONFIRMATION' && p.price != null && (
+                  <>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
+                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatVND(p.price)}</div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                      <Button size="sm" onClick={() => handlePriceDecision('CONFIRMED')} disabled={submittingPrice}>{t('detail.confirmPrice')}</Button>
+                      <Button kind="secondary" size="sm" onClick={() => handlePriceDecision('RE_ESTIMATE')} disabled={submittingPrice}>{t('detail.reEstimate')}</Button>
+                    </div>
+                  </>
+                )}
+                {priceError && <div style={{ fontSize: 12.5, color: '#DC2626', marginTop: 10 }}>{priceError}</div>}
+              </div>
+            )}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>${p.paid.toLocaleString()}</span>
-              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? '$' + p.price.toLocaleString() : '—'}</span>
+              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatVND(p.paid)}</span>
+              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatVND(p.price) : '—'}</span>
             </div>
             <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
               <div style={{ height: '100%', width: `${p.price != null ? (p.paid / p.price) * 100 : 0}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
@@ -465,14 +407,14 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                   <Ico.check style={{ fontSize: 14, color: 'var(--stage-handover)' }} />
                   <span style={{ color: 'var(--app-ink)' }}>{t('detail.deposit')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + (p.price / 2).toLocaleString() : '—'}</span>
+                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price / 2) : '—'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 14, height: 14, borderRadius: 7, border: '1.5px dashed var(--app-ink3)' }} />
                   <span style={{ color: 'var(--app-ink2)' }}>{t('detail.finalBalance')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + (p.price - p.paid).toLocaleString() : '—'}</span>
+                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price - p.paid) : '—'}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 14 }}>{t('detail.finalNote')}</div>

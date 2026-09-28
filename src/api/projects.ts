@@ -2,7 +2,7 @@ import { apiClient } from './client'
 import type {
   ApiResult, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
-  UpdateProjectLinksRequest,
+  PriceConfirmationRequest,
 } from './types'
 
 export const projectsApi = {
@@ -52,8 +52,8 @@ export const projectsApi = {
       .then((r) => r.data)
   },
 
-  updateLinks: (id: string, body: UpdateProjectLinksRequest) =>
+  submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>
     apiClient
-      .patch<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/links`, body)
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, { status } satisfies PriceConfirmationRequest)
       .then((r) => r.data),
 }

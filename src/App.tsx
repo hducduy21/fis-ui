@@ -14,6 +14,7 @@ import { PayOsSuccess } from './app/screens/PayOsSuccess'
 import { PayOsCancel } from './app/screens/PayOsCancel'
 import { ScreenAdminDashboard } from './app/screens/admin/Dashboard'
 import { ScreenAdminProjects } from './app/screens/admin/Projects'
+import { ScreenAdminProjectDetail } from './app/screens/admin/ProjectDetail'
 import { ScreenAdminClients } from './app/screens/admin/Clients'
 import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { Sidebar, Topbar } from './app/AppLayout'
@@ -251,6 +252,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<ScreenAdminDashboard t={t} />} />
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
+            <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
             <Route path="*" element={<Navigate to="dashboard" replace />} />

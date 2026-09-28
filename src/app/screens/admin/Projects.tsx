@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { STAGES } from '../../../data/mock'
-import { stageIndex, nameHue, adminProjectFlag } from '../../../data/utils'
+import { stageIndex, nameHue, adminProjectFlag, formatVND } from '../../../data/utils'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { ProjectSummaryResponse } from '../../../api/types'
@@ -22,26 +23,22 @@ const FLAG_COLOR: Record<string, string> = {
 }
 
 export function ScreenAdminProjects({ t }: { t: TFn }) {
+  const navigate = useNavigate()
   const { data: projects, loading, refetch } = useAsync(adminApi.projects)
   const [filter, setFilter] = useState('all')
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [pricePopover, setPricePopover] = useState<string | null>(null)
-  const [priceValue, setPriceValue] = useState('')
   const [leadPopover, setLeadPopover] = useState<string | null>(null)
   const [leadValue, setLeadValue] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!pricePopover && !leadPopover) return
+    if (!leadPopover) return
     function onOutside(e: globalThis.MouseEvent) {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        setPricePopover(null)
-        setLeadPopover(null)
-      }
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) setLeadPopover(null)
     }
     document.addEventListener('mousedown', onOutside)
     return () => document.removeEventListener('mousedown', onOutside)
-  }, [pricePopover, leadPopover])
+  }, [leadPopover])
 
   const list = projects ?? []
   const active = list.filter((p) => p.status === 'ACTIVE')
@@ -70,20 +67,6 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
     setBusyId(p.id)
     try {
       await adminApi.advanceStage(p.id)
-      refetch()
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  async function handleSetPrice(p: ProjectSummaryResponse) {
-    const price = parseFloat(priceValue)
-    if (!Number.isFinite(price) || price <= 0) return
-    setBusyId(p.id)
-    try {
-      await adminApi.setPrice(p.id, price)
-      setPricePopover(null)
-      setPriceValue('')
       refetch()
     } finally {
       setBusyId(null)
@@ -141,7 +124,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
           const flag = adminProjectFlag(p)
           const isBusy = busyId === p.id
           return (
-            <div key={p.id} style={{ display: 'grid', gridTemplateColumns: cols, gap: 16, padding: '14px 20px', borderBottom: '1px solid var(--app-border)', alignItems: 'center' }}>
+            <div key={p.id} onClick={() => navigate(`/admin/projects/${p.id}`)} className="admin-project-row" style={{ display: 'grid', gridTemplateColumns: cols, gap: 16, padding: '14px 20px', borderBottom: '1px solid var(--app-border)', alignItems: 'center', cursor: 'pointer' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                 {flag && <span title={t('admin.flag.' + flag)} style={{ width: 8, height: 8, borderRadius: 4, background: FLAG_COLOR[flag], flexShrink: 0 }} />}
                 <Avatar name={p.customerName} size={32} hue={nameHue(p.customerName)} />
@@ -158,49 +141,26 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? '$' + p.price.toLocaleString() : t('admin.projects.pending')}</div>
-                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>${p.paid.toLocaleString()}</div>}
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : t('admin.projects.pending')}</div>
+                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatVND(p.paid)}</div>}
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }} ref={(pricePopover === p.id || leadPopover === p.id) ? popoverRef : undefined}>
-                {p.price == null ? (
-                  <button
-                    disabled={isBusy}
-                    onClick={() => { setPricePopover(pricePopover === p.id ? null : p.id); setLeadPopover(null); setPriceValue('') }}
-                    style={{ padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1 }}
-                  >{t('admin.projects.setPrice')}</button>
-                ) : p.stage !== 'HANDOVER' ? (
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
+                {p.stage !== 'HANDOVER' && (
                   <button
                     disabled={isBusy}
                     onClick={() => handleAdvanceStage(p)}
                     style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >{isBusy ? '…' : t('admin.projects.advanceStage')} <Ico.arrow style={{ fontSize: 11 }} /></button>
-                ) : null}
+                )}
                 <button
                   disabled={isBusy}
                   title={t('admin.projects.assignLead')}
-                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setPricePopover(null); setLeadValue('') }}
+                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue('') }}
                   style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Ico.users style={{ fontSize: 13 }} />
                 </button>
-
-                {pricePopover === p.id && (
-                  <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 240, background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 16, zIndex: 200, textAlign: 'left' }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 10 }}>{t('admin.projects.setPriceTitle')}</div>
-                    <input
-                      type="number" min="0" step="0.01" autoFocus
-                      value={priceValue}
-                      onChange={(e) => setPriceValue(e.target.value)}
-                      placeholder={t('admin.projects.setPricePlaceholder')}
-                      style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none', marginBottom: 12 }}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                      <button onClick={() => setPricePopover(null)} style={{ padding: '6px 12px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink)', cursor: 'pointer' }}>{t('admin.projects.cancel')}</button>
-                      <button onClick={() => handleSetPrice(p)} disabled={isBusy} style={{ padding: '6px 12px', background: 'var(--blue-600)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600, cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1 }}>{t('admin.projects.save')}</button>
-                    </div>
-                  </div>
-                )}
 
                 {leadPopover === p.id && (
                   <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 240, background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 16, zIndex: 200, textAlign: 'left' }}>

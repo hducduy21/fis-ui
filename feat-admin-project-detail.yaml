@@ -1,0 +1,137 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# OpenAPI Change Document — feat: admin project detail
+#
+# Scope  : PATCH /api/admin/projects/{id} — NEW admin partial update of any project field
+#           GET  /api/projects/{id}/activity — must record one entry per changed field
+# Affects: adds AdminUpdateProjectRequest; reuses ProjectDetailResponse
+#          (see feat-create-project-change.yaml for the entity/timeline/collab fields)
+#
+# How to apply
+#   Backend team: implement the endpoint below. The admin UI
+#   (/admin/projects/{id}) already calls it and sends ONLY the fields that
+#   changed. Stage, price and lead keep their existing dedicated endpoints.
+# ─────────────────────────────────────────────────────────────────────────────
+
+openapi: 3.0.3
+info:
+  title: FIS Ordering System API — Change Document
+  description: |
+    **Feature:** Admin project detail page — admins can open any project, edit every
+    customer-supplied field, and audit who changed what.
+
+    **New endpoint**
+    - `PATCH /api/admin/projects/{id}` — partial update. Requires `ADMIN` role.
+
+    **Audit requirement**
+    - Every changed field MUST be logged as a project activity entry, e.g.
+      `changed Timeline from "URGENT" to "FIS_ESTIMATE"`, with the admin as actor.
+      These entries are shown in the page's "Audit log" (via `GET /api/projects/{id}/activity`).
+  version: 3.1.0-feat-admin-project-detail
+
+paths:
+  /api/admin/projects/{id}:
+    patch:
+      tags: [Admin]
+      summary: Update project fields (admin)
+      description: |
+        Partially updates a project. Semantics:
+        - A field that is **absent** is left unchanged.
+        - A field set to `null` is **cleared** (only allowed for optional fields).
+        - `features` and `targetCountries` replace the whole list.
+
+        NOT editable here (use the dedicated endpoints): `stage` (`PATCH .../stage`),
+        `price` (`PATCH .../price`, which also creates the deposit invoice),
+        lead (`POST .../lead`), `paid`, `progress`, `code`, customer.
+
+        Side effects:
+        - Logs one activity entry per changed field (see Audit requirement above).
+        - No entry is logged, and nothing is written, if no value actually changes.
+
+        Requires `ADMIN` role.
+      operationId: adminUpdateProject
+      parameters:
+        - $ref: '#/components/parameters/pathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateProjectRequest'
+            example:
+              timeline: FIS_ESTIMATE
+              budget: 50000000
+              entityPhone: '+84912345678'
+              styleReferenceUrl: null
+      responses:
+        '200':
+          description: Project updated — returns the full updated detail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponseWrapper'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProjectDetailResponse'
+        '400':
+          description: Validation failed (e.g. blank `name`, invalid enum, bad phone/email/URL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    AdminUpdateProjectRequest:
+      type: object
+      description: All properties optional. Money is VND, sent as a plain number.
+      properties:
+        # ── Overview ──────────────────────────────────────────────────────────
+        name:        { type: string, minLength: 1, description: 'Cannot be null or blank' }
+        type:        { $ref: '#/components/schemas/ProjectType' }
+        status:      { type: string, enum: [ACTIVE, COMPLETED, CANCELLED] }
+        description: { type: string, minLength: 1, description: 'Cannot be null or blank' }
+        domain:      { type: string, nullable: true, enum: [HEALTHCARE, FINANCE, EDUCATION, RETAIL, TECHNOLOGY, REAL_ESTATE, FOOD_BEVERAGE, ENTERTAINMENT, LOGISTICS, OTHER] }
+        market:      { type: string, nullable: true, enum: [B2B, B2C, B2B2C, D2C, INTERNAL] }
+        complexity:  { type: string, nullable: true, enum: [SIMPLE, MODERATE, COMPLEX, ENTERPRISE] }
+        audience:    { type: string, nullable: true }
+        targetLaunch: { type: string, format: date, nullable: true }
+        dueDate:     { type: string, format: date, nullable: true }
+        targetCountries: { type: array, items: { type: string } }
+        # ── Entity ────────────────────────────────────────────────────────────
+        entityType:     { type: string, nullable: true, enum: [individual, shop, store, restaurant, household, sole, small, medium, large] }
+        entityName:     { type: string, nullable: true }
+        entityPhone:    { type: string, nullable: true, description: 'Optional leading +, then 9–12 digits' }
+        entityEmail:    { type: string, format: email, nullable: true }
+        entityAddress:  { type: string, nullable: true }
+        entityTaxId:    { type: string, nullable: true }
+        entityTimezone: { type: string, nullable: true }
+        # ── Scope ─────────────────────────────────────────────────────────────
+        timeline:          { $ref: '#/components/schemas/ProjectTimeline' }
+        budget:            { type: number, nullable: true, minimum: 0, description: 'VND' }
+        features:          { type: array, items: { $ref: '#/components/schemas/ProjectFeature' } }
+        expectedUsers:     { type: string, nullable: true }
+        currentWebsiteUrl: { type: string, format: uri, nullable: true }
+        inspirationUrl:    { type: string, format: uri, nullable: true }
+        styleDescription:  { type: string, nullable: true }
+        styleReferenceUrl: { type: string, format: uri, nullable: true }
+        # ── Contract ──────────────────────────────────────────────────────────
+        contractType: { $ref: '#/components/schemas/ProjectContractType' }
+        nda:          { type: boolean, nullable: true }
+        # ── Links ─────────────────────────────────────────────────────────────
+        links:
+          type: object
+          description: Sent whole — include every link key whenever any link changes.
+          properties:
+            designLink:    { type: string, format: uri, nullable: true }
+            documentsLink: { type: string, format: uri, nullable: true }
+            repoLink:      { type: string, format: uri, nullable: true }
+            meetingLink:   { type: string, format: uri, nullable: true }
+            boardLink:     { type: string, format: uri, nullable: true }

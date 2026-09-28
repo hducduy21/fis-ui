@@ -160,7 +160,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           <FloatCard top="62%" left="14%" rotate="-2deg" w={240}>
             <div style={{ fontSize: 11, fontWeight: 600, color: '#10B981', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{t('signin.cardPaid')}</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <span style={{ fontSize: 24, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.02em' }}>$745</span>
+              <span style={{ fontSize: 24, fontWeight: 700, color: '#0A0E1A', letterSpacing: '-0.02em' }}>18.500.000 VND</span>
               <span style={{ fontSize: 11.5, color: '#6B7280' }}>{t('signin.cardPaidSub')}</span>
             </div>
           </FloatCard>

@@ -64,9 +64,9 @@ export const FIS_COPY = {
       title: 'Everything you need after launch',
       sub: 'We do not disappear after handover.',
       items: [
-        { t: 'Hosting & infrastructure', d: 'We set up fast, reliable hosting sized for your traffic. From $9 / month.', icon: 'cloud' },
-        { t: 'Maintenance & support', d: 'Updates, backups, security patches, and a real human on Slack. From $79 / month.', icon: 'wrench' },
-        { t: 'Growth iterations', d: 'Monthly design + copy iterations to improve conversion as you learn. From $299 / month.', icon: 'spark' },
+        { t: 'Hosting & infrastructure', d: 'We set up fast, reliable hosting sized for your traffic. From 220.000 VND / month.', icon: 'cloud' },
+        { t: 'Maintenance & support', d: 'Updates, backups, security patches, and a real human on Slack. From 1.900.000 VND / month.', icon: 'wrench' },
+        { t: 'Growth iterations', d: 'Monthly design + copy iterations to improve conversion as you learn. From 7.400.000 VND / month.', icon: 'spark' },
       ],
     },
     pricing: {
@@ -87,7 +87,7 @@ export const FIS_COPY = {
       sub: "We launched 18 products in our pilot. Here's what they say.",
       items: [
         { q: 'We described our café over coffee. Six days later we had a real website taking online orders. Felt like magic.', name: 'Mai Nguyen', role: 'Owner, Mai\'s Bakery', hue: 20 },
-        { q: "I'd quoted $6k from an agency for a site I got from FIS for $1,490 — and FIS was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
+        { q: "I'd quoted 150.000.000 VND from an agency for a site I got from FIS for 35.000.000 VND — and FIS was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
         { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, FIS Studio', hue: 280 },
       ],
     },
@@ -188,9 +188,9 @@ export const FIS_COPY = {
       title: 'Mọi thứ bạn cần sau khi lên sóng',
       sub: 'Chúng tôi không biến mất sau bàn giao.',
       items: [
-        { t: 'Hosting & hạ tầng', d: 'Hosting nhanh, ổn định, vừa với lưu lượng. Từ 220k₫ / tháng.', icon: 'cloud' },
-        { t: 'Bảo trì & hỗ trợ', d: 'Cập nhật, sao lưu, vá bảo mật, và người thật trên Slack. Từ 1.9tr₫ / tháng.', icon: 'wrench' },
-        { t: 'Tối ưu chuyển đổi', d: 'Tinh chỉnh thiết kế và nội dung hàng tháng để tăng chuyển đổi. Từ 7.4tr₫ / tháng.', icon: 'spark' },
+        { t: 'Hosting & hạ tầng', d: 'Hosting nhanh, ổn định, vừa với lưu lượng. Từ 220.000 VND / tháng.', icon: 'cloud' },
+        { t: 'Bảo trì & hỗ trợ', d: 'Cập nhật, sao lưu, vá bảo mật, và người thật trên Slack. Từ 1.900.000 VND / tháng.', icon: 'wrench' },
+        { t: 'Tối ưu chuyển đổi', d: 'Tinh chỉnh thiết kế và nội dung hàng tháng để tăng chuyển đổi. Từ 7.400.000 VND / tháng.', icon: 'spark' },
       ],
     },
     pricing: {
@@ -211,7 +211,7 @@ export const FIS_COPY = {
       sub: 'Chúng tôi đã ra mắt 18 sản phẩm trong giai đoạn pilot. Đây là những gì họ nói.',
       items: [
         { q: 'Mình mô tả quán cà phê trong bữa cà phê. Sáu ngày sau có website thật nhận đơn online. Như phép thuật.', name: 'Mai Nguyễn', role: 'Chủ tiệm bánh Mai', hue: 20 },
-        { q: 'Agency báo giá 6.000$ cho website mà FIS làm được với 1.490$ — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
+        { q: 'Agency báo giá 150.000.000 VND cho website mà FIS làm được với 35.000.000 VND — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
         { q: 'Họ trả lời Slack thật. Sau hai tháng, họ vá bug lúc nửa đêm trước sự kiện. Đáng từng đồng.', name: 'Linh Phạm', role: 'Marketing lead', hue: 280 },
       ],
     },

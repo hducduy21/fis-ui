@@ -2,16 +2,12 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Ico } from '../../components/shared'
 import { projectsApi } from '../../api/projects'
-import type { ProjectType, ProjectFeature } from '../../api/types'
+import type { ProjectType, ProjectFeature, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { isValidPhone, formatAmountInput, parseAmountInput } from '../../data/utils'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 
 type Step = 0 | 1 | 2 | 3
-
-const ENTITY_TYPE_KEYS = [
-  'individual', 'shop', 'store', 'restaurant',
-  'household', 'sole', 'small', 'medium', 'large',
-] as const
-type EntityTypeKey = typeof ENTITY_TYPE_KEYS[number]
 
 const TYPE_ICONS: Record<ProjectType, React.ReactNode> = {
   WEBSITE: <Ico.cloud />,
@@ -29,34 +25,6 @@ const TYPE_I18N_KEY: Record<ProjectType, string> = {
   SHEET_APP: 'sheet_app', MOBILE_APP: 'mobile_app', OTHER: 'other',
 }
 
-const TIMELINE_KEYS = ['URGENT', 'FLEX', 'LONG_TERM'] as const
-type TimelineKey = typeof TIMELINE_KEYS[number]
-
-const CONTRACT_KEYS = ['FIXED_PRICE', 'TIME_MATERIAL', 'RETAINER'] as const
-type ContractKey = typeof CONTRACT_KEYS[number]
-
-type FeatureGroup = { groupKey: string; features: ProjectFeature[] }
-const FEATURE_GROUPS: FeatureGroup[] = [
-  { groupKey: 'content', features: ['CONTACT', 'BLOG', 'CMS', 'FAQ', 'GALLERY', 'TESTIMONIALS', 'COUNTDOWN', 'SEARCH', 'NEWSLETTER'] },
-  { groupKey: 'commerce', features: ['SHOP', 'BOOKING', 'PAYMENT', 'SUBSCRIPTION', 'WISHLIST', 'COMPARISON', 'LOYALTY', 'AFFILIATE'] },
-  { groupKey: 'users', features: ['AUTH', 'SOCIAL_LOGIN', 'DASHBOARD', 'FORUM', 'REVIEWS', 'LIVE_CHAT', 'CHAT'] },
-  { groupKey: 'media', features: ['VIDEO', 'MAP', 'DARK_MODE', 'PWA', 'ACCESSIBILITY'] },
-  { groupKey: 'ops', features: ['ANALYTICS', 'PUSH_NOTIFICATION', 'FILE_UPLOAD', 'API_INTEGRATION', 'I18N', 'CAREERS'] },
-]
-
-const FEATURE_I18N_KEY: Record<ProjectFeature, string> = {
-  CONTACT: 'contact', BLOG: 'blog', CMS: 'cms', FAQ: 'faq', GALLERY: 'gallery',
-  TESTIMONIALS: 'testimonials', COUNTDOWN: 'countdown', SEARCH: 'search', NEWSLETTER: 'newsletter',
-  SHOP: 'shop', BOOKING: 'booking', PAYMENT: 'payment', SUBSCRIPTION: 'subscription',
-  WISHLIST: 'wishlist', COMPARISON: 'comparison', LOYALTY: 'loyalty', AFFILIATE: 'affiliate',
-  AUTH: 'auth', SOCIAL_LOGIN: 'social_login', DASHBOARD: 'dashboard', FORUM: 'forum',
-  REVIEWS: 'reviews', LIVE_CHAT: 'live_chat', CHAT: 'chat',
-  VIDEO: 'video', MAP: 'map', DARK_MODE: 'dark_mode', PWA: 'pwa', ACCESSIBILITY: 'accessibility',
-  ANALYTICS: 'analytics', PUSH_NOTIFICATION: 'push_notification', FILE_UPLOAD: 'file_upload',
-  API_INTEGRATION: 'api_integration', I18N: 'i18n', CAREERS: 'careers',
-}
-
-const CURRENCIES = ['VND', 'USD', 'EUR', 'SGD', 'AUD']
 
 const PHONE_PREFIXES = [
   { code: '+84', label: '🇻🇳 +84' },
@@ -93,7 +61,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [timeline, setTimeline] = useState<TimelineKey | ''>('')
   const [type, setType] = useState<ProjectType | ''>('')
   const [budget, setBudget] = useState('')
-  const [budgetCurrency, setBudgetCurrency] = useState('VND')
+  const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
   const [currentWebsiteUrl, setCurrentWebsiteUrl] = useState('')
@@ -149,6 +117,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (!entityType) return t('newp_extra.errorEntityType')
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
       if (!entityPhone.trim()) return t('newp_extra.errorEntityPhone')
+      if (!isValidPhone(entityPhone)) return t('common.invalidPhone')
     }
     if (s === 1) {
       if (!name.trim()) return t('newp_extra.errorRequired')
@@ -186,14 +155,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     setSubmitting(true)
     setError('')
     try {
-      const parsedBudget = budget ? parseFloat(budget) : undefined
+      const parsedBudget = parseAmountInput(budget)
       const result = await projectsApi.create(
         {
           name,
           type: type as ProjectType,
           description: desc,
-          ...(parsedBudget && !isNaN(parsedBudget) ? { budget: parsedBudget } : {}),
-          ...(budgetCurrency ? { budgetCurrency } : {}),
+          ...(parsedBudget ? { budget: parsedBudget } : {}),
+          budgetCurrency: 'VND',
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
           ...(features.length > 0 ? { features } : {}),
           entityType,
@@ -203,7 +172,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(entityEmail ? { entityEmail } : {}),
           ...(entityTaxId ? { entityTaxId } : {}),
           ...(entityTimezone ? { entityTimezone } : {}),
-          ...(timeline ? { timeline: timeline as 'URGENT' | 'FLEX' | 'LONG_TERM' } : {}),
+          ...(timeline ? { timeline: timeline as ProjectTimeline } : {}),
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
           ...(expectedUsers ? { expectedUsers } : {}),
@@ -397,6 +366,11 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 </button>
               ))}
             </div>
+            {timeline === 'URGENT' && (
+              <div style={{ marginTop: 10, padding: '10px 12px', background: 'rgba(245,158,11,.1)', border: '1px solid rgba(245,158,11,.4)', borderRadius: 8, fontSize: 12.5, color: 'var(--app-ink)', lineHeight: 1.45 }}>
+                ⚠ {t('newp_extra.timelineUrgentWarn')}
+              </div>
+            )}
           </div>
 
           <div>
@@ -422,12 +396,9 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <label style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <input type="number" min="0" step="100" value={budget} onChange={(e) => setBudget(e.target.value)}
+              <input type="text" inputMode="numeric" value={budget} onChange={(e) => setBudget(formatAmountInput(e.target.value))}
                 placeholder={t('newp_extra.budgetPh')} style={{ ...inputStyle, flex: 1 }} />
-              <select value={budgetCurrency} onChange={(e) => setBudgetCurrency(e.target.value)}
-                style={{ ...inputStyle, width: 100, flex: 'none', appearance: 'auto' }}>
-                {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <span style={{ ...inputStyle, width: 'auto', flex: 'none', color: 'var(--app-ink2)', fontWeight: 600 }}>VND</span>
             </div>
           </div>
         </div>
@@ -448,89 +419,99 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             </div>
           </div>
 
-          <div>
-            <label style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
-            <input type="url" value={currentWebsiteUrl} onChange={(e) => setCurrentWebsiteUrl(e.target.value)}
-              placeholder={t('newp_extra.currentWebsitePh')} style={inputStyle} />
-          </div>
+          <button type="button" onClick={() => setShowDetails((v) => !v)}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%', padding: '12px 16px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', textAlign: 'left' }}>
+            <span>{showDetails ? t('newp_extra.detailsHide') : t('newp_extra.detailsShow')}</span>
+            <span style={{ color: 'var(--app-ink3)', transform: showDetails ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
+          </button>
 
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 12 }}>
-              {t('newp_extra.styleTitle')}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {showDetails && (
+            <>
               <div>
-                <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
-                <textarea value={styleDescription} onChange={(e) => setStyleDescription(e.target.value)}
-                  placeholder={t('newp_extra.styleDescPh')} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
+                <label style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
+                <input type="url" value={currentWebsiteUrl} onChange={(e) => setCurrentWebsiteUrl(e.target.value)}
+                  placeholder={t('newp_extra.currentWebsitePh')} style={inputStyle} />
               </div>
-              <div>
-                <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
-                <input type="url" value={styleReferenceUrl} onChange={(e) => setStyleReferenceUrl(e.target.value)}
-                  placeholder={t('newp_extra.inspirationPh')} style={inputStyle} />
-              </div>
-            </div>
-          </div>
 
-          <div>
-            <label style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {FEATURE_GROUPS.map((group) => (
-                <div key={group.groupKey}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
-                    {t(`newp_extra.featGroup_${group.groupKey}`)}
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 12 }}>
+                  {t('newp_extra.styleTitle')}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div>
+                    <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
+                    <textarea value={styleDescription} onChange={(e) => setStyleDescription(e.target.value)}
+                      placeholder={t('newp_extra.styleDescPh')} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                    {group.features.map((f) => (
-                      <button key={f} onClick={() => toggleFeature(f)}
-                        style={{ padding: '6px 12px', borderRadius: 7, background: features.includes(f) ? 'var(--blue-600)' : 'var(--app-surface)', color: features.includes(f) ? '#fff' : 'var(--app-ink)', border: `1px solid ${features.includes(f) ? 'var(--blue-600)' : 'var(--app-border)'}`, fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                        {t(`newp.featuresList.${FEATURE_I18N_KEY[f]}`)}
-                      </button>
-                    ))}
+                  <div>
+                    <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
+                    <input type="url" value={styleReferenceUrl} onChange={(e) => setStyleReferenceUrl(e.target.value)}
+                      placeholder={t('newp_extra.inspirationPh')} style={inputStyle} />
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
-            <input value={expectedUsers} onChange={(e) => setExpectedUsers(e.target.value)}
-              placeholder={t('newp_extra.expectedUsersPh')} style={inputStyle} />
-          </div>
-
-          <div>
-            <label style={sectionLabel}>{t('newp_extra.uploadLabel')}{ifAny}</label>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 12 }}>{t('newp_extra.uploadHint')}</div>
-            <input ref={fileInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.pdf"
-              style={{ display: 'none' }} onChange={(e) => addFiles(e.target.files)} />
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
-              style={{ border: `1.5px dashed ${dragging ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 12, padding: '24px 20px', textAlign: 'center', background: dragging ? 'var(--blue-50)' : 'var(--app-surface)', cursor: 'pointer', transition: 'border-color .12s, background .12s' }}>
-              <Ico.upload style={{ fontSize: 22, color: dragging ? 'var(--blue-600)' : 'var(--app-ink3)', display: 'block', margin: '0 auto 8px' }} />
-              <div style={{ fontSize: 13, color: 'var(--app-ink2)' }}>
-                {t('newp_extra.dragDropText')} <span style={{ color: 'var(--blue-600)', fontWeight: 600 }}>{t('newp_extra.browseText')}</span>
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 4 }}>{t('newp_extra.dropFormats')}</div>
-            </div>
-            {fileError && <div style={{ marginTop: 8, fontSize: 12, color: '#DC2626' }}>{fileError}</div>}
-            {refFiles.length > 0 && (
-              <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {refFiles.map((file, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8 }}>
-                    <Ico.doc style={{ fontSize: 16, color: 'var(--app-ink3)', flexShrink: 0 }} />
-                    <span style={{ flex: 1, fontSize: 13, color: 'var(--app-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-                    <span style={{ fontSize: 12, color: 'var(--app-ink3)', flexShrink: 0 }}>{formatSize(file.size)}</span>
-                    <button onClick={(e) => { e.stopPropagation(); removeFile(idx) }}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--app-ink3)', padding: '0 2px', fontSize: 18, lineHeight: 1, flexShrink: 0 }}>×</button>
+
+              <div>
+                <label style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {FEATURE_GROUPS.map((group) => (
+                    <div key={group.groupKey}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
+                        {t(`newp_extra.featGroup_${group.groupKey}`)}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+                        {group.features.map((f) => (
+                          <button key={f} onClick={() => toggleFeature(f)}
+                            style={{ padding: '6px 12px', borderRadius: 7, background: features.includes(f) ? 'var(--blue-600)' : 'var(--app-surface)', color: features.includes(f) ? '#fff' : 'var(--app-ink)', border: `1px solid ${features.includes(f) ? 'var(--blue-600)' : 'var(--app-border)'}`, fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                            {t(`newp.featuresList.${FEATURE_I18N_KEY[f]}`)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
+                <input value={expectedUsers} onChange={(e) => setExpectedUsers(e.target.value)}
+                  placeholder={t('newp_extra.expectedUsersPh')} style={inputStyle} />
+              </div>
+
+              <div>
+                <label style={sectionLabel}>{t('newp_extra.uploadLabel')}{ifAny}</label>
+                <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 12 }}>{t('newp_extra.uploadHint')}</div>
+                <input ref={fileInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.pdf"
+                  style={{ display: 'none' }} onChange={(e) => addFiles(e.target.files)} />
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
+                  style={{ border: `1.5px dashed ${dragging ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 12, padding: '24px 20px', textAlign: 'center', background: dragging ? 'var(--blue-50)' : 'var(--app-surface)', cursor: 'pointer', transition: 'border-color .12s, background .12s' }}>
+                  <Ico.upload style={{ fontSize: 22, color: dragging ? 'var(--blue-600)' : 'var(--app-ink3)', display: 'block', margin: '0 auto 8px' }} />
+                  <div style={{ fontSize: 13, color: 'var(--app-ink2)' }}>
+                    {t('newp_extra.dragDropText')} <span style={{ color: 'var(--blue-600)', fontWeight: 600 }}>{t('newp_extra.browseText')}</span>
                   </div>
-                ))}
+                  <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 4 }}>{t('newp_extra.dropFormats')}</div>
+                </div>
+                {fileError && <div style={{ marginTop: 8, fontSize: 12, color: '#DC2626' }}>{fileError}</div>}
+                {refFiles.length > 0 && (
+                  <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {refFiles.map((file, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8 }}>
+                        <Ico.doc style={{ fontSize: 16, color: 'var(--app-ink3)', flexShrink: 0 }} />
+                        <span style={{ flex: 1, fontSize: 13, color: 'var(--app-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
+                        <span style={{ fontSize: 12, color: 'var(--app-ink3)', flexShrink: 0 }}>{formatSize(file.size)}</span>
+                        <button onClick={(e) => { e.stopPropagation(); removeFile(idx) }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--app-ink3)', padding: '0 2px', fontSize: 18, lineHeight: 1, flexShrink: 0 }}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
 

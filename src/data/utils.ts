@@ -1,4 +1,4 @@
-import type { ProjectStage, ProjectType, ProjectSummaryResponse } from '../api/types'
+import type { ProjectStage, ProjectType, ProjectSummaryResponse, PriceConfirmationStatus } from '../api/types'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -58,6 +58,30 @@ export function getTypeLabel(type: ProjectType, t: TFn): string {
   return map[type] ?? type
 }
 
+/** 9–12 digits; an optional leading `+` and spaces, dots, dashes or parentheses are ignored. */
+export function isValidPhone(phone: string): boolean {
+  return /^\+?\d{9,12}$/.test(phone.replace(/[\s.\-()]/g, ''))
+}
+
+const VND_GROUPING = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
+
+/** All money in the app is VND, e.g. `1.000.000 VND`. */
+export function formatVND(amount: number): string {
+  return `${VND_GROUPING.format(amount)} VND`
+}
+
+/** For money inputs: keeps only digits and groups them with dots while typing, e.g. `1000000` → `1.000.000`. */
+export function formatAmountInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  return digits ? VND_GROUPING.format(Number(digits)) : ''
+}
+
+/** Turns a money input value back into the plain number sent to the API, e.g. `1.000.000` → `1000000`. */
+export function parseAmountInput(value: string): number | undefined {
+  const digits = value.replace(/\D/g, '')
+  return digits ? Number(digits) : undefined
+}
+
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -82,6 +106,11 @@ export function base64ToBlob(base64: string, mimeType: string): Blob {
   const bytes = new Uint8Array(byteChars.length)
   for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i)
   return new Blob([bytes], { type: mimeType })
+}
+
+/** Falls back to a status derived from `price` for projects that predate `priceConfirmationStatus`. */
+export function priceStatusOf(p: ProjectSummaryResponse): PriceConfirmationStatus {
+  return p.priceConfirmationStatus ?? (p.price == null ? 'ESTIMATING' : 'CONFIRMED')
 }
 
 export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'

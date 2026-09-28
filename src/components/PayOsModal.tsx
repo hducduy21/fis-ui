@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { invoicesApi } from '../api/invoices'
 import type { PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
+import { formatVND } from '../data/utils'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -185,7 +186,7 @@ export function PayOsModal({
 
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontSize: 12, color: 'var(--app-ink3)' }}>{t('pay.payos_amount')}</div>
-                <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)' }}>${data.amount.toLocaleString()}</div>
+                <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)' }}>{formatVND(data.amount)}</div>
               </div>
 
               {!isExpired && expiresInMs !== null && (

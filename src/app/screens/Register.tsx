@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FisMark, LangSwitch, Ico } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
+import { isValidPhone } from '../../data/utils'
 
 type AccountType = 'personal' | 'business' | 'store' | 'agency'
 
@@ -60,6 +61,10 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
     }
     if (password !== confirmPassword) {
       setError(t('register.errorPwdMismatch'))
+      return
+    }
+    if (phone && !isValidPhone(phone)) {
+      setError(t('common.invalidPhone'))
       return
     }
     setError('')

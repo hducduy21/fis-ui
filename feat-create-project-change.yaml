@@ -143,7 +143,7 @@ paths:
                 entityEmail: "contact@yumestudio.vn"
                 entityAddress: "123 Nguyễn Huệ, Q1, TP.HCM"
                 entityTaxId: "0123456789"
-                timeline: FLEX
+                timeline: FIS_ESTIMATE
                 budget: 50000000
                 budgetCurrency: VND
                 features: [SHOP, PAYMENT, AUTH]
@@ -301,13 +301,13 @@ components:
 
     ProjectTimeline:
       type: string
-      enum: [URGENT, FLEX, LONG_TERM]
+      enum: [URGENT, FIS_ESTIMATE, LONG_TERM]
       description: |
         Customer's expected delivery urgency.
         - `URGENT`    — Must be completed in < 10 days
-        - `FLEX`      — No fixed deadline
+        - `FIS_ESTIMATE` — No fixed deadline; FIS proposes the timeline
         - `LONG_TERM` — Ongoing / continuous development
-      example: FLEX
+      example: FIS_ESTIMATE
 
     ProjectContractType:
       type: string

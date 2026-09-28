@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectSummaryResponse, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
+import type { ApiResult, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -35,6 +35,11 @@ export const adminApi = {
   confirmPayment: (id: string) =>
     apiClient
       .patch<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/confirm`)
+      .then((r) => r.data),
+
+  updateProject: (id: string, body: AdminUpdateProjectRequest) =>
+    apiClient
+      .patch<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}`, body)
       .then((r) => r.data),
 
   setPrice: (id: string, price: number) =>

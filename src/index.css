@@ -192,6 +192,10 @@ body {
 .rsp-page-md    { padding: 28px 36px; max-width: 980px;  margin: 0 auto; }
 .rsp-page-notif { padding: 28px 36px; max-width: 680px;  margin: 0 auto; }
 
+/* Admin project list rows open the project detail */
+.admin-project-row { transition: background .12s; }
+.admin-project-row:hover { background: var(--ink-50); }
+
 /* App grid classes */
 .rsp-grid-4    { display: grid; grid-template-columns: repeat(4, 1fr); }
 .rsp-grid-2    { display: grid; grid-template-columns: repeat(2, 1fr); }
@@ -302,4 +306,14 @@ body {
 
   /* Final CTA flex stack */
   .lp-cta-inner { flex-direction: column !important; align-items: flex-start !important; }
+}
+
+/* Highlighted project links during the Build stage */
+.fis-link-tile {
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.fis-link-tile:hover {
+  border-color: var(--stage-build) !important;
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--stage-build) 18%, transparent);
+  transform: translateY(-1px);
 }

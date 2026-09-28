@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Card } from '../../../components/shared'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
-import { formatDate } from '../../../data/utils'
+import { formatDate, formatVND } from '../../../data/utils'
 import type { InvoiceResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
@@ -64,7 +64,7 @@ function Section({ t, title, rows, confirmingId, onConfirm }: {
               <div style={{ fontSize: 12.5, color: 'var(--app-ink)' }}>{getKindLabel(iv.kind)}</div>
               <div style={{ fontSize: 12.5, color: 'var(--app-ink2)' }}>{formatDate(iv.paidAt ?? iv.dueAt ?? iv.createdAt)}</div>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>${iv.amount.toLocaleString()}</span>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatVND(iv.amount)}</span>
                 <div style={{ marginTop: 2 }}><span style={{ padding: '2px 8px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{getStatusLabel(iv.status)}</span></div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -113,9 +113,9 @@ export function ScreenAdminPayments({ t }: { t: TFn }) {
   }
 
   const kpis = [
-    { label: t('admin.payments.kpi_collected'), value: `$${collected.toLocaleString()}`, sub: t('admin.payments.kpi_collected_sub', { n: paid.length }) },
-    { label: t('admin.payments.kpi_outstanding'), value: `$${outstanding.toLocaleString()}`, sub: t('admin.payments.kpi_outstanding_sub', { n: open.length }) },
-    { label: t('admin.payments.kpi_overdue'), value: overdue.length, sub: overdue.length ? `$${overdue.reduce((a, i) => a + i.amount, 0).toLocaleString()}` : t('admin.payments.kpi_overdue_none') },
+    { label: t('admin.payments.kpi_collected'), value: formatVND(collected), sub: t('admin.payments.kpi_collected_sub', { n: paid.length }) },
+    { label: t('admin.payments.kpi_outstanding'), value: formatVND(outstanding), sub: t('admin.payments.kpi_outstanding_sub', { n: open.length }) },
+    { label: t('admin.payments.kpi_overdue'), value: overdue.length, sub: overdue.length ? formatVND(overdue.reduce((a, i) => a + i.amount, 0)) : t('admin.payments.kpi_overdue_none') },
   ]
 
   return (
