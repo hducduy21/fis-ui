@@ -1,0 +1,78 @@
+# fis-ui — Frontend
+
+SPA for the d3d/FIS platform: public landing, customer app (`/app/*`) and admin console (`/admin/*`). Talks to the Spring Boot backend (`/OS`) over REST (`/api`) and STOMP/SockJS (`/ws`). Workspace rules: `../CLAUDE.md`, skill `d3d-conventions`.
+
+## Stack
+React 19 (StrictMode), TypeScript ~6, Vite 8 (+ `@vitejs/plugin-react`, `@tailwindcss/vite`), react-router-dom 7, axios, `@stomp/stompjs` + `sockjs-client`, `qrcode.react`, Tailwind v4, ESLint 10 + Prettier.
+No React Query, no form library, no test runner (see Known issues).
+
+## Commands (run in `fis-ui/`)
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` |
+| Build (type-check + bundle) | `npm run build` (`tsc -b && vite build`) |
+| Lint | `npm run lint` |
+| Format / check | `npm run format` / `npm run format:check` |
+| Preview build | `npm run preview` |
+| Tests | none exist yet. DoD asks for Vitest + React Testing Library: add them with the first subtask that needs tests |
+
+## Folder structure (organised by layer, not by feature)
+```
+src/main.tsx        createRoot + BrowserRouter
+src/App.tsx         route table, AppShell/AdminShell, theme + lang state
+src/index.css       Tailwind import, design tokens (CSS vars), dark theme, rsp-* responsive classes
+src/landing/        public marketing page
+src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, session.ts
+src/api/            client.ts (axios) + auth/user/projects/proposals/invoices/notifications/admin/chat.ts, types.ts
+src/hooks/          useAsync (fetch hook), useAvatar
+src/components/     shared.tsx (Button, Card, Pill, Avatar, ...), ChatWidget, PayOsModal, ...
+src/app/            AppLayout, AdminLayout; screens/ (customer), screens/admin/
+src/data/           i18n.ts (vi default, en), copy.ts, mock.ts, utils.ts
+```
+New code: prefer small feature-oriented components; do not grow the large screen files further.
+
+## Routing and auth
+- Public: `/`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
+- Session `{token, refreshToken, user}` lives in `localStorage` key `fis_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
+- `/app/payos/success|cancel` currently sit outside `ProtectedRoute`.
+- Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
+
+## API client
+- Always go through `apiClient` in `src/api/client.ts` (baseURL `VITE_API_BASE_URL`); one module per resource in `src/api/`, types in `src/api/types.ts`.
+- Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`.
+- Backend envelope: `{success, data, message}`; show `response.data.message` for errors.
+- Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`.
+- Contract: `../openapi.yaml` is the source of truth but is currently empty (`paths: {}`); the real spec is `apis.yaml` and `feat-*.yaml` in this folder. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
+
+## Styling
+- Reality: Tailwind v4 is installed and imported, but about 95% of existing UI uses inline `style={{}}` with CSS variables from `src/index.css` and shared primitives in `components/shared.tsx`; responsive behaviour via `rsp-*` classes.
+- Rule for new/changed code: use Tailwind utilities and the existing CSS variables/tokens; no new hard-coded colours. Do not mass-convert existing screens inside unrelated subtasks. Keep new UI responsive, with loading/empty/error/validation states and accessible (real `button`/`a`, labels, ARIA).
+- User-facing strings go through `makeT` / `src/data/i18n.ts` (vi + en).
+
+## Code conventions
+- TypeScript: no `any`; `tsconfig.app.json` has no `"strict": true`, so write strict-safe code (null checks, typed props) anyway. `verbatimModuleSyntax` (use `import type`), `erasableSyntaxOnly` (no enums/namespaces), unused locals/params are errors.
+- Hooks rules enforced by `eslint-plugin-react-hooks`; avoid `eslint-disable` for deps. Function components, PascalCase components, camelCase hooks (`useX`), one component per file where practical.
+- Formatting by Prettier (`.prettierrc`); run `npm run lint` and `npm run build` before finishing.
+- Mutations: always try/catch and show feedback (no silent unhandled rejections). `window.confirm` is the current pattern for destructive actions.
+
+## Testing rules
+Add Vitest + RTL tests for new logic and components when the tooling is introduced; a subtask is Done only when build, lint and tests pass (DoD in `d3d-conventions`).
+
+## Env vars (`.env`, read via `import.meta.env`, typed in `src/vite-env.d.ts`)
+| Var | Use |
+|---|---|
+| `VITE_API_BASE_URL` | axios baseURL and SockJS host |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth sign-in URL |
+`.env` is tracked in git; never put secrets in `VITE_*` vars (they ship to the browser). Do not edit `.env` values without a request.
+
+## Boundaries
+Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md`). Never enter `/OS` or `/test`. Design links: `../CLAUDE.md` ("Claude Design links"). Git: branch `feat|hotfix/{ticket}`, commit `feat|hotfix: {message}`, PR via `gh`, never merge, never commit to main/develop.
+
+## Known issues
+1. No automated tests or test script.
+2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
+3. Tokens in `localStorage`; WebSocket token not refreshed; PayOS routes unguarded.
+4. Unused code: `ScreenProposal`, `proposalsApi`, `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
+5. `useAsync` has no abort/dedupe/cache; `PayOsModal` polls full `GET /api/invoices`.
+6. Admin actions (advance stage, assign lead, mark notification read) lack catch; no error boundary or toast system.
+7. Theme and language are not persisted; accessibility not audited (clickable `div` rows).
