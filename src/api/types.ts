@@ -290,12 +290,14 @@ export interface AdminActivityEntry {
 }
 
 export interface AdminDashboardResponse {
-  totalRevenueCollected: number
-  totalRevenueValue: number
+  collectedAmount: number
+  totalValue: number
+  outstandingAmount: number
   activeProjectCount: number
   totalProjectCount: number
-  pendingReviewCount: number
-  totalClientCount: number
+  attentionCount: number
+  reviewCount: number
+  clientCount: number
   activeClientCount: number
   pipelineCounts: Partial<Record<ProjectStage, number>>
   needsAttention: ProjectSummaryResponse[]
@@ -320,7 +322,7 @@ export interface ClientSummaryResponse {
   createdAt: string
   projectCount: number
   activeProjectCount: number
-  lifetimeValue: number
+  totalPaid: number
   projects: ClientProjectSummary[]
 }
 

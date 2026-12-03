@@ -226,8 +226,8 @@ function AdminShell({ dark, setDark, lang, setLang }: {
         mobileOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         activeProjectCount={dashboard?.activeProjectCount ?? 0}
-        totalClientCount={dashboard?.totalClientCount ?? 0}
-        overdueInvoiceCount={dashboard?.pendingReviewCount ?? 0}
+        totalClientCount={dashboard?.clientCount ?? 0}
+        overdueInvoiceCount={0}
       />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <AdminTopbar

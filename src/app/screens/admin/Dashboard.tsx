@@ -23,19 +23,19 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
   if (loading || !data) return <Spinner t={t} />
 
   const firstName = session?.fullName?.split(' ')[0] ?? ''
-  const totalRevenueCollected = data.totalRevenueCollected ?? 0
-  const totalRevenueValue = data.totalRevenueValue ?? 0
+  const totalRevenueCollected = data.collectedAmount ?? 0
+  const totalRevenueValue = data.totalValue ?? 0
   const needsAttention = data.needsAttention ?? []
   const recentActivity = data.recentActivity ?? []
-  const outstanding = totalRevenueValue - totalRevenueCollected
+  const outstanding = data.outstandingAmount ?? 0
   const counts = STAGE_ORDER.map((s) => data.pipelineCounts?.[s] ?? 0)
   const maxCount = Math.max(...counts, 1)
 
   const kpis = [
     { label: t('admin.dash.kpi_collected'), value: formatVND(totalRevenueCollected), sub: t('admin.dash.kpi_collected_sub', { n: formatVND(totalRevenueValue) }), accent: 'var(--stage-handover)' },
     { label: t('admin.dash.kpi_active'), value: data.activeProjectCount ?? 0, sub: t('admin.dash.kpi_active_sub', { n: data.totalProjectCount ?? 0 }), accent: 'var(--blue-600)' },
-    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.pendingReviewCount ?? 0 }), accent: 'var(--stage-confirm)' },
-    { label: t('admin.dash.kpi_clients'), value: data.totalClientCount ?? 0, sub: t('admin.dash.kpi_clients_sub', { n: data.activeClientCount ?? 0 }), accent: 'var(--accent-violet)' },
+    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.reviewCount ?? 0 }), accent: 'var(--stage-confirm)' },
+    { label: t('admin.dash.kpi_clients'), value: data.clientCount ?? 0, sub: t('admin.dash.kpi_clients_sub', { n: data.activeClientCount ?? 0 }), accent: 'var(--accent-violet)' },
   ]
 
   return (
@@ -45,7 +45,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
           {t('admin.dash.greeting')}, {firstName}.
         </h1>
         <p style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--app-ink2)' }}>
-          {t('admin.dash.summary', { n: data.pendingReviewCount, amt: formatVND(outstanding) })}
+          {t('admin.dash.summary', { n: data.reviewCount ?? 0, amt: formatVND(outstanding) })}
         </p>
       </div>
 

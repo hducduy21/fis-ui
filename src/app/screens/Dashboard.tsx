@@ -6,6 +6,7 @@ import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, formatVND, projectColor } from '../../data/utils'
 import { useAuth } from '../../auth/AuthContext'
+import { UpcomingPayment } from '../../components/UpcomingPayment'
 import type { TFn } from '../../data/i18n'
 
 function Spinner({ t }: { t: TFn }) {
@@ -245,17 +246,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
             <button onClick={() => navigate('/app/payments')} style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('common.details')}</button>
           </div>
           <div style={{ padding: '18px 20px' }}>
-            {featuredProject.price != null && featuredProject.paid < featuredProject.price ? (
-              <>
-                <div style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 500, marginBottom: 6 }}>{t('dash.finalBalance', { p: featuredProject.name })}</div>
-                <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>
-                  {formatVND(featuredProject.price - featuredProject.paid)}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 8 }}>{t('dash.dueAfterAcceptance', { d: formatDate(featuredProject.dueDate) })}</div>
-              </>
-            ) : (
-              <div style={{ fontSize: 14, color: 'var(--app-ink2)', textAlign: 'center', padding: '12px 0' }}>{t('common.allPaid')}</div>
-            )}
+            <UpcomingPayment projects={projectList} t={t} />
           </div>
         </Card>
       </div>

@@ -33,7 +33,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
 
   const statCards = [
     { label: t('pay.stat_paid'), value: formatVND(stats?.totalPaid ?? 0), sub: t('pay.lifetime') },
-    { label: t('pay.stat_outstanding'), value: formatVND(stats?.upcomingAmount ?? 0), sub: `${stats?.upcomingCount ?? 0} ${(stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : t('pay.col_invoice')}`, accent: true },
+    { label: t('pay.stat_outstanding'), value: formatVND(stats?.upcomingAmount ?? 0), sub: (stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : `1 ${t('pay.col_invoice')}`, accent: true },
     { label: t('pay.stat_total'), value: String(stats?.totalInvoices ?? 0), sub: t('pay.allTime') },
     { label: t('pay.stat_avg_inv'), value: stats && stats.totalInvoices ? formatVND(Math.round((stats.totalPaid + stats.upcomingAmount) / stats.totalInvoices)) : '—', sub: t('pay.perInvoice') },
   ]

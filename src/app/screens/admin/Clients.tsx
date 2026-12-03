@@ -53,7 +53,7 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_spent')}</div>
-                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{formatVND(c.lifetimeValue ?? 0)}</div>
+                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{formatVND(c.totalPaid ?? 0)}</div>
                 </div>
               </div>
 
