@@ -55,7 +55,7 @@ export const FIS_COPY = {
       sub: 'You see exactly where your project is — every step, every day.',
       stages: [
         { t: 'Requirements', d: 'A brief call. We capture your goals, audience, content, and brand — then turn it into a structured scope.' },
-        { t: 'Sign-off', d: 'Receive a clickable design and a fixed quote within 48 hours. Approve, revise, or walk away — no charge.' },
+        { t: 'Confirm', d: 'Receive a clickable design and a fixed quote within 48 hours. Approve, revise, or walk away — no charge.' },
         { t: 'Build', d: 'Our iterative loop — Analysis → Design → Development → Testing → Demo — repeats until you\'re satisfied.' },
         { t: 'Handover', d: 'Receive the live product, source code, documentation, and a 30-day support window. Pay the balance on acceptance.' },
       ],

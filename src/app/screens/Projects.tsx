@@ -7,7 +7,8 @@ import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, priceStatusOf, projectColor } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, projectColor } from '../../data/utils'
+import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
 
 const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
@@ -174,7 +175,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   if (error || !project) return <Navigate to="/app/projects" replace />
 
   const p = project
-  const priceStatus = priceStatusOf(p)
+  const priceState = priceStateOf(p)
 
   async function handlePriceDecision(status: 'CONFIRMED' | 'RE_ESTIMATE') {
     const question = status === 'CONFIRMED'
@@ -232,6 +233,9 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
             <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
+            {p.status === 'ACTIVE' && p.step && (
+              <div className="mt-1 text-[13px] font-semibold text-(--app-ink)">{stepLabel(p.step, t)}</div>
+            )}
             <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{p.progress}{t('detail.complete')} {formatDate(p.dueDate)}</div>
           </div>
           {p.leadName && (
@@ -380,10 +384,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           {/* Payment */}
           <Card pad={20}>
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>{t('detail.payment')}</h3>
-            {priceStatus !== 'CONFIRMED' && (
-              <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: priceStatus === 'WAITING_CONFIRMATION' ? 'color-mix(in oklab, var(--blue-600) 8%, transparent)' : 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
-                <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.5 }}>{t(`detail.priceStatus.${priceStatus}`)}</div>
-                {priceStatus === 'WAITING_CONFIRMATION' && p.price != null && (
+            {priceState !== 'CONFIRMED' && (
+              <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: priceState === 'WAITING_CONFIRMATION' ? 'color-mix(in oklab, var(--blue-600) 8%, transparent)' : 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.5 }}>{t(`detail.priceStatus.${priceState}`)}</div>
+                {canDecidePrice(p) && p.price != null && (
                   <>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
                     <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatVND(p.price)}</div>

@@ -1,6 +1,7 @@
 import type { ActivityChange } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
+import { stepLabel } from '../data/projectStep'
 
 /** Returns the translation, or null when the key is missing (makeT echoes the path back). */
 function tryT(t: TFn, path: string): string | null {
@@ -8,7 +9,7 @@ function tryT(t: TFn, path: string): string | null {
   return v === path ? null : v
 }
 
-/** `priceConfirmationStatus` → `Price confirmation status` */
+/** `targetLaunch` → `Target launch` */
 function humanize(field: string): string {
   const s = field.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()
   return s.charAt(0).toUpperCase() + s.slice(1)
@@ -17,7 +18,7 @@ function humanize(field: string): string {
 function formatValue(field: string, value: string | null, t: TFn): string {
   if (value == null || value === '') return t('activity.empty')
   if (field === 'price' && !Number.isNaN(Number(value))) return formatVND(Number(value))
-  if (field === 'priceConfirmationStatus') return tryT(t, `admin.projectDetail.priceStatuses.${value}`) ?? value
+  if (field === 'step') return stepLabel(value, t)
   if (field === 'status') return tryT(t, `admin.projectDetail.statuses.${value}`) ?? value
   if (field === 'stage') return tryT(t, `stage.${value.toLowerCase().replace(/_/g, '')}`) ?? value
   return value

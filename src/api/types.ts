@@ -10,9 +10,20 @@ export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'FIS_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
-export type ProjectStage = 'REQUIREMENTS' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
+export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-export type PriceConfirmationStatus = 'ESTIMATING' | 'WAITING_CONFIRMATION' | 'CONFIRMED' | 'RE_ESTIMATE'
+export type ProjectStep =
+  | 'REQUIREMENT_ANALYSIS'
+  | 'CONFIRM_PRICE_ESTIMATING'
+  | 'CONFIRM_PRICE_WAITING_CONFIRMATION'
+  | 'CONFIRM_PRICE_CONFIRMED'
+  | 'CONFIRM_PRICE_RE_ESTIMATE'
+  | 'CONFIRM_CONTRACT_GENERATING'
+  | 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+  | 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
+  | 'CONFIRM_CONTRACT_SIGNED'
+export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
@@ -62,7 +73,7 @@ export interface ProjectSummaryResponse {
   progress: number
   budget: number | null
   price: number | null
-  priceConfirmationStatus?: PriceConfirmationStatus | null
+  step?: ProjectStep | null
   paid: number
   dueDate: string | null
   leadName: string | null
@@ -294,6 +305,7 @@ export interface ClientProjectSummary {
   code: string
   name: string
   stage: ProjectStage
+  step?: ProjectStep | null
   status: ProjectStatus
 }
 
@@ -315,7 +327,7 @@ export interface SetPriceRequest {
 }
 
 export interface PriceConfirmationRequest {
-  status: 'CONFIRMED' | 'RE_ESTIMATE'
+  status: PriceDecision
 }
 
 export interface NotificationPreferenceRequest {

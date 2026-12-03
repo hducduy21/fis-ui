@@ -34,7 +34,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
   const kpis = [
     { label: t('admin.dash.kpi_collected'), value: formatVND(totalRevenueCollected), sub: t('admin.dash.kpi_collected_sub', { n: formatVND(totalRevenueValue) }), accent: 'var(--stage-handover)' },
     { label: t('admin.dash.kpi_active'), value: data.activeProjectCount ?? 0, sub: t('admin.dash.kpi_active_sub', { n: data.totalProjectCount ?? 0 }), accent: 'var(--blue-600)' },
-    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.pendingReviewCount ?? 0 }), accent: 'var(--stage-signoff)' },
+    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.pendingReviewCount ?? 0 }), accent: 'var(--stage-confirm)' },
     { label: t('admin.dash.kpi_clients'), value: data.totalClientCount ?? 0, sub: t('admin.dash.kpi_clients_sub', { n: data.activeClientCount ?? 0 }), accent: 'var(--accent-violet)' },
   ]
 

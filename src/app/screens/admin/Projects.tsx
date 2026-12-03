@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { stageIndex, nameHue, adminProjectFlag, formatVND, projectColor } from '../../../data/utils'
+import { canAdvanceStage } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { ProjectSummaryResponse } from '../../../api/types'
@@ -18,7 +19,7 @@ function Spinner({ t }: { t: TFn }) {
 const FLAG_COLOR: Record<string, string> = {
   unpriced: 'var(--accent-violet)',
   overdue: 'var(--accent-rose)',
-  unpaid: 'var(--stage-signoff)',
+  unpaid: 'var(--stage-confirm)',
 }
 
 export function ScreenAdminProjects({ t }: { t: TFn }) {
@@ -145,7 +146,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
-                {p.stage !== 'HANDOVER' && (
+                {canAdvanceStage(p.stage) && (
                   <button
                     disabled={isBusy}
                     onClick={() => handleAdvanceStage(p)}

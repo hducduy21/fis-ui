@@ -4,7 +4,7 @@ SPA for the d3d/FIS platform: public landing, customer app (`/app/*`) and admin 
 
 ## Stack
 React 19 (StrictMode), TypeScript ~6, Vite 8 (+ `@vitejs/plugin-react`, `@tailwindcss/vite`), react-router-dom 7, axios, `@stomp/stompjs` + `sockjs-client`, `qrcode.react`, Tailwind v4, ESLint 10 + Prettier.
-No React Query, no form library, no test runner (see Known issues).
+Tests: Vitest + React Testing Library (jsdom). No React Query, no form library.
 
 ## Commands (run in `fis-ui/`)
 | Task | Command |
@@ -14,7 +14,7 @@ No React Query, no form library, no test runner (see Known issues).
 | Lint | `npm run lint` |
 | Format / check | `npm run format` / `npm run format:check` |
 | Preview build | `npm run preview` |
-| Tests | none exist yet. DoD asks for Vitest + React Testing Library: add them with the first subtask that needs tests |
+| Tests | `npm run test` (`vitest run`); files `src/**/*.test.ts(x)` |
 
 ## Folder structure (organised by layer, not by feature)
 ```
@@ -44,9 +44,10 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`.
 - Contract: `../openapi.yaml` is the source of truth but is currently empty (`paths: {}`); the real spec is `apis.yaml` and `feat-*.yaml` in this folder. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
 
-## Target model (epic-3 Contract Signing, not yet implemented)
-Business rules recorded as the target state; current code still uses the old stage/price fields until the epic-3 subtasks land.
-- Project stage `SIGN_OFF` is renamed `CONFIRM`. New field `step` replaces `price_confirmation_status` (removed). The UI must drive from `step`, not from the old field.
+## Stage/step model (epic-3 Contract Signing)
+Implemented (US-19): stages `REQUIREMENTS`/`CONFIRM`/`BUILD`/`HANDOVER` and `step`. Price UI gating lives in `src/data/projectStep.ts` (reuse it): confirm/re-estimate only at `CONFIRM_PRICE_WAITING_CONFIRMATION`; admin sets price only at estimating/waiting/re-estimate; locked from `CONFIRM_PRICE_CONFIRMED`; the advance-stage button shows only at `REQUIREMENTS` and `BUILD`. Step labels are `step.<VALUE>` in i18n, unknown values shown raw (`stepLabel`).
+Not yet implemented: contract signing, identity verification and signed PDF download (later epic-3 stories).
+- Field `step` is nullable (null for `BUILD`/`HANDOVER`, except `CONFIRM_CONTRACT_SIGNED` kept after the FIS signature). The UI drives from `step`.
 - A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.
 - Stage `CONFIRM` price steps: `CONFIRM_PRICE_ESTIMATING`, `CONFIRM_PRICE_WAITING_CONFIRMATION`, `CONFIRM_PRICE_CONFIRMED`, `CONFIRM_PRICE_RE_ESTIMATE`. `CONFIRM_PRICE_CONFIRMED` auto-continues to `CONFIRM_CONTRACT_GENERATING`. The price is locked once confirmed.
 - Contract steps: `CONFIRM_CONTRACT_GENERATING`, `CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN`, `CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION`, `CONFIRM_CONTRACT_AWAITING_FIS_SIGN`, `CONFIRM_CONTRACT_SIGNED`. After a FIS admin signs, the stage becomes `BUILD`.
@@ -67,7 +68,7 @@ Business rules recorded as the target state; current code still uses the old sta
 - Mutations: always try/catch and show feedback (no silent unhandled rejections). `window.confirm` is the current pattern for destructive actions.
 
 ## Testing rules
-Add Vitest + RTL tests for new logic and components when the tooling is introduced; a subtask is Done only when build, lint and tests pass (DoD in `d3d-conventions`).
+Add Vitest + RTL tests (co-located `*.test.ts(x)`) for new logic and components; a subtask is Done only when build, lint and tests pass (DoD in `d3d-conventions`).
 
 ## Env vars (`.env`, read via `import.meta.env`, typed in `src/vite-env.d.ts`)
 | Var | Use |
@@ -80,7 +81,8 @@ Add Vitest + RTL tests for new logic and components when the tooling is introduc
 Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md`). Never enter `/OS` or `/test`. Design links: `../CLAUDE.md` ("Claude Design links"). Git: branch `feat|hotfix/{ticket}`, commit `feat|hotfix: {message}`, PR via `gh`, never merge, never commit to main/develop.
 
 ## Known issues
-1. No automated tests or test script.
+1. Test coverage is minimal (stage/step helpers and activity labels).
+   `npm run lint` has pre-existing errors; do not add new ones.
 2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
 3. Tokens in `localStorage`; WebSocket token not refreshed; PayOS routes unguarded.
 4. Unused code: `ScreenProposal`, `proposalsApi`, `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.

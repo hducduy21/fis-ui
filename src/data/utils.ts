@@ -1,9 +1,9 @@
-import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse, PriceConfirmationStatus } from '../api/types'
+import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse } from '../api/types'
 import { STAGES } from './mock'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
-  'REQUIREMENTS', 'SIGN_OFF', 'BUILD', 'HANDOVER',
+  'REQUIREMENTS', 'CONFIRM', 'BUILD', 'HANDOVER',
 ]
 
 export function stageIndex(stage: ProjectStage): number {
@@ -107,11 +107,6 @@ export function base64ToBlob(base64: string, mimeType: string): Blob {
   const bytes = new Uint8Array(byteChars.length)
   for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i)
   return new Blob([bytes], { type: mimeType })
-}
-
-/** Falls back to a status derived from `price` for projects that predate `priceConfirmationStatus`. */
-export function priceStatusOf(p: ProjectSummaryResponse): PriceConfirmationStatus {
-  return p.priceConfirmationStatus ?? (p.price == null ? 'ESTIMATING' : 'CONFIRMED')
 }
 
 export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'

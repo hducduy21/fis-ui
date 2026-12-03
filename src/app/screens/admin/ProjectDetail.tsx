@@ -2,7 +2,8 @@ import { useState, type ReactNode, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
-import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, priceStatusOf, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
@@ -331,8 +332,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
   const idx = stageIndex(p.stage)
   const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
-  const priceStatus = priceStatusOf(p)
-  const canEstimate = priceStatus === 'ESTIMATING' || priceStatus === 'RE_ESTIMATE'
+  const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
+  const canEstimate = canSetPrice(p)
 
   return (
     <div className="rsp-page">
@@ -393,7 +394,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 <div style={labelStyle}>{t('admin.projectDetail.f_stage')}</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <StageBadge stage={idx} status={p.status} size="sm" t={t} />
-                  {p.stage !== 'HANDOVER' && (
+                  {canAdvanceStage(p.stage) && (
                     <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
                       onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
                       {t('admin.projects.advanceStage')} →
@@ -418,12 +419,12 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
                   <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
-                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.priceStatuses.${priceStatus}`)}</span>
+                  {p.step && <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{stepLabel(p.step, t)}</span>}
                 </div>
                 {p.price != null && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
                     <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatVND(p.price)}</span>
-                    {priceStatus === 'CONFIRMED' && (
+                    {priceConfirmed && (
                       <>
                         <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatVND(p.paid)}</span>
                         <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatVND(outstanding ?? 0)}</span>
@@ -438,7 +439,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                         placeholder={t('admin.projects.setPricePlaceholder')} style={inputStyle} />
                       <button disabled={busy || !parseAmountInput(priceValue)} style={{ ...primaryBtn, opacity: busy || !parseAmountInput(priceValue) ? 0.6 : 1, whiteSpace: 'nowrap' }}
                         onClick={() => runAction(() => adminApi.setPrice(p.id, parseAmountInput(priceValue)!), () => setPriceValue(''))}>
-                        {priceStatus === 'RE_ESTIMATE' ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
+                        {p.price != null ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
                       </button>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
