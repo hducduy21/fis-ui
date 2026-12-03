@@ -4,7 +4,9 @@ import { makeT } from './i18n'
 import {
   canAdvanceStage,
   canDecidePrice,
+  canGenerateContract,
   canSetPrice,
+  contractNoticeStep,
   priceStateOf,
   stepLabel,
 } from './projectStep'
@@ -55,6 +57,30 @@ describe('price gating', () => {
     expect(canAdvanceStage('CONFIRM')).toBe(false)
     expect(canAdvanceStage('BUILD')).toBe(true)
     expect(canAdvanceStage('HANDOVER')).toBe(false)
+  })
+})
+
+describe('contract gating', () => {
+  const active = (step: ProjectStep) => ({ ...at(step), status: 'ACTIVE' as const })
+
+  it('offers generation only at the retryable steps of an active project', () => {
+    expect(STEPS.filter((s) => canGenerateContract(active(s)))).toEqual([
+      'CONFIRM_PRICE_CONFIRMED',
+      'CONFIRM_CONTRACT_GENERATING',
+    ])
+    expect(canGenerateContract({ ...at('CONFIRM_CONTRACT_GENERATING'), status: 'CANCELLED' })).toBe(
+      false,
+    )
+  })
+
+  it('notifies the customer only while generating or awaiting their signature', () => {
+    expect(STEPS.filter((s) => contractNoticeStep(active(s)))).toEqual([
+      'CONFIRM_CONTRACT_GENERATING',
+      'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN',
+    ])
+    expect(
+      contractNoticeStep({ ...at('CONFIRM_CONTRACT_GENERATING'), status: 'CANCELLED' }),
+    ).toBeNull()
   })
 })
 

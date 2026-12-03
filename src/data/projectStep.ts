@@ -1,4 +1,4 @@
-import type { ProjectStage, ProjectStep } from '../api/types'
+import type { ProjectStage, ProjectStatus, ProjectStep } from '../api/types'
 import type { TFn } from './i18n'
 
 /** What the price UI shows; derived from `stage` + `step`. */
@@ -31,6 +31,23 @@ export function canSetPrice({ step }: StagedProject): boolean {
     step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' ||
     step === 'CONFIRM_PRICE_RE_ESTIMATE'
   )
+}
+
+/** Mirrors the guard of `POST /api/admin/projects/{id}/contract/generate`. */
+export function canGenerateContract({ step, status }: StagedProject & { status: ProjectStatus }) {
+  return (
+    status === 'ACTIVE' &&
+    (step === 'CONFIRM_PRICE_CONFIRMED' || step === 'CONFIRM_CONTRACT_GENERATING')
+  )
+}
+
+/** The contract step the customer is told about, if any. */
+export function contractNoticeStep({ step, status }: StagedProject & { status: ProjectStatus }) {
+  if (status !== 'ACTIVE') return null
+  return step === 'CONFIRM_CONTRACT_GENERATING' ||
+    step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+    ? step
+    : null
 }
 
 /** CONFIRM -> BUILD happens only through the FIS contract signature, and HANDOVER is final. */

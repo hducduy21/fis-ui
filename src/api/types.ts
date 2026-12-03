@@ -136,6 +136,8 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   // Collab
   contractType?: ProjectContractType | null
   nda?: boolean | null
+  /** True once the contract PDF has been generated. */
+  contractAvailable?: boolean
 }
 
 /** Admin-only partial update. Send only the fields that changed; `null` clears an optional field. */

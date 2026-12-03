@@ -27,6 +27,11 @@ export const adminApi = {
       .post<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/lead`, { leadId })
       .then((r) => r.data),
 
+  generateContract: (id: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/generate`)
+      .then((r) => r.data),
+
   invoices: () =>
     apiClient
       .get<ApiResult<InvoiceResponse[]>>('/api/admin/invoices')

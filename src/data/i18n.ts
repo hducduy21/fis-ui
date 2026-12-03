@@ -102,6 +102,10 @@ const APP_I18N = {
       col_budget: 'Budget',
     },
     detail: {
+      contractNotice: {
+        CONFIRM_CONTRACT_GENERATING: 'Generating contract',
+        CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN: 'Contract ready, awaiting your signature',
+      },
       ordered: 'Ordered',
       pkgSuffix: 'package',
       complete: '% complete · est.',
@@ -649,6 +653,18 @@ const APP_I18N = {
         cancel: 'Cancel',
       },
       projectDetail: {
+        contract: {
+          title: 'Contract',
+          generate: 'Generate contract',
+          retry: 'Retry contract generation',
+          generating: 'Generating…',
+          success: 'Contract generated. The customer has been notified.',
+          failed: 'Could not generate the contract.',
+          errorInvalidStep: 'The project is no longer at a step where a contract can be generated.',
+          errorNotActive: 'The project is not active.',
+          errorGeneration: 'Contract generation failed. Please try again.',
+          errorTemplate: 'The contract template is missing on the server. Ask a developer to add it, then retry.',
+        },
         back: '← All projects',
         loadError: 'Could not load this project.',
         createdOn: 'Created {date}',
@@ -882,6 +898,10 @@ const APP_I18N = {
       col_budget: 'Ngân sách',
     },
     detail: {
+      contractNotice: {
+        CONFIRM_CONTRACT_GENERATING: 'Đang tạo hợp đồng',
+        CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN: 'Hợp đồng đã sẵn sàng, chờ bạn ký',
+      },
       ordered: 'Đặt ngày',
       pkgSuffix: 'gói',
       complete: '% hoàn thành · dự kiến',
@@ -1429,6 +1449,18 @@ const APP_I18N = {
         cancel: 'Huỷ',
       },
       projectDetail: {
+        contract: {
+          title: 'Hợp đồng',
+          generate: 'Tạo hợp đồng',
+          retry: 'Thử tạo lại hợp đồng',
+          generating: 'Đang tạo…',
+          success: 'Đã tạo hợp đồng. Khách hàng đã được thông báo.',
+          failed: 'Không tạo được hợp đồng.',
+          errorInvalidStep: 'Dự án không còn ở bước có thể tạo hợp đồng.',
+          errorNotActive: 'Dự án không còn hoạt động.',
+          errorGeneration: 'Tạo hợp đồng thất bại. Vui lòng thử lại.',
+          errorTemplate: 'Máy chủ thiếu mẫu hợp đồng. Hãy nhờ lập trình viên bổ sung rồi thử lại.',
+        },
         back: '← Tất cả dự án',
         loadError: 'Không tải được dự án này.',
         createdOn: 'Tạo ngày {date}',

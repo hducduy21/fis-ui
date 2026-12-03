@@ -7,6 +7,7 @@ import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
+import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { projectsApi } from '../../../api/projects'
@@ -403,6 +404,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 6 }}>{t('admin.projectDetail.f_progress')}: {p.progress}%</div>
               </div>
+
+              <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />
 
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
