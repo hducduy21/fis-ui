@@ -6,7 +6,8 @@ import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, priceStatusOf } from '../../data/utils'
+import { ActivityChanges } from '../../components/ActivityChanges'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, priceStatusOf, projectColor } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
 
 const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
@@ -90,10 +91,10 @@ export function ScreenProjects({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1 }}>{p.code} · {getTypeLabel(p.type, t)}</div>
                 </div>
               </div>
-              <div><StageBadge stage={idx} size="sm" t={t} /></div>
+              <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${p.progress}%`, background: STAGES[idx].color, borderRadius: 2 }} />
+                  <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
               </div>
@@ -213,7 +214,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-              <StageBadge stage={idx} size="sm" t={t} />
+              <StageBadge stage={idx} status={p.status} size="sm" t={t} />
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
@@ -230,7 +231,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
-            <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: stage.color }}>{t('stage.' + stage.key)}</div>
+            <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
             <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{p.progress}{t('detail.complete')} {formatDate(p.dueDate)}</div>
           </div>
           {p.leadName && (
@@ -246,7 +247,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             </div>
           )}
         </div>
-        <StagePipeline stage={idx} t={t} />
+        <StagePipeline stage={idx} status={p.status} t={t} />
       </Card>
 
       {highlightLinks && (
@@ -291,6 +292,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                     <div style={{ fontSize: 13.5, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                       <span style={{ fontWeight: 600 }}>{a.actorName}</span> <span style={{ color: 'var(--app-ink2)' }}>{a.action}</span>
                     </div>
+                    <ActivityChanges changes={a.changes} t={t} />
                     <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                   </div>
                 </div>

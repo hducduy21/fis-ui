@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
-import { STAGES } from '../../../data/mock'
-import { stageIndex, nameHue, adminProjectFlag, formatVND } from '../../../data/utils'
+import { stageIndex, nameHue, adminProjectFlag, formatVND, projectColor } from '../../../data/utils'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { ProjectSummaryResponse } from '../../../api/types'
@@ -133,10 +132,10 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.customerName} · {p.code}</div>
                 </div>
               </div>
-              <div><StageBadge stage={idx} size="sm" t={t} /></div>
+              <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${p.progress}%`, background: STAGES[idx].color, borderRadius: 2 }} />
+                  <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>

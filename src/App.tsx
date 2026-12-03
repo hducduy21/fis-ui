@@ -17,6 +17,7 @@ import { ScreenAdminProjects } from './app/screens/admin/Projects'
 import { ScreenAdminProjectDetail } from './app/screens/admin/ProjectDetail'
 import { ScreenAdminClients } from './app/screens/admin/Clients'
 import { ScreenAdminPayments } from './app/screens/admin/Payments'
+import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -58,11 +59,12 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'payments'
+type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
   if (pathname.startsWith('/admin/clients')) return 'clients'
+  if (pathname.startsWith('/admin/messages')) return 'messages'
   if (pathname.startsWith('/admin/payments')) return 'payments'
   return 'dashboard'
 }
@@ -254,6 +256,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
+            <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
             <Route path="*" element={<Navigate to="dashboard" replace />} />
           </Routes>

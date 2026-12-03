@@ -1,11 +1,12 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Ico } from '../../components/shared'
+import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
-import type { ProjectType, ProjectFeature, ProjectTimeline } from '../../api/types'
+import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { isValidPhone, formatAmountInput, parseAmountInput } from '../../data/utils'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -67,7 +68,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [currentWebsiteUrl, setCurrentWebsiteUrl] = useState('')
   const [styleDescription, setStyleDescription] = useState('')
   const [styleReferenceUrl, setStyleReferenceUrl] = useState('')
-  const [features, setFeatures] = useState<ProjectFeature[]>([])
+  const [features, setFeatures] = useState<string[]>([])
   const [expectedUsers, setExpectedUsers] = useState('')
   const [refFiles, setRefFiles] = useState<File[]>([])
   const [fileError, setFileError] = useState('')
@@ -106,10 +107,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     if (bytes < 1024) return `${bytes} B`
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  }
-
-  function toggleFeature(f: ProjectFeature) {
-    setFeatures((prev) => prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f])
   }
 
   function validateStep(s: Step): string {
@@ -453,23 +450,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
               <div>
                 <label style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  {FEATURE_GROUPS.map((group) => (
-                    <div key={group.groupKey}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
-                        {t(`newp_extra.featGroup_${group.groupKey}`)}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                        {group.features.map((f) => (
-                          <button key={f} onClick={() => toggleFeature(f)}
-                            style={{ padding: '6px 12px', borderRadius: 7, background: features.includes(f) ? 'var(--blue-600)' : 'var(--app-surface)', color: features.includes(f) ? '#fff' : 'var(--app-ink)', border: `1px solid ${features.includes(f) ? 'var(--blue-600)' : 'var(--app-border)'}`, fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                            {t(`newp.featuresList.${FEATURE_I18N_KEY[f]}`)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <FeaturePicker value={features} onChange={setFeatures} t={t} />
               </div>
 
               <div>

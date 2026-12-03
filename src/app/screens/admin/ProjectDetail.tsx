@@ -3,11 +3,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, priceStatusOf, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY } from '../../../data/projectOptions'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
+import { FeaturePicker } from '../../../components/FeaturePicker'
+import { ActivityChanges } from '../../../components/ActivityChanges'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { projectsApi } from '../../../api/projects'
-import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectFeature, ProjectLinks, ProjectType } from '../../../api/types'
+import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
 /** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
@@ -276,8 +278,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'features':
         return (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {(v as ProjectFeature[]).map((feat) => (
-              <span key={feat} style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12.5 }}>{t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}</span>
+            {(v as string[]).map((feat) => (
+              <span key={feat} style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12.5 }}>{featureLabel(feat, t)}</span>
             ))}
           </div>
         )
@@ -320,23 +322,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           <input value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
             onChange={(e) => setField(f.key, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} style={inputStyle} />
         )
-      case 'features': {
-        const selected = (v as ProjectFeature[] | null) ?? []
-        const toggle = (feat: ProjectFeature) => setField(f.key, selected.includes(feat) ? selected.filter((x) => x !== feat) : [...selected, feat])
-        return (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {FEATURE_GROUPS.flatMap((g) => g.features).map((feat) => {
-              const on = selected.includes(feat)
-              return (
-                <button key={feat} type="button" onClick={() => toggle(feat)}
-                  style={{ padding: '4px 10px', borderRadius: 6, fontFamily: 'inherit', fontSize: 12.5, cursor: 'pointer', background: on ? 'var(--blue-600)' : 'var(--app-surface)', color: on ? '#fff' : 'var(--app-ink)', border: `1px solid ${on ? 'var(--blue-600)' : 'var(--app-border)'}` }}>
-                  {t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}
-                </button>
-              )
-            })}
-          </div>
-        )
-      }
+      case 'features':
+        return <FeaturePicker value={(v as string[] | null) ?? []} onChange={(next) => setField(f.key, next)} t={t} compact />
       default:
         return <input type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
     }
@@ -356,8 +343,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <StageBadge stage={idx} size="sm" t={t} />
-            <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>
+            <StageBadge stage={idx} status={p.status} size="sm" t={t} />
+            {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
             {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
@@ -405,7 +392,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_stage')}</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <StageBadge stage={idx} size="sm" t={t} />
+                  <StageBadge stage={idx} status={p.status} size="sm" t={t} />
                   {p.stage !== 'HANDOVER' && (
                     <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
                       onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
@@ -490,6 +477,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                       <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                         <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
                       </div>
+                      <ActivityChanges changes={a.changes} t={t} />
                       <div title={new Date(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}

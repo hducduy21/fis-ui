@@ -68,6 +68,10 @@
   --stage-signoff: #f59e0b;
   --stage-build: #0b5fff;
   --stage-handover: #10b981;
+
+  /* Project status colors */
+  --status-cancelled: #ef4444;
+  --status-completed: #10b981;
 }
 
 [data-theme='dark'] {
@@ -257,6 +261,12 @@ body {
 
   /* Page paddings */
   .rsp-page, .rsp-page-sm, .rsp-page-md, .rsp-page-notif { padding: 20px; }
+
+  /* Admin inbox: one pane at a time */
+  .admin-inbox-list { width: 100% !important; border-right: none !important; }
+  .admin-inbox.has-active .admin-inbox-list { display: none !important; }
+  .admin-inbox:not(.has-active) .admin-inbox-thread { display: none !important; }
+  .admin-inbox-back { display: inline-flex !important; }
 
   /* App grids collapse */
   .rsp-grid-4    { grid-template-columns: repeat(2, 1fr); }

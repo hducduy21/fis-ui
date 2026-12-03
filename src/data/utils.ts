@@ -1,4 +1,5 @@
-import type { ProjectStage, ProjectType, ProjectSummaryResponse, PriceConfirmationStatus } from '../api/types'
+import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse, PriceConfirmationStatus } from '../api/types'
+import { STAGES } from './mock'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -121,4 +122,11 @@ export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   if (p.dueDate && new Date(p.dueDate) < new Date() && p.stage !== 'HANDOVER') return 'overdue'
   if (p.paid < p.price) return 'unpaid'
   return null
+}
+
+/** Colour for a project: cancelled/completed override the stage colour so finished projects stand out. */
+export function projectColor(stage: number, status?: ProjectStatus | null): string {
+  if (status === 'CANCELLED') return 'var(--status-cancelled)'
+  if (status === 'COMPLETED') return 'var(--status-completed)'
+  return STAGES[stage].color
 }

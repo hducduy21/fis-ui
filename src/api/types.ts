@@ -13,13 +13,6 @@ export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 export type ProjectStage = 'REQUIREMENTS' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 export type PriceConfirmationStatus = 'ESTIMATING' | 'WAITING_CONFIRMATION' | 'CONFIRMED' | 'RE_ESTIMATE'
-export type ProjectFeature =
-  | 'CONTACT' | 'BLOG' | 'CMS' | 'FAQ' | 'GALLERY' | 'TESTIMONIALS' | 'COUNTDOWN' | 'SEARCH' | 'NEWSLETTER'
-  | 'SHOP' | 'BOOKING' | 'PAYMENT' | 'SUBSCRIPTION' | 'WISHLIST' | 'COMPARISON' | 'LOYALTY' | 'AFFILIATE'
-  | 'AUTH' | 'SOCIAL_LOGIN' | 'DASHBOARD' | 'FORUM' | 'REVIEWS' | 'LIVE_CHAT' | 'CHAT'
-  | 'VIDEO' | 'MAP' | 'DARK_MODE' | 'PWA' | 'ACCESSIBILITY'
-  | 'ANALYTICS' | 'PUSH_NOTIFICATION' | 'FILE_UPLOAD' | 'API_INTEGRATION' | 'I18N' | 'CAREERS'
-
 export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
@@ -88,10 +81,18 @@ export interface ProjectReferenceResponse {
   content?: string | null
 }
 
+export interface ActivityChange {
+  field: string
+  oldValue: string | null
+  newValue: string | null
+}
+
 export interface ProjectActivityResponse {
   id: string
   actorName: string
   action: string
+  /** Field-level diff for this activity; null/absent for entries without tracked changes. */
+  changes?: ActivityChange[] | null
   createdAt: string
 }
 
@@ -99,7 +100,7 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   description: string
   targetLaunch: string | null
   audience: string | null
-  features: ProjectFeature[]
+  features: string[]
   targetCountries?: string[]
   inspirationUrl?: string | null
   currentWebsiteUrl?: string | null
@@ -139,7 +140,7 @@ export interface AdminUpdateProjectRequest {
   targetLaunch?: string | null
   dueDate?: string | null
   targetCountries?: string[]
-  features?: ProjectFeature[]
+  features?: string[]
   currentWebsiteUrl?: string | null
   inspirationUrl?: string | null
   entityType?: string | null
@@ -235,7 +236,7 @@ export interface CreateProjectRequest {
   budget?: number
   targetLaunch?: string
   audience?: string
-  features?: ProjectFeature[]
+  features?: string[]
   targetCountries?: string[]
   inspirationUrl?: string
   currentWebsiteUrl?: string

@@ -425,7 +425,7 @@ paths:
               description: We need a clean marketing site with blog and contact form.
               targetLaunch: "2025-11-12"
               audience: Vietnamese SMEs
-              features: [CONTACT, BLOG, CMS]
+              features: [Blog or news, Subscriptions, Payment processing]
       responses:
         '201':
           description: Project created successfully
@@ -1256,17 +1256,11 @@ components:
 
     ProjectFeature:
       type: string
-      enum:
-        - CONTACT
-        - BLOG
-        - CMS
-        - BOOKING
-        - SHOP
-        - AUTH
-        - I18N
-        - ANALYTICS
-        - SEARCH
-        - NEWSLETTER
+      maxLength: 100
+      description: >
+        Free-text feature name. Presets are sent as their English label
+        (e.g. "Blog or news"); users may also add their own.
+      example: Blog or news
 
     ProposalStatus:
       type: string
@@ -1402,7 +1396,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectFeature'
-          example: [CONTACT, BLOG, CMS]
+          example: [Blog or news, Subscriptions, Payment processing]
 
     CreateProposalRequest:
       type: object
@@ -1754,7 +1748,7 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ProjectFeature'
-              example: [CONTACT, BLOG, CMS]
+              example: [Blog or news, Subscriptions, Payment processing]
             references:
               type: array
               items:
@@ -1815,10 +1809,31 @@ components:
         action:
           type: string
           example: Stage advanced to DESIGN
+        changes:
+          type: array
+          nullable: true
+          description: Field-level changes recorded with this activity; null when none were tracked
+          items:
+            $ref: '#/components/schemas/ActivityChange'
         createdAt:
           type: string
           format: date-time
           example: "2025-10-15T10:30:00"
+
+    ActivityChange:
+      type: object
+      properties:
+        field:
+          type: string
+          example: priceConfirmationStatus
+        oldValue:
+          type: string
+          nullable: true
+          example: ESTIMATING
+        newValue:
+          type: string
+          nullable: true
+          example: WAITING_CONFIRMATION
 
     ProposalResponse:
       type: object

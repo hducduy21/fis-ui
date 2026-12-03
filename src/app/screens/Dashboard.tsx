@@ -4,7 +4,7 @@ import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, formatVND } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, formatVND, projectColor } from '../../data/utils'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn } from '../../data/i18n'
 
@@ -96,7 +96,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                   <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{featuredProject.code}</span>
-                  <StageBadge stage={featuredStageIdx} size="sm" t={t} />
+                  <StageBadge stage={featuredStageIdx} status={featuredProject.status} size="sm" t={t} />
                 </div>
                 <h2 className="fis-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
                 <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · ' + formatVND(featuredProject.price) : ''}</div>
@@ -106,7 +106,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
               </button>
             </div>
             <div style={{ padding: '20px 0' }}>
-              <StagePipeline stage={featuredStageIdx} t={t} />
+              <StagePipeline stage={featuredStageIdx} status={featuredProject.status} t={t} />
             </div>
             <div style={{ marginTop: 18 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('dash.recentActivity')}</div>
@@ -184,7 +184,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.15))' }} />
                     <div style={{ position: 'absolute', top: 12, left: 14, right: 14, display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: 11, color: 'rgba(255,255,255,.85)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-                      <StageBadge stage={idx} size="sm" t={t} />
+                      <StageBadge stage={idx} status={p.status} size="sm" t={t} />
                     </div>
                   </div>
                   <div style={{ padding: '16px 18px' }}>
@@ -193,11 +193,11 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                         <h4 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.01em' }}>{p.name}</h4>
                         <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}>{getTypeLabel(p.type, t)}</div>
                       </div>
-                      <StageBadge stage={idx} size="sm" t={t} />
+                      <StageBadge stage={idx} status={p.status} size="sm" t={t} />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
                       <div style={{ flex: 1, height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', position: 'relative' }}>
-                        <div style={{ position: 'absolute', inset: 0, width: `${p.progress}%`, background: STAGES[idx].color, borderRadius: 3 }} />
+                        <div style={{ position: 'absolute', inset: 0, width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 3 }} />
                       </div>
                       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
                     </div>
