@@ -1,0 +1,81 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { notificationsApi } from '../../api/notifications'
+import type { NotificationResponse } from '../../api/types'
+import { makeT } from '../../data/i18n'
+import { ScreenNotifications } from './Notifications'
+
+vi.mock('../../api/notifications', () => ({
+  notificationsApi: { list: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() },
+}))
+
+const base: NotificationResponse = {
+  id: 'n1',
+  title: 'Contract ready',
+  body: 'body',
+  kind: 'GENERAL',
+  projectName: 'P',
+  projectId: 'p1',
+  read: false,
+  createdAt: '2026-12-01T00:00:00Z',
+}
+
+async function setup(over: Partial<NotificationResponse> = {}) {
+  vi.mocked(notificationsApi.list).mockResolvedValue({
+    success: true,
+    message: '',
+    data: [{ ...base, ...over }],
+  })
+  render(
+    <MemoryRouter initialEntries={['/app/notifications']}>
+      <Routes>
+        <Route path="/app/notifications" element={<ScreenNotifications t={makeT('en')} />} />
+        <Route path="/app/projects/:id" element={<div>project detail</div>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  return screen.findByText('Contract ready')
+}
+
+describe('ScreenNotifications click', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(notificationsApi.markRead).mockResolvedValue({
+      success: true,
+      message: '',
+      data: null,
+    })
+  })
+  afterEach(cleanup)
+
+  it('marks read and navigates to the project', async () => {
+    fireEvent.click(await setup())
+    expect(notificationsApi.markRead).toHaveBeenCalledWith('n1')
+    expect(screen.getByText('project detail')).toBeTruthy()
+  })
+
+  it('navigates from a read notification without marking again', async () => {
+    fireEvent.click(await setup({ read: true }))
+    expect(notificationsApi.markRead).not.toHaveBeenCalled()
+    expect(screen.getByText('project detail')).toBeTruthy()
+  })
+
+  it('supports keyboard activation', async () => {
+    await setup()
+    fireEvent.keyDown(screen.getByRole('button', { name: /Contract ready/ }), { key: 'Enter' })
+    expect(screen.getByText('project detail')).toBeTruthy()
+  })
+
+  it('only marks read when projectId is null', async () => {
+    fireEvent.click(await setup({ projectId: null }))
+    expect(notificationsApi.markRead).toHaveBeenCalledWith('n1')
+    expect(screen.queryByText('project detail')).toBeNull()
+  })
+
+  it('shows an error when marking read fails', async () => {
+    vi.mocked(notificationsApi.markRead).mockRejectedValue(new Error('x'))
+    fireEvent.click(await setup({ projectId: null }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+})

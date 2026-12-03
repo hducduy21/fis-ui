@@ -236,6 +236,7 @@ export interface NotificationResponse {
   body: string
   kind: NotificationKind
   projectName: string | null
+  projectId: string | null
   read: boolean
   createdAt: string
 }

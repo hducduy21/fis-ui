@@ -295,6 +295,7 @@ const APP_I18N = {
       markAllRead: 'Mark all as read',
       allCaughtUp: 'All caught up!',
       emptyMsg: 'No notifications here',
+      markReadError: 'Could not mark the notification as read',
       unreadCount: 'Unread ({n})',
     },
     set: {
@@ -1091,6 +1092,7 @@ const APP_I18N = {
       markAllRead: 'Đánh dấu tất cả đã đọc',
       allCaughtUp: 'Đã đọc hết rồi!',
       emptyMsg: 'Không có thông báo nào',
+      markReadError: 'Không thể đánh dấu thông báo là đã đọc',
       unreadCount: 'Chưa đọc ({n})',
     },
     set: {

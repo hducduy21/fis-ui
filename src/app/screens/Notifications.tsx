@@ -1,9 +1,10 @@
 import { useState, type JSX } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Card, Ico } from '../../components/shared'
 import { useAsync } from '../../hooks/useAsync'
 import { notificationsApi } from '../../api/notifications'
 import { relativeTime } from '../../data/utils'
-import type { NotificationKind } from '../../api/types'
+import type { NotificationKind, NotificationResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
 type Filter = 'all' | 'unread' | 'build' | 'payment'
@@ -26,6 +27,9 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
   const [filter, setFilter] = useState<Filter>('all')
   const { data: notifications, loading, refetch } = useAsync(notificationsApi.list)
 
+  const [markReadFailed, setMarkReadFailed] = useState(false)
+  const navigate = useNavigate()
+
   const notifs = notifications ?? []
   const unreadCount = notifs.filter((n) => !n.read).length
 
@@ -37,9 +41,20 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
   })
 
   async function markRead(id: string) {
-    await notificationsApi.markRead(id)
+    setMarkReadFailed(false)
+    try {
+      await notificationsApi.markRead(id)
+    } catch {
+      setMarkReadFailed(true)
+      return
+    }
     refetch()
     onMarkRead?.()
+  }
+
+  function open(n: NotificationResponse) {
+    if (!n.read) void markRead(n.id)
+    if (n.projectId) navigate(`/app/projects/${n.projectId}`)
   }
 
   async function markAllRead() {
@@ -85,6 +100,12 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
         )}
       </div>
 
+      {markReadFailed && (
+        <div role="alert" className="mb-3 text-[13px] text-(--app-ink2)">
+          {t('notif.markReadError')}
+        </div>
+      )}
+
       {/* List */}
       {shown.length === 0 ? (
         <Card pad={40}>
@@ -101,11 +122,27 @@ export function ScreenNotifications({ t, onMarkRead }: { t: TFn; onMarkRead?: ()
             const color = COLOR_BY_KIND[n.kind] ?? 'var(--app-ink3)'
             const icon = ICO_BY_KIND[n.kind] ?? <Ico.bell />
 
+            const clickable = isUnread || !!n.projectId
+
             return (
-              <div key={n.id} onClick={() => isUnread && markRead(n.id)} style={{
+              <div
+                key={n.id}
+                role={clickable ? 'button' : undefined}
+                tabIndex={clickable ? 0 : undefined}
+                onClick={clickable ? () => open(n) : undefined}
+                onKeyDown={
+                  clickable
+                    ? (e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return
+                        e.preventDefault()
+                        open(n)
+                      }
+                    : undefined
+                }
+                style={{
                 display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 18px',
                 background: isUnread ? 'var(--blue-50)' : 'var(--app-surface)',
-                borderRadius: 12, cursor: isUnread ? 'pointer' : 'default',
+                borderRadius: 12, cursor: clickable ? 'pointer' : 'default',
                 border: `1px solid ${isUnread ? 'rgba(11,95,255,.12)' : 'var(--app-border)'}`,
               }}>
                 <div style={{ width: 38, height: 38, borderRadius: 19, background: `${color}18`, color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, flexShrink: 0 }}>{icon}</div>
