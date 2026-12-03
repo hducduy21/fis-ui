@@ -44,6 +44,17 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`.
 - Contract: `../openapi.yaml` is the source of truth but is currently empty (`paths: {}`); the real spec is `apis.yaml` and `feat-*.yaml` in this folder. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
 
+## Target model (epic-3 Contract Signing, not yet implemented)
+Business rules recorded as the target state; current code still uses the old stage/price fields until the epic-3 subtasks land.
+- Project stage `SIGN_OFF` is renamed `CONFIRM`. New field `step` replaces `price_confirmation_status` (removed). The UI must drive from `step`, not from the old field.
+- A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.
+- Stage `CONFIRM` price steps: `CONFIRM_PRICE_ESTIMATING`, `CONFIRM_PRICE_WAITING_CONFIRMATION`, `CONFIRM_PRICE_CONFIRMED`, `CONFIRM_PRICE_RE_ESTIMATE`. `CONFIRM_PRICE_CONFIRMED` auto-continues to `CONFIRM_CONTRACT_GENERATING`. The price is locked once confirmed.
+- Contract steps: `CONFIRM_CONTRACT_GENERATING`, `CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN`, `CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION`, `CONFIRM_CONTRACT_AWAITING_FIS_SIGN`, `CONFIRM_CONTRACT_SIGNED`. After a FIS admin signs, the stage becomes `BUILD`.
+- Customer UI: e-signature drawn on a canvas (mouse, touch, touchpad) exported as PNG; an "I agree" checkbox; the contract PDF is viewable before signing.
+- Admin UI: identity-verification panel with Verify or Cancel Project (reason "Identity verification failed"); admin e-sign (any `ADMIN`).
+- The signed PDF is downloaded through an authenticated endpoint (via `apiClient` with the Bearer token, as a blob; no plain link).
+- Design: https://claude.ai/artifact/5knuV3XQwridwbyxdCRqyQ#type (user is updating it). Contract fields/endpoints must exist in `../openapi.yaml` before implementation (else Blocked + note).
+
 ## Styling
 - Reality: Tailwind v4 is installed and imported, but about 95% of existing UI uses inline `style={{}}` with CSS variables from `src/index.css` and shared primitives in `components/shared.tsx`; responsive behaviour via `rsp-*` classes.
 - Rule for new/changed code: use Tailwind utilities and the existing CSS variables/tokens; no new hard-coded colours. Do not mass-convert existing screens inside unrelated subtasks. Keep new UI responsive, with loading/empty/error/validation states and accessible (real `button`/`a`, labels, ARIA).
