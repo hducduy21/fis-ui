@@ -191,6 +191,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       else setPriceError(result.message || t('common.saveFailed'))
     } catch (err) {
       setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
+      // 409: the step moved on elsewhere (e.g. another tab), so reload it.
+      if (axios.isAxiosError(err) && err.response?.status === 409) refetchProject()
     } finally {
       setSubmittingPrice(false)
     }
@@ -399,9 +401,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                     </div>
                   </>
                 )}
-                {priceError && <div style={{ fontSize: 12.5, color: '#DC2626', marginTop: 10 }}>{priceError}</div>}
               </div>
             )}
+            {/* Outside the status box so it survives a refetch that removes the box. */}
+            {priceError && <div role="alert" className="mb-4 text-[12.5px] text-red-600">{priceError}</div>}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
               <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatVND(p.paid)}</span>
               <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatVND(p.price) : '—'}</span>

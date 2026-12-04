@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { stageIndex, nameHue, adminProjectFlag, formatVND, projectColor } from '../../../data/utils'
 import { canAdvanceStage } from '../../../data/projectStep'
@@ -29,6 +30,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [leadPopover, setLeadPopover] = useState<string | null>(null)
   const [leadValue, setLeadValue] = useState('')
+  const [advanceError, setAdvanceError] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -64,10 +66,15 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
 
   async function handleAdvanceStage(p: ProjectSummaryResponse) {
     if (!window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) return
+    setAdvanceError('')
     setBusyId(p.id)
     try {
-      await adminApi.advanceStage(p.id)
-      refetch()
+      const result = await adminApi.advanceStage(p.id)
+      if (result.success) refetch()
+      else setAdvanceError(`${p.name}: ${result.message || t('common.saveFailed')}`)
+    } catch (err) {
+      const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
+      setAdvanceError(`${p.name}: ${message || t('common.saveFailed')}`)
     } finally {
       setBusyId(null)
     }
@@ -104,6 +111,8 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
           }}>{f.l}<span style={{ fontSize: 11, color: 'var(--app-ink3)', fontVariantNumeric: 'tabular-nums' }}>{f.n}</span></button>
         ))}
       </div>
+
+      {advanceError && <div role="alert" className="mb-3 text-[13px] text-red-600">{advanceError}</div>}
 
       <Card pad={0}>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
