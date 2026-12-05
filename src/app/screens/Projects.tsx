@@ -9,6 +9,7 @@ import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
 import { ContractSummary } from '../../components/ContractSummary'
+import { EntitySummary } from '../../components/EntitySummary'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, projectColor } from '../../data/utils'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
@@ -332,6 +333,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </div>
             </Card>
           )}
+
+          <EntitySummary project={p} t={t} />
 
           {/* References / files */}
           <Card pad={0}>

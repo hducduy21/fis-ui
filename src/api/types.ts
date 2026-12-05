@@ -151,6 +151,7 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   entityAddress?: string | null
   entityTaxId?: string | null
   entityTimezone?: string | null
+  entityUserPosition?: string | null
   // Project details
   timeline?: ProjectTimeline | null
   budgetCurrency?: string | null
@@ -189,6 +190,8 @@ export interface AdminUpdateProjectRequest {
   entityAddress?: string | null
   entityTaxId?: string | null
   entityTimezone?: string | null
+  /** Omitted or `null` keeps the value; `""` clears it. */
+  entityUserPosition?: string | null
   timeline?: ProjectTimeline | null
   budget?: number | null
   styleDescription?: string | null
@@ -198,6 +201,11 @@ export interface AdminUpdateProjectRequest {
   nda?: boolean | null
   /** Sent as a whole object: every link key is included whenever any link changes. */
   links?: ProjectLinks
+}
+
+/** `data` of a 400 `VALIDATION_ERROR` response. */
+export interface ValidationErrorData {
+  fieldErrors?: Record<string, string>
 }
 
 export interface ProjectLinks {
@@ -289,6 +297,7 @@ export interface CreateProjectRequest {
   entityEmail?: string
   entityTaxId?: string
   entityTimezone?: string
+  entityUserPosition?: string
   // Project details
   timeline?: ProjectTimeline
   budgetCurrency?: string

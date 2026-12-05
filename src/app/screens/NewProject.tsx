@@ -5,6 +5,7 @@ import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone, formatAmountInput, parseAmountInput } from '../../data/utils'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 
@@ -55,6 +56,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [entityEmail, setEntityEmail] = useState('')
   const [entityTaxId, setEntityTaxId] = useState('')
   const [entityTimezone, setEntityTimezone] = useState('')
+  const [entityUserPosition, setEntityUserPosition] = useState('')
+  const [positionError, setPositionError] = useState('')
 
   // Step 1 — general info
   const [name, setName] = useState('')
@@ -115,6 +118,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
       if (!entityPhone.trim()) return t('newp_extra.errorEntityPhone')
       if (!isValidPhone(entityPhone)) return t('common.invalidPhone')
+      if (isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
     }
     if (s === 1) {
       if (!name.trim()) return t('newp_extra.errorRequired')
@@ -169,6 +173,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(entityEmail ? { entityEmail } : {}),
           ...(entityTaxId ? { entityTaxId } : {}),
           ...(entityTimezone ? { entityTimezone } : {}),
+          ...(entityUserPosition.trim() ? { entityUserPosition: entityUserPosition.trim() } : {}),
           ...(timeline ? { timeline: timeline as ProjectTimeline } : {}),
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
@@ -183,12 +188,21 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       } else {
         setError(result.message ?? t('newp_extra.errorFailed'))
       }
-    } catch {
-      setError(t('newp_extra.errorRetry'))
+    } catch (err) {
+      const fieldError = entityPositionServerError(err)
+      if (fieldError) {
+        // Take the user back to the entity step, where the field is.
+        setPositionError(fieldError)
+        setStep(0)
+      } else {
+        setError(t('newp_extra.errorRetry'))
+      }
     } finally {
       setSubmitting(false)
     }
   }
+
+  const shownPositionError = isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : positionError
 
   const steps = [t('newp.step1'), t('newp.step2'), t('newp.step3'), t('newp.step4')]
 
@@ -273,6 +287,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   </label>
                   <input value={entityName} onChange={(e) => setEntityName(e.target.value)}
                     placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} style={inputStyle} />
+                </div>
+                <div>
+                  <label htmlFor="entity-position" style={sectionLabel}>{t('newp_extra.entityPositionLabel')}{ifAny}</label>
+                  <input id="entity-position" value={entityUserPosition}
+                    onChange={(e) => { setEntityUserPosition(e.target.value); setPositionError(''); setStepError('') }}
+                    aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined}
+                    style={inputStyle} />
+                  {shownPositionError && <div id="entity-position-error" role="alert" className="mt-1.5 text-[12.5px] text-red-600">{shownPositionError}</div>}
                 </div>
                 <div>
                   <label style={sectionLabel}>

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
@@ -53,6 +54,7 @@ function buildSections(t: TFn): Section[] {
       fields: [
         { key: 'entityType', kind: 'select', options: opts(ENTITY_TYPE_KEYS, (v) => t(`newp_extra.entityTypes.${v}.l`)) },
         { key: 'entityName', kind: 'text' },
+        { key: 'entityUserPosition', kind: 'text' },
         { key: 'entityPhone', kind: 'text' },
         { key: 'entityEmail', kind: 'email' },
         { key: 'entityTaxId', kind: 'text' },
@@ -110,6 +112,8 @@ function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
 /** Nests changed link fields under `links`, sending every link so the backend never drops the untouched ones. */
 function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
   const rest: Record<string, unknown> = { ...changes }
+  // For this field `null` means "keep"; a blank string is what clears it.
+  if (rest.entityUserPosition === null) rest.entityUserPosition = ''
   for (const k of LINK_KEYS) delete rest[k]
   if (!LINK_KEYS.some((k) => k in changes)) return rest
   const links: ProjectLinks = {}
@@ -165,6 +169,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const [draft, setDraft] = useState<Draft>({})
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [positionError, setPositionError] = useState('')
 
   const [busy, setBusy] = useState(false)
   const [priceValue, setPriceValue] = useState('')
@@ -189,7 +194,12 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     refetchActivity()
   }
 
+  const shownPositionError = isEntityPositionTooLong(draft.entityUserPosition ?? '')
+    ? t('newp_extra.entityPositionTooLong')
+    : positionError
+
   function setField(key: FieldKey, value: unknown) {
+    if (key === 'entityUserPosition') setPositionError('')
     setDraft((d) => ({ ...d, [key]: value }))
   }
 
@@ -219,8 +229,13 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       setMessage({ ok: false, text: t('common.invalidPhone') })
       return
     }
+    if (isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
+      setMessage({ ok: false, text: t('newp_extra.entityPositionTooLong') })
+      return
+    }
     setSaving(true)
     setMessage(null)
+    setPositionError('')
     try {
       const result = await adminApi.updateProject(p.id, toUpdateRequest(changes, draft))
       if (!result.success) {
@@ -231,6 +246,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       setMessage({ ok: true, text: t('admin.projectDetail.saved', { n: Object.keys(changes).length }) })
       refreshAll()
     } catch (err) {
+      setPositionError(entityPositionServerError(err) ?? '')
       setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
     } finally {
       setSaving(false)
@@ -292,6 +308,15 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
   function renderInput(f: Field): ReactNode {
     const v = draft[f.key]
+    if (f.key === 'entityUserPosition') {
+      return (
+        <>
+          <input value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
+            aria-label={t('admin.projectDetail.f_entityUserPosition')} aria-invalid={!!shownPositionError} />
+          {shownPositionError && <div role="alert" className="mt-1 text-[12.5px] text-red-600">{shownPositionError}</div>}
+        </>
+      )
+    }
     switch (f.kind) {
       case 'textarea':
         return <textarea value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
@@ -360,7 +385,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null) }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError('') }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
       </div>
