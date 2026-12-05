@@ -441,7 +441,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                   <span style={{ width: 14, height: 14, borderRadius: 7, border: '1.5px dashed var(--app-ink3)' }} />
                   <span style={{ color: 'var(--app-ink2)' }}>{t('detail.finalBalance')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price - p.paid, p.currency) : '—'}</span>
+                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price - depositOf(p.price, p.currency), p.currency) : '—'}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 14 }}>{t('detail.finalNote')}</div>

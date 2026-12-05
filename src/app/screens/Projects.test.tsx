@@ -74,6 +74,33 @@ describe('ScreenProjectDetail price decision errors (BUG-015)', () => {
   })
 })
 
+describe('ScreenProjectDetail final balance (BUG-027)', () => {
+  afterEach(cleanup)
+
+  it.each([
+    ['USD', 1999.99, 1000, '999,99 USD'],
+    ['VND', 50_000_000, 25_000_000, '25.000.000 VND'],
+    ['VND', 1_000_001, 0, '500.000 VND'],
+  ])('shows price minus deposit (%s %d, paid %d)', async (currency, price, paid, balance) => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.references).mockResolvedValue({ success: true, message: '', data: [] })
+    const response = detail('CONFIRM_CONTRACT_GENERATING')
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      ...response,
+      data: { ...(response.data as ProjectDetailResponse), currency, price, paid },
+    })
+    render(
+      <MemoryRouter initialEntries={['/app/projects/p1']}>
+        <Routes>
+          <Route path="/app/projects/:id" element={<ScreenProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const label = await screen.findByText(t('detail.finalBalance'))
+    expect(label.parentElement?.parentElement?.lastElementChild?.textContent).toBe(balance)
+  })
+})
+
 describe('ScreenProjectDetail development days', () => {
   afterEach(cleanup)
 
