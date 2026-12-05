@@ -205,7 +205,7 @@ body {
 .rsp-grid-2    { display: grid; grid-template-columns: repeat(2, 1fr); }
 .rsp-grid-feat { display: grid; grid-template-columns: 1fr 360px; }
 .rsp-grid-side { display: grid; grid-template-columns: 1.4fr 1fr; }
-.rsp-grid-pay  { display: grid; grid-template-columns: 1fr 340px; }
+.rsp-grid-pay  { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
 .rsp-grid-set  { display: grid; grid-template-columns: 220px 1fr; }
 .rsp-grid-bill { display: grid; grid-template-columns: 1fr 1fr; }
 
@@ -272,7 +272,7 @@ body {
   .rsp-grid-4    { grid-template-columns: repeat(2, 1fr); }
   .rsp-grid-feat { grid-template-columns: 1fr; }
   .rsp-grid-side { grid-template-columns: 1fr; }
-  .rsp-grid-pay  { grid-template-columns: 1fr; }
+  .rsp-grid-pay  { grid-template-columns: minmax(0, 1fr); }
   .rsp-grid-set  { grid-template-columns: 1fr; }
 
   /* Landing grids */
