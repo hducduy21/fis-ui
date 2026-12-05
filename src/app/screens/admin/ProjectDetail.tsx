@@ -46,7 +46,7 @@ function buildSections(t: TFn): Section[] {
         { key: 'type', kind: 'select', required: true, options: opts(PROJECT_TYPES, (v) => getTypeLabel(v as ProjectType, t)) },
         { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
-        { key: 'description', kind: 'textarea', wide: true, required: true },
+        { key: 'description', kind: 'textarea', wide: true },
         { key: 'domain', kind: 'select', options: opts(DOMAINS, (v) => t(`newp_extra.domains.${v}`)) },
         { key: 'market', kind: 'select', options: opts(MARKETS, (v) => t(`newp_extra.markets.${v}`)) },
         { key: 'complexity', kind: 'select', options: opts(COMPLEXITIES, (v) => t(`newp_extra.complexities.${v}`)) },
@@ -103,6 +103,13 @@ function buildSections(t: TFn): Section[] {
 
 const LINK_KEYS: (keyof ProjectLinks)[] = ['designLink', 'documentsLink', 'repoLink', 'meetingLink', 'boardLink']
 
+/** Fields where the server reads `null` as "keep" and `""` as "clear". */
+const CLEARABLE_KEYS: FieldKey[] = [
+  'description', 'entityType', 'entityName', 'entityUserPosition', 'entityPhone', 'entityEmail', 'entityAddress',
+  'entityTaxId', 'entityTimezone', 'currentWebsiteUrl', 'styleDescription', 'styleReferenceUrl', 'expectedUsers',
+  'budget', 'dueDate', 'timeline',
+]
+
 /** The project with its nested `links` spread onto the top level, so every field is looked up by its key. */
 function flatProject(p: ProjectDetailResponse): Record<string, unknown> {
   return { ...p, ...p.links }
@@ -115,15 +122,17 @@ function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
   return draft as Draft
 }
 
-/** Nests changed link fields under `links`, sending every link so the backend never drops the untouched ones. */
+/**
+ * Turns emptied clearable fields into `""`, and nests changed link fields under `links`,
+ * sending every link so the backend never drops the untouched ones.
+ */
 function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
   const rest: Record<string, unknown> = { ...changes }
-  // For this field `null` means "keep"; a blank string is what clears it.
-  if (rest.entityUserPosition === null) rest.entityUserPosition = ''
+  for (const k of CLEARABLE_KEYS) if (rest[k] === null) rest[k] = ''
   for (const k of LINK_KEYS) delete rest[k]
   if (!LINK_KEYS.some((k) => k in changes)) return rest
   const links: ProjectLinks = {}
-  for (const k of LINK_KEYS) links[k] = normalize(draft[k], 'url') as string | null
+  for (const k of LINK_KEYS) links[k] = (normalize(draft[k], 'url') as string | null) ?? ''
   return { ...rest, links }
 }
 

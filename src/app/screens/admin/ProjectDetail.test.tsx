@@ -255,3 +255,50 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
     expect(projectsApi.get).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('ScreenAdminProjectDetail clearing optional fields', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    vi.mocked(adminApi.updateProject).mockResolvedValue({ success: true, message: '', data: project })
+  })
+  afterEach(cleanup)
+
+  const texts = [
+    'description', 'entityName', 'entityUserPosition', 'entityPhone', 'entityEmail', 'entityAddress',
+    'entityTaxId', 'entityTimezone', 'currentWebsiteUrl', 'styleDescription', 'styleReferenceUrl',
+    'expectedUsers',
+  ] as const
+  const links = ['designLink', 'documentsLink', 'repoLink', 'meetingLink', 'boardLink'] as const
+
+  it('sends "" and never null for every emptied field', async () => {
+    const filled = {
+      ...project,
+      ...Object.fromEntries(texts.map((k) => [k, '123456789'])),
+      entityType: 'COMPANY',
+      timeline: 'ASAP',
+      budget: 500,
+      dueDate: '2027-01-02',
+      links: Object.fromEntries(links.map((k) => [k, 'https://example.com'])),
+    } as unknown as ProjectDetailResponse
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: filled })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    for (const key of [...texts, ...links, 'entityType', 'timeline', 'budget', 'dueDate']) {
+      fireEvent.change(document.getElementById(`field-${key}`)!, { target: { value: '' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
+    await waitFor(() => expect(adminApi.updateProject).toHaveBeenCalledTimes(1))
+    const cleared = [...texts, 'entityType', 'timeline', 'budget', 'dueDate']
+    expect(vi.mocked(adminApi.updateProject).mock.calls[0][1]).toStrictEqual({
+      ...Object.fromEntries(cleared.map((k) => [k, ''])),
+      links: Object.fromEntries(links.map((k) => [k, ''])),
+    })
+  })
+})

@@ -1,6 +1,6 @@
 import type { CustomerSignRequest } from '../api/types'
 
-export const SIGN_PLACE_MAX = 100
+export const SIGN_PLACE_MAX = 30
 
 /** The place as the server checks it: NFC-normalized and trimmed. */
 export function normalizePlace(place: string): string {
@@ -11,7 +11,8 @@ export function normalizePlace(place: string): string {
 export function validatePlace(place: string): 'required' | 'tooLong' | null {
   const value = normalizePlace(place)
   if (!value) return 'required'
-  return value.length > SIGN_PLACE_MAX ? 'tooLong' : null
+  // Code points, as the server counts them.
+  return [...value].length > SIGN_PLACE_MAX ? 'tooLong' : null
 }
 
 export interface SignState {

@@ -3,7 +3,7 @@ import axios from 'axios'
 import { projectsApi } from '../api/projects'
 import type { TFn } from '../data/i18n'
 import { serverFieldErrors } from '../data/projectSpecs'
-import { canSign, toSignRequest, validatePlace } from '../data/signature'
+import { canSign, SIGN_PLACE_MAX, toSignRequest, validatePlace } from '../data/signature'
 import { SignaturePad } from './SignaturePad'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
@@ -139,6 +139,7 @@ export function SigningControls({ projectId, ready, t, onSigned, onStale }: Prop
           id={`${id}-place`}
           value={place}
           required
+          maxLength={SIGN_PLACE_MAX}
           disabled={disabled}
           autoComplete="off"
           aria-invalid={!!placeError}

@@ -16,15 +16,15 @@ describe('signature rules', () => {
     ['not agreed', { agreed: false }, false],
     ['empty place', { place: '' }, false],
     ['blank place', { place: '   ' }, false],
-    ['too long place', { place: 'a'.repeat(101) }, false],
+    ['too long place', { place: 'a'.repeat(31) }, false],
   ])('%s', (_, change, expected) => {
     expect(canSign({ ...valid, ...change })).toBe(expected)
   })
 
   it('checks the place trimmed and NFC-normalized', () => {
-    expect(validatePlace(` ${'a'.repeat(100)} `)).toBeNull()
-    expect(validatePlace('a\u0301'.repeat(100))).toBeNull()
-    expect(validatePlace('a'.repeat(101))).toBe('tooLong')
+    expect(validatePlace(` ${'a'.repeat(30)} `)).toBeNull()
+    expect(validatePlace('a\u0301'.repeat(30))).toBeNull()
+    expect(validatePlace('a'.repeat(31))).toBe('tooLong')
     expect(validatePlace(' ')).toBe('required')
   })
 

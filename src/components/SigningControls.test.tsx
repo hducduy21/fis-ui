@@ -148,6 +148,11 @@ describe('SigningControls', () => {
     expect(screen.queryByText('cannot be printed')).toBeNull()
   })
 
+  it('limits the place to 30 characters', () => {
+    renderControls()
+    expect(place().maxLength).toBe(30)
+  })
+
   it('reports a moved-on step to the screen', async () => {
     vi.mocked(projectsApi.customerSign).mockRejectedValue(
       rejection("This action is not allowed at the project's current step"),

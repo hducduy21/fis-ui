@@ -858,7 +858,7 @@ const APP_I18N = {
         errorFailed: 'Could not apply your signature. Please try again.',
         placeError: {
           required: 'Enter the place of signing.',
-          tooLong: 'Use at most 100 characters.',
+          tooLong: 'Use at most 30 characters.',
         },
       },
       link: 'View contract',
@@ -1765,7 +1765,7 @@ const APP_I18N = {
         errorFailed: 'Không thể ghi chữ ký vào hợp đồng. Vui lòng thử lại.',
         placeError: {
           required: 'Nhập nơi ký.',
-          tooLong: 'Tối đa 100 ký tự.',
+          tooLong: 'Tối đa 30 ký tự.',
         },
       },
       link: 'Xem hợp đồng',

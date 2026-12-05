@@ -221,7 +221,10 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   contract?: ContractInfo | null
 }
 
-/** Admin-only partial update. Send only the fields that changed; `null` clears an optional field. */
+/**
+ * Admin-only partial update. Send only the fields that changed. `null`/omitted keeps the value;
+ * `""` clears an optional field.
+ */
 export interface AdminUpdateProjectRequest {
   name?: string
   type?: ProjectType
@@ -247,10 +250,9 @@ export interface AdminUpdateProjectRequest {
   entityAddress?: string | null
   entityTaxId?: string | null
   entityTimezone?: string | null
-  /** Omitted or `null` keeps the value; `""` clears it. */
   entityUserPosition?: string | null
-  timeline?: ProjectTimeline | null
-  budget?: number | null
+  timeline?: ProjectTimeline | '' | null
+  budget?: number | '' | null
   styleDescription?: string | null
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
