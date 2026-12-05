@@ -2,7 +2,10 @@ import { useState, type ReactNode, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
-import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { currencyOf, formatMoney, formatMoneyInput, hasInvalidDecimals, parseMoneyInput } from '../../../data/money'
+import { currencyErrorText } from '../../../data/currencyErrors'
+import { MoneyInput } from '../../../components/MoneyInput'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
@@ -134,8 +137,9 @@ function fullDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  return axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? fallback : fallback
+function errorMessage(err: unknown, fallback: string, t: TFn): string {
+  const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
+  return currencyErrorText(message, t) ?? message ?? fallback
 }
 
 const inputStyle: CSSProperties = {
@@ -189,6 +193,10 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     )
   }
   const p = project
+  const currency = currencyOf(p.currency ?? p.budgetCurrency)
+  const newPrice = parseMoneyInput(priceValue)
+  const priceHasDecimals = hasInvalidDecimals(newPrice, currency)
+  const priceBlocked = busy || !newPrice || priceHasDecimals
 
   function refreshAll() {
     refetch()
@@ -248,7 +256,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       refreshAll()
     } catch (err) {
       setPositionError(entityPositionServerError(err) ?? '')
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
     } finally {
       setSaving(false)
     }
@@ -262,7 +270,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       onDone?.()
       refreshAll()
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
     } finally {
       setBusy(false)
     }
@@ -291,7 +299,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     switch (f.kind) {
       case 'select': return f.options?.find((o) => o.value === v)?.label ?? String(v)
       case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
-      case 'money': return formatVND(v as number)
+      case 'money': return formatMoney(v as number, currency)
       case 'date': return fullDate(v as string)
       case 'list': return (v as string[]).join(', ')
       case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
@@ -339,9 +347,9 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'money':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="text" inputMode="numeric" value={v == null ? '' : formatAmountInput(String(v))}
-              onChange={(e) => setField(f.key, parseAmountInput(e.target.value) ?? null)} style={inputStyle} />
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>VND</span>
+            <MoneyInput value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
+              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle} />
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )
       case 'date':
@@ -457,11 +465,11 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 </div>
                 {p.price != null && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
-                    <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatVND(p.price)}</span>
+                    <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
                     {priceConfirmed && (
                       <>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatVND(p.paid)}</span>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatVND(outstanding ?? 0)}</span>
+                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
+                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
                       </>
                     )}
                   </div>
@@ -469,13 +477,16 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 {canEstimate && (
                   <>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <input type="text" inputMode="numeric" value={priceValue} onChange={(e) => setPriceValue(formatAmountInput(e.target.value))}
-                        placeholder={t('admin.projects.setPricePlaceholder')} style={inputStyle} />
-                      <button disabled={busy || !parseAmountInput(priceValue)} style={{ ...primaryBtn, opacity: busy || !parseAmountInput(priceValue) ? 0.6 : 1, whiteSpace: 'nowrap' }}
-                        onClick={() => runAction(() => adminApi.setPrice(p.id, parseAmountInput(priceValue)!), () => setPriceValue(''))}>
+                      <input type="text" inputMode="decimal" value={priceValue} onChange={(e) => setPriceValue(formatMoneyInput(e.target.value))}
+                        aria-label={t('admin.projects.setPriceTitle')} aria-invalid={priceHasDecimals}
+                        placeholder={currency === 'VND' ? t('admin.projects.setPricePlaceholder') : t('money.usdPlaceholder')} style={inputStyle} />
+                      <span style={{ alignSelf: 'center', fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
+                      <button disabled={priceBlocked} style={{ ...primaryBtn, opacity: priceBlocked ? 0.6 : 1, whiteSpace: 'nowrap' }}
+                        onClick={() => runAction(() => adminApi.setPrice(p.id, newPrice!), () => setPriceValue(''))}>
                         {p.price != null ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
                       </button>
                     </div>
+                    {priceHasDecimals && <div role="alert" className="mt-1 text-[12.5px] text-red-600">{t('money.errorPriceDecimals')}</div>}
                     <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
                   </>
                 )}
@@ -512,7 +523,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                       <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                         <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
                       </div>
-                      <ActivityChanges changes={a.changes} t={t} />
+                      <ActivityChanges changes={a.changes} currency={currency} t={t} />
                       <div title={new Date(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}

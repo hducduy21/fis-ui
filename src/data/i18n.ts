@@ -28,6 +28,14 @@ const APP_I18N = {
         entityUserPosition: 'Position',
       },
     },
+    money: {
+      currency: 'Currency',
+      usdPlaceholder: 'e.g. 2.000,00',
+      errorUnsupportedCurrency: 'Currency must be VND or USD.',
+      errorCurrencyNotChangeable: 'The project currency cannot be changed.',
+      errorPriceDecimals: 'A VND price must be a whole number.',
+      errorPaymentCurrency: 'Online payment is only available for VND invoices.',
+    },
     common: {
       back: '← Back',
       backToProjects: '← Back to projects',
@@ -852,6 +860,14 @@ const APP_I18N = {
         targetLaunch: 'Ngày ra mắt dự kiến',
         entityUserPosition: 'Chức vụ',
       },
+    },
+    money: {
+      currency: 'Đơn vị tiền tệ',
+      usdPlaceholder: 'vd. 2.000,00',
+      errorUnsupportedCurrency: 'Đơn vị tiền tệ phải là VND hoặc USD.',
+      errorCurrencyNotChangeable: 'Không thể thay đổi đơn vị tiền tệ của dự án.',
+      errorPriceDecimals: 'Giá VND phải là số nguyên.',
+      errorPaymentCurrency: 'Thanh toán trực tuyến chỉ áp dụng cho hoá đơn VND.',
     },
     common: {
       back: '← Quay lại',

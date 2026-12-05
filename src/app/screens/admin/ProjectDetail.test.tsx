@@ -72,3 +72,83 @@ describe('ScreenAdminProjectDetail entity position', () => {
     expect(adminApi.updateProject).not.toHaveBeenCalled()
   })
 })
+
+describe('ScreenAdminProjectDetail price', () => {
+  afterEach(cleanup)
+
+  async function typePrice(currency: string) {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+    })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const input = await screen.findByRole('textbox', { name: t('admin.projects.setPriceTitle') })
+    fireEvent.change(input, { target: { value: '1000,5' } })
+    return screen.getByRole('button', { name: t('admin.projects.setPrice') }) as HTMLButtonElement
+  }
+
+  it('rejects decimals for VND', async () => {
+    expect((await typePrice('VND')).disabled).toBe(true)
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+  })
+
+  it('accepts decimals for USD', async () => {
+    expect((await typePrice('USD')).disabled).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers no way to change the currency', async () => {
+    await typePrice('USD')
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.edit') }))
+    expect(screen.queryByRole('option', { name: 'VND' })).toBeNull()
+  })
+})
+
+describe('ScreenAdminProjectDetail price', () => {
+  afterEach(cleanup)
+
+  async function typePrice(currency: string) {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+    })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const input = await screen.findByRole('textbox', { name: t('admin.projects.setPriceTitle') })
+    fireEvent.change(input, { target: { value: '1000,5' } })
+    return screen.getByRole('button', { name: t('admin.projects.setPrice') }) as HTMLButtonElement
+  }
+
+  it('rejects decimals for VND', async () => {
+    expect((await typePrice('VND')).disabled).toBe(true)
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+  })
+
+  it('accepts decimals for USD', async () => {
+    expect((await typePrice('USD')).disabled).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers no way to change the currency', async () => {
+    await typePrice('USD')
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.edit') }))
+    expect(screen.queryByRole('option', { name: 'VND' })).toBeNull()
+  })
+})

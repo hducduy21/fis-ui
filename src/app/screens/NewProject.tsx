@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { Button, Ico } from '../../components/shared'
 import { FeaturePicker } from '../../components/FeaturePicker'
@@ -6,7 +7,9 @@ import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
-import { isValidPhone, formatAmountInput, parseAmountInput } from '../../data/utils'
+import { isValidPhone } from '../../data/utils'
+import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
+import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 
 type Step = 0 | 1 | 2 | 3
@@ -65,6 +68,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [timeline, setTimeline] = useState<TimelineKey | ''>('')
   const [type, setType] = useState<ProjectType | ''>('')
   const [budget, setBudget] = useState('')
+  const [currency, setCurrency] = useState<ProjectCurrency>('VND')
   const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
@@ -149,6 +153,11 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
+  /** VND has no decimals, so they are ignored while typing and dropped when switching to it. */
+  function formatBudget(raw: string, code: ProjectCurrency): string {
+    return formatMoneyInput(code === 'VND' ? raw.split(',')[0].replace(/\D/g, '') : raw)
+  }
+
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
@@ -156,14 +165,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     setSubmitting(true)
     setError('')
     try {
-      const parsedBudget = parseAmountInput(budget)
+      const parsedBudget = parseMoneyInput(budget)
       const result = await projectsApi.create(
         {
           name,
           type: type as ProjectType,
           description: desc,
           ...(parsedBudget ? { budget: parsedBudget } : {}),
-          budgetCurrency: 'VND',
+          budgetCurrency: currency,
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
           ...(features.length > 0 ? { features } : {}),
           entityType,
@@ -186,7 +195,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (result.success && result.data) {
         navigate(`/app/projects/${result.data.id}`)
       } else {
-        setError(result.message ?? t('newp_extra.errorFailed'))
+        setError(currencyErrorText(result.message, t) ?? result.message ?? t('newp_extra.errorFailed'))
       }
     } catch (err) {
       const fieldError = entityPositionServerError(err)
@@ -195,7 +204,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         setPositionError(fieldError)
         setStep(0)
       } else {
-        setError(t('newp_extra.errorRetry'))
+        const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
+        setError(currencyErrorText(message, t) ?? t('newp_extra.errorRetry'))
       }
     } finally {
       setSubmitting(false)
@@ -415,9 +425,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <label style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <input type="text" inputMode="numeric" value={budget} onChange={(e) => setBudget(formatAmountInput(e.target.value))}
-                placeholder={t('newp_extra.budgetPh')} style={{ ...inputStyle, flex: 1 }} />
-              <span style={{ ...inputStyle, width: 'auto', flex: 'none', color: 'var(--app-ink2)', fontWeight: 600 }}>VND</span>
+              <input type="text" inputMode={currency === 'VND' ? 'numeric' : 'decimal'} value={budget}
+                aria-label={t('newp_extra.budgetLabel')}
+                onChange={(e) => setBudget(formatBudget(e.target.value, currency))}
+                placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} style={{ ...inputStyle, flex: 1 }} />
+              <select value={currency} aria-label={t('money.currency')}
+                onChange={(e) => {
+                  const next = e.target.value as ProjectCurrency
+                  setCurrency(next)
+                  setBudget(formatBudget(budget, next))
+                }}
+                style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto' }}>
+                {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
             </div>
           </div>
         </div>

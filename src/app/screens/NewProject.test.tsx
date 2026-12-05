@@ -73,3 +73,71 @@ describe('ScreenNewProject entity position', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('server says no')
   })
 })
+
+describe('ScreenNewProject currency', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    vi.mocked(projectsApi.create).mockResolvedValue({ success: false, message: 'no', data: null })
+  })
+  afterEach(cleanup)
+
+  it('sends VND by default, even without a budget', () => {
+    fillEntity('')
+    submitRest()
+    expect(sent().budgetCurrency).toBe('VND')
+    expect(sent()).not.toHaveProperty('budget')
+  })
+
+  it('offers only VND and USD and sends a USD budget with decimals', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    const select = screen.getByRole('combobox', { name: t('money.currency') }) as HTMLSelectElement
+    expect(select.value).toBe('VND')
+    expect([...select.options].map((o) => o.value)).toEqual(['VND', 'USD'])
+    type(select, 'USD')
+    type(screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') }), '2000,50')
+    click(t('common.continue'))
+    click(t('newp_extra.skipStep'))
+    click(t('newp_extra.contracts.FIXED_PRICE.l'))
+    click(t('newp_extra.placeOrder'))
+    expect(sent()).toMatchObject({ budget: 2000.5, budgetCurrency: 'USD' })
+  })
+})
+
+describe('ScreenNewProject currency', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    vi.mocked(projectsApi.create).mockResolvedValue({ success: false, message: 'no', data: null })
+  })
+  afterEach(cleanup)
+
+  it('sends VND by default, even without a budget', () => {
+    fillEntity('')
+    submitRest()
+    expect(sent().budgetCurrency).toBe('VND')
+    expect(sent()).not.toHaveProperty('budget')
+  })
+
+  it('offers only VND and USD and sends a USD budget with decimals', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    const select = screen.getByRole('combobox', { name: t('money.currency') }) as HTMLSelectElement
+    expect(select.value).toBe('VND')
+    expect([...select.options].map((o) => o.value)).toEqual(['VND', 'USD'])
+    type(select, 'USD')
+    type(screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') }), '2000,50')
+    click(t('common.continue'))
+    click(t('newp_extra.skipStep'))
+    click(t('newp_extra.contracts.FIXED_PRICE.l'))
+    click(t('newp_extra.placeOrder'))
+    expect(sent()).toMatchObject({ budget: 2000.5, budgetCurrency: 'USD' })
+  })
+})

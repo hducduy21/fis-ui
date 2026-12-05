@@ -1,7 +1,8 @@
 import type { ProjectSummaryResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { outstandingBalance } from '../data/outstandingBalance'
-import { formatDate, formatVND } from '../data/utils'
+import { formatDate } from '../data/utils'
+import { formatMoney } from '../data/money'
 
 export function UpcomingPayment({ projects, t }: { projects: ProjectSummaryResponse[]; t: TFn }) {
   const balance = outstandingBalance(projects)
@@ -20,7 +21,7 @@ export function UpcomingPayment({ projects, t }: { projects: ProjectSummaryRespo
         {t('dash.finalBalance', { p: balance.project.name })}
       </div>
       <div className="fis-display text-[32px] font-bold leading-none tracking-tight text-[var(--app-ink)]">
-        {formatVND(balance.amount)}
+        {formatMoney(balance.amount, balance.project.currency)}
       </div>
       <div className="mt-2 text-xs text-[var(--app-ink2)]">
         {t('dash.dueAfterAcceptance', { d: formatDate(balance.project.dueDate) })}

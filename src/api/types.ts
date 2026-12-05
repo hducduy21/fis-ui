@@ -1,3 +1,5 @@
+import type { ProjectCurrency } from '../data/money'
+
 export type ProjectType =
   | 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
 
@@ -72,6 +74,8 @@ export interface ProjectSummaryResponse {
   status: ProjectStatus
   progress: number
   budget: number | null
+  /** Project currency of budget, price, paid and invoices; missing means VND. */
+  currency?: string | null
   price: number | null
   step?: ProjectStep | null
   paid: number
@@ -259,6 +263,7 @@ export interface InvoiceResponse {
   projectCode: string
   kind: InvoiceKind
   amount: number
+  currency?: string | null
   status: InvoiceStatus
   paymentMethod: string | null
   paidAt: string | null
@@ -318,7 +323,7 @@ export interface CreateProjectRequest {
   entityUserPosition?: string
   // Project details
   timeline?: ProjectTimeline
-  budgetCurrency?: string
+  budgetCurrency?: ProjectCurrency
   styleDescription?: string
   styleReferenceUrl?: string
   expectedUsers?: string

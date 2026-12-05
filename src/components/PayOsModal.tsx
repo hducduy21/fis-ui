@@ -5,6 +5,7 @@ import { invoicesApi } from '../api/invoices'
 import type { PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
+import { currencyErrorText } from '../data/currencyErrors'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -41,7 +42,7 @@ export function PayOsModal({
       if (result.success && result.data) {
         setData(result.data)
       } else {
-        setError(result.message)
+        setError(currencyErrorText(result.message, t) ?? result.message)
       }
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 409) {
@@ -50,7 +51,7 @@ export function PayOsModal({
         const message = axios.isAxiosError(err)
           ? (err.response?.data as { message?: string } | undefined)?.message
           : undefined
-        setError(message ?? t('pay.payos_createError'))
+        setError(currencyErrorText(message, t) ?? message ?? t('pay.payos_createError'))
       }
     } finally {
       setLoading(false)

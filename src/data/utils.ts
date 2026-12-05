@@ -66,21 +66,9 @@ export function isValidPhone(phone: string): boolean {
 
 const VND_GROUPING = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
-/** All money in the app is VND, e.g. `1.000.000 VND`. */
+/** For amounts that are always VND (aggregate totals). Project amounts use `formatMoney`. */
 export function formatVND(amount: number): string {
   return `${VND_GROUPING.format(amount)} VND`
-}
-
-/** For money inputs: keeps only digits and groups them with dots while typing, e.g. `1000000` → `1.000.000`. */
-export function formatAmountInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '')
-  return digits ? VND_GROUPING.format(Number(digits)) : ''
-}
-
-/** Turns a money input value back into the plain number sent to the API, e.g. `1.000.000` → `1000000`. */
-export function parseAmountInput(value: string): number | undefined {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : undefined
 }
 
 export function formatDate(iso: string | null | undefined): string {

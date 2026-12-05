@@ -4,7 +4,8 @@ import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, formatVND, projectColor } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, projectColor } from '../../data/utils'
+import { formatMoney, formatTotals, sumByCurrency } from '../../data/money'
 import { useAuth } from '../../auth/AuthContext'
 import { UpcomingPayment } from '../../components/UpcomingPayment'
 import type { TFn } from '../../data/i18n'
@@ -34,8 +35,8 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const notifList = notifications ?? []
 
   const active = projectList.filter((p) => p.status === 'ACTIVE')
-  const totalSpent = projectList.reduce((a, p) => a + p.paid, 0)
-  const totalBudget = projectList.reduce((a, p) => a + (p.price ?? 0), 0)
+  const totalSpent = formatTotals(sumByCurrency(projectList, (p) => p.paid))
+  const totalBudget = formatTotals(sumByCurrency(projectList, (p) => p.price ?? 0))
   const featuredProject = projectList[0]
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -43,7 +44,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const stats = [
     { label: t('dash.stat_active'), value: active.length, sub: t('dash.stat_active_sub', { n: projectList.length }) },
     { label: t('dash.stat_progress'), value: featuredProject ? `${featuredProject.progress}%` : '—', sub: featuredProject?.name ?? '—' },
-    { label: t('dash.stat_budget'), value: formatVND(totalSpent), sub: t('dash.stat_budget_sub', { n: formatVND(totalBudget) }) },
+    { label: t('dash.stat_budget'), value: totalSpent, sub: t('dash.stat_budget_sub', { n: totalBudget }) },
     { label: t('dash.stat_avg'), value: '8 days', sub: t('dash.stat_avg_sub') },
   ]
 
@@ -100,7 +101,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                   <StageBadge stage={featuredStageIdx} status={featuredProject.status} size="sm" t={t} />
                 </div>
                 <h2 className="fis-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
-                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · ' + formatVND(featuredProject.price) : ''}</div>
+                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · ' + formatMoney(featuredProject.price, featuredProject.currency) : ''}</div>
               </div>
               <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '8px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {t('common.openProject')} <Ico.arrow style={{ fontSize: 13 }} />
@@ -204,7 +205,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12, color: 'var(--app-ink2)' }}>
                       <span>{formatDate(p.dueDate)}</span>
-                      <span>{formatVND(p.paid)} / {p.price != null ? formatVND(p.price) : '—'}</span>
+                      <span>{formatMoney(p.paid, p.currency)} / {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
                     </div>
                   </div>
                 </Card>

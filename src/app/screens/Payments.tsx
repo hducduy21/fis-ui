@@ -4,6 +4,7 @@ import { PayOsModal } from '../../components/PayOsModal'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
 import { formatDate, formatVND } from '../../data/utils'
+import { currencyOf, formatMoney } from '../../data/money'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
@@ -93,21 +94,21 @@ export function ScreenPayments({ t }: { t: TFn }) {
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</td>
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
                         <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatVND(inv.amount)}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(inv.amount, inv.currency)}</td>
                         <td style={{ padding: '14px 20px' }}>
                           <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{getStatusLabel(inv.status)}</span>
                         </td>
                         <td style={{ padding: '14px 20px' }}>
-                          {inv.status !== 'PAID' ? (
+                          {inv.status === 'PAID' ? (
+                            <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
+                              <Ico.download style={{ fontSize: 12 }} /> PDF
+                            </button>
+                          ) : currencyOf(inv.currency) === 'VND' && (
                             <button
                               onClick={() => setPayOsInvoiceId(inv.id)}
                               style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: 'pointer' }}
                             >
                               {t('pay.payBtn')}
-                            </button>
-                          ) : (
-                            <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
-                              <Ico.download style={{ fontSize: 12 }} /> PDF
                             </button>
                           )}
                         </td>
@@ -130,16 +131,18 @@ export function ScreenPayments({ t }: { t: TFn }) {
               <div key={inv.id} style={{ padding: '14px 16px', background: '#FFF7ED', borderRadius: 12, marginBottom: 10, border: '1px solid #FDE68A' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>{formatVND(inv.amount)}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>{formatMoney(inv.amount, inv.currency)}</div>
                 </div>
                 <div style={{ fontSize: 12, color: '#92400E' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
-                <Button
-                  size="sm"
-                  style={{ marginTop: 12, width: '100%' }}
-                  onClick={() => setPayOsInvoiceId(inv.id)}
-                >
-                  {t('pay.payNow')}
-                </Button>
+                {currencyOf(inv.currency) === 'VND' && (
+                  <Button
+                    size="sm"
+                    style={{ marginTop: 12, width: '100%' }}
+                    onClick={() => setPayOsInvoiceId(inv.id)}
+                  >
+                    {t('pay.payNow')}
+                  </Button>
+                )}
               </div>
             ))}
             {pending.length === 0 && (

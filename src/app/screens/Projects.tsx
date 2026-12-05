@@ -11,7 +11,8 @@ import { ContractNotice } from '../../components/ContractNotice'
 import { ContractSummary } from '../../components/ContractSummary'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, projectColor } from '../../data/utils'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
+import { depositOf, formatMoney } from '../../data/money'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
 
@@ -104,7 +105,7 @@ export function ScreenProjects({ t }: { t: TFn }) {
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 500 }}>{formatDate(p.dueDate)}</div>
-              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : '—'}</div>
+              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : '—'}</div>
               <div style={{ color: 'var(--app-ink3)', display: 'flex', justifyContent: 'flex-end' }}><Ico.more style={{ fontSize: 18 }} /></div>
             </div>
           )
@@ -183,7 +184,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
 
   async function handlePriceDecision(status: 'CONFIRMED' | 'RE_ESTIMATE') {
     const question = status === 'CONFIRMED'
-      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatVND(p.price) : '—' })
+      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatMoney(p.price, p.currency) : '—' })
       : t('detail.reEstimateConfirm')
     if (!window.confirm(question)) return
     setPriceError('')
@@ -225,7 +226,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatVND(p.price) : ''}</p>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatMoney(p.price, p.currency) : ''}</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -405,7 +406,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                 {canDecidePrice(p) && p.price != null && (
                   <>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
-                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatVND(p.price)}</div>
+                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatMoney(p.price, p.currency)}</div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <Button size="sm" onClick={() => handlePriceDecision('CONFIRMED')} disabled={submittingPrice}>{t('detail.confirmPrice')}</Button>
                       <Button kind="secondary" size="sm" onClick={() => handlePriceDecision('RE_ESTIMATE')} disabled={submittingPrice}>{t('detail.reEstimate')}</Button>
@@ -417,8 +418,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             {/* Outside the status box so it survives a refetch that removes the box. */}
             {priceError && <div role="alert" className="mb-4 text-[12.5px] text-red-600">{priceError}</div>}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatVND(p.paid)}</span>
-              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatVND(p.price) : '—'}</span>
+              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(p.paid, p.currency)}</span>
+              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
             </div>
             <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
               <div style={{ height: '100%', width: `${p.price != null ? (p.paid / p.price) * 100 : 0}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
@@ -429,14 +430,14 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                   <Ico.check style={{ fontSize: 14, color: 'var(--stage-handover)' }} />
                   <span style={{ color: 'var(--app-ink)' }}>{t('detail.deposit')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price / 2) : '—'}</span>
+                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(depositOf(p.price, p.currency), p.currency) : '—'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 14, height: 14, borderRadius: 7, border: '1.5px dashed var(--app-ink3)' }} />
                   <span style={{ color: 'var(--app-ink2)' }}>{t('detail.finalBalance')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price - p.paid) : '—'}</span>
+                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price - p.paid, p.currency) : '—'}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 14 }}>{t('detail.finalNote')}</div>

@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
-import { stageIndex, nameHue, adminProjectFlag, formatVND, projectColor } from '../../../data/utils'
+import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../data/utils'
+import { formatMoney } from '../../../data/money'
 import { canAdvanceStage } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
@@ -150,8 +151,8 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : t('admin.projects.pending')}</div>
-                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatVND(p.paid)}</div>}
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : t('admin.projects.pending')}</div>
+                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(p.paid, p.currency)}</div>}
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
