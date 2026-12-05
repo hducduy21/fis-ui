@@ -435,7 +435,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   setCurrency(next)
                   setBudget(formatBudget(budget, next))
                 }}
-                style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto' }}>
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600)"
+                style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto', outline: undefined }}>
                 {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
               </select>
             </div>
