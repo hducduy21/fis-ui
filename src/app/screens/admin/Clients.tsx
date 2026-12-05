@@ -1,5 +1,8 @@
 import { Card, Avatar } from '../../../components/shared'
-import { stageIndex, formatDate, formatVND, projectColor } from '../../../data/utils'
+import { stageIndex, formatDate, projectColor } from '../../../data/utils'
+import { currencyRows } from '../../../data/money'
+import { MoneyTotals } from '../../../components/MoneyTotals'
+import { LoadError } from '../../../components/LoadError'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { TFn } from '../../../data/i18n'
@@ -13,9 +16,10 @@ function Spinner({ t }: { t: TFn }) {
 }
 
 export function ScreenAdminClients({ t }: { t: TFn }) {
-  const { data: clients, loading } = useAsync(adminApi.clients)
+  const { data: clients, loading, error, refetch } = useAsync(adminApi.clients)
 
   if (loading) return <Spinner t={t} />
+  if (error !== null) return <LoadError t={t} message={error} onRetry={refetch} />
 
   const list = clients ?? []
 
@@ -53,7 +57,9 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_spent')}</div>
-                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{formatVND(c.totalPaid ?? 0)}</div>
+                  <div className="fis-display" style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>
+                    <MoneyTotals rows={currencyRows(c.byCurrency, (v) => v.totalPaid)} />
+                  </div>
                 </div>
               </div>
 

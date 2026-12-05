@@ -41,8 +41,23 @@ export function sumByCurrency<T extends { currency?: string | null }>(
     totals.set(code, (totals.get(code) ?? 0) + Math.round(amount(item) * 100))
   }
   return [...totals]
-    .sort(([a], [b]) => Number(b === 'VND') - Number(a === 'VND') || a.localeCompare(b))
+    .sort(([a], [b]) => compareCurrencies(a, b))
     .map(([code, cents]) => [code, cents / 100])
+}
+
+function compareCurrencies(a: string, b: string): number {
+  return Number(b === 'VND') - Number(a === 'VND') || a.localeCompare(b)
+}
+
+/** Server `byCurrency` map as rows, VND first. An empty map gives one zero VND row. */
+export function currencyRows<T>(
+  byCurrency: Partial<Record<string, T>> | undefined,
+  amount: (totals: T) => number,
+): [string, number][] {
+  const rows = Object.entries(byCurrency ?? {})
+    .map(([code, totals]): [string, number] => [code, amount(totals as T)])
+    .sort(([a], [b]) => compareCurrencies(a, b))
+  return rows.length ? rows : [['VND', 0]]
 }
 
 export function formatTotals(totals: [string, number][]): string {

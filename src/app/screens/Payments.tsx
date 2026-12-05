@@ -3,8 +3,10 @@ import { Card, Button, Ico } from '../../components/shared'
 import { PayOsModal } from '../../components/PayOsModal'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
-import { formatDate, formatVND } from '../../data/utils'
-import { currencyOf, formatMoney } from '../../data/money'
+import { formatDate } from '../../data/utils'
+import { currencyOf, currencyRows, formatMoney } from '../../data/money'
+import { MoneyTotals } from '../../components/MoneyTotals'
+import { LoadError } from '../../components/LoadError'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
@@ -24,7 +26,12 @@ function Spinner({ t }: { t: TFn }) {
 
 export function ScreenPayments({ t }: { t: TFn }) {
   const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
-  const { data: stats, loading: loadingStats } = useAsync(invoicesApi.stats)
+  const {
+    data: stats,
+    loading: loadingStats,
+    error: statsError,
+    refetch: refetchStats,
+  } = useAsync(invoicesApi.stats)
   const [payOsInvoiceId, setPayOsInvoiceId] = useState<string | null>(null)
 
   if ((loadingInvoices && invoices === null) || (loadingStats && stats === null)) return <Spinner t={t} />
@@ -32,11 +39,21 @@ export function ScreenPayments({ t }: { t: TFn }) {
   const list: InvoiceResponse[] = invoices ?? []
   const pending = list.filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
 
+  const paid = currencyRows(stats?.byCurrency, (c) => c.totalPaid)
+  const upcoming = currencyRows(stats?.byCurrency, (c) => c.upcomingAmount)
+  // `stats.totalInvoices` spans all currencies, so each average counts its own currency's invoices.
+  const averages = currencyRows(stats?.byCurrency, (c) => c.totalPaid + c.upcomingAmount).flatMap(
+    ([code, total]): [string, number][] => {
+      const count = list.filter((inv) => currencyOf(inv.currency) === code).length
+      return count ? [[code, total / count]] : []
+    },
+  )
+
   const statCards = [
-    { label: t('pay.stat_paid'), value: formatVND(stats?.totalPaid ?? 0), sub: t('pay.lifetime') },
-    { label: t('pay.stat_outstanding'), value: formatVND(stats?.upcomingAmount ?? 0), sub: (stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : `1 ${t('pay.col_invoice')}`, accent: true },
+    { label: t('pay.stat_paid'), value: <MoneyTotals rows={paid} />, sub: t('pay.lifetime') },
+    { label: t('pay.stat_outstanding'), value: <MoneyTotals rows={upcoming} />, sub: (stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : `1 ${t('pay.col_invoice')}`, accent: true },
     { label: t('pay.stat_total'), value: String(stats?.totalInvoices ?? 0), sub: t('pay.allTime') },
-    { label: t('pay.stat_avg_inv'), value: stats && stats.totalInvoices ? formatVND(Math.round((stats.totalPaid + stats.upcomingAmount) / stats.totalInvoices)) : '—', sub: t('pay.perInvoice') },
+    { label: t('pay.stat_avg_inv'), value: averages.length ? <MoneyTotals rows={averages} /> : '—', sub: t('pay.perInvoice') },
   ]
 
   function getStatusLabel(status: string): string {
@@ -48,20 +65,27 @@ export function ScreenPayments({ t }: { t: TFn }) {
 
   function handlePaid() {
     refetch()
+    refetchStats()
   }
 
   return (
     <div className="rsp-page-md">
       {/* Stats */}
-      <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 28 }}>
-        {statCards.map((s) => (
-          <Card key={s.label} pad={18}>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
-            <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: s.accent ? 'var(--accent-amber)' : 'var(--app-ink)' }}>{s.value}</div>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>{s.sub}</div>
-          </Card>
-        ))}
-      </div>
+      {statsError !== null && !stats ? (
+        <Card pad={0} style={{ marginBottom: 28 }}>
+          <LoadError t={t} message={statsError} onRetry={refetchStats} />
+        </Card>
+      ) : (
+        <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 28 }}>
+          {statCards.map((s) => (
+            <Card key={s.label} pad={18}>
+              <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
+              <div style={{ fontSize: typeof s.value === 'string' ? 26 : 20, fontWeight: 700, letterSpacing: '-0.025em', color: s.accent ? 'var(--accent-amber)' : 'var(--app-ink)' }}>{s.value}</div>
+              <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>{s.sub}</div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       <div className="rsp-grid-pay" style={{ gap: 20 }}>
         {/* Invoice table */}

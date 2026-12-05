@@ -280,9 +280,20 @@ export interface PayOsPaymentResponse {
   expiredAt: string | null
 }
 
-export interface InvoiceStatsResponse {
+/** Money totals keyed by currency code; only currencies that occur, `{}` when there is no data. */
+export type TotalsByCurrency<T> = Partial<Record<string, T>>
+
+export interface InvoiceCurrencyTotals {
   totalPaid: number
   upcomingAmount: number
+}
+
+export interface InvoiceStatsResponse {
+  /** @deprecated VND only, use `byCurrency`. */
+  totalPaid: number
+  /** @deprecated VND only, use `byCurrency`. */
+  upcomingAmount: number
+  byCurrency: TotalsByCurrency<InvoiceCurrencyTotals>
   totalInvoices: number
   upcomingCount: number
 }
@@ -348,10 +359,20 @@ export interface AdminActivityEntry {
   createdAt: string
 }
 
-export interface AdminDashboardResponse {
+export interface DashboardCurrencyTotals {
   collectedAmount: number
   totalValue: number
   outstandingAmount: number
+}
+
+export interface AdminDashboardResponse {
+  /** @deprecated VND only, use `byCurrency`. */
+  collectedAmount: number
+  /** @deprecated VND only, use `byCurrency`. */
+  totalValue: number
+  /** @deprecated VND only, use `byCurrency`. */
+  outstandingAmount: number
+  byCurrency: TotalsByCurrency<DashboardCurrencyTotals>
   activeProjectCount: number
   totalProjectCount: number
   attentionCount: number
@@ -381,7 +402,9 @@ export interface ClientSummaryResponse {
   createdAt: string
   projectCount: number
   activeProjectCount: number
+  /** @deprecated VND only, use `byCurrency`. */
   totalPaid: number
+  byCurrency: TotalsByCurrency<{ totalPaid: number }>
   projects: ClientProjectSummary[]
 }
 

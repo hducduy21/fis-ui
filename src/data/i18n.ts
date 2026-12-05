@@ -37,6 +37,7 @@ const APP_I18N = {
       errorPaymentCurrency: 'Online payment is only available for VND invoices.',
     },
     common: {
+      retry: 'Retry',
       back: '← Back',
       backToProjects: '← Back to projects',
       continue: 'Continue',
@@ -870,6 +871,7 @@ const APP_I18N = {
       errorPaymentCurrency: 'Thanh toán trực tuyến chỉ áp dụng cho hoá đơn VND.',
     },
     common: {
+      retry: 'Thử lại',
       back: '← Quay lại',
       backToProjects: '← Quay lại danh sách dự án',
       continue: 'Tiếp tục',
