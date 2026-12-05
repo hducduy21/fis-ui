@@ -73,3 +73,28 @@ describe('ScreenProjectDetail price decision errors (BUG-015)', () => {
     expect(projectsApi.get).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ScreenProjectDetail development days', () => {
+  afterEach(cleanup)
+
+  it.each([
+    [45, '45'],
+    [null, '—'],
+  ])('shows %s next to the price', async (developmentDays, shown) => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.references).mockResolvedValue({ success: true, message: '', data: [] })
+    const response = detail('CONFIRM_PRICE_WAITING_CONFIRMATION')
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      ...response,
+      data: { ...response.data, developmentDays },
+    })
+    render(
+      <MemoryRouter initialEntries={['/app/projects/p1']}>
+        <Routes>
+          <Route path="/app/projects/:id" element={<ScreenProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect((await screen.findByTestId('development-days')).textContent).toBe(shown)
+  })
+})

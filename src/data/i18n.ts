@@ -28,6 +28,13 @@ const APP_I18N = {
         entityUserPosition: 'Position',
       },
     },
+    contractLock: {
+      days: 'Development time (days)',
+      daysInput: 'Development time (days)',
+      notice: 'Contract data is locked because the price has been confirmed.',
+      errorLocked: 'Contract data cannot be changed after the price has been confirmed.',
+      errorDays: 'Enter the development time as a whole number of days from 1 to 3650.',
+    },
     money: {
       currency: 'Currency',
       usdPlaceholder: 'e.g. 2.000,00',
@@ -861,6 +868,13 @@ const APP_I18N = {
         targetLaunch: 'Ngày ra mắt dự kiến',
         entityUserPosition: 'Chức vụ',
       },
+    },
+    contractLock: {
+      days: 'Thời gian phát triển (ngày)',
+      daysInput: 'Thời gian phát triển (ngày)',
+      notice: 'Dữ liệu hợp đồng đã bị khoá vì giá đã được xác nhận.',
+      errorLocked: 'Không thể thay đổi dữ liệu hợp đồng sau khi giá đã được xác nhận.',
+      errorDays: 'Nhập thời gian phát triển là số ngày nguyên từ 1 đến 3650.',
     },
     money: {
       currency: 'Đơn vị tiền tệ',

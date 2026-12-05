@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminApi } from '../../../api/admin'
 import { projectsApi } from '../../../api/projects'
 import type { ProjectDetailResponse } from '../../../api/types'
+import { CONTRACT_LOCKED_MESSAGE } from '../../../data/contractLock'
 import { makeT } from '../../../data/i18n'
 import { ScreenAdminProjectDetail } from './ProjectDetail'
 
-vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn() } }))
+vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn() } }))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
 const t = makeT('en')
@@ -93,6 +94,9 @@ describe('ScreenAdminProjectDetail price', () => {
     )
     const input = await screen.findByRole('textbox', { name: t('admin.projects.setPriceTitle') })
     fireEvent.change(input, { target: { value: '1000,5' } })
+    fireEvent.change(screen.getByLabelText(`${t('contractLock.daysInput')} *`), {
+      target: { value: '10' },
+    })
     return screen.getByRole('button', { name: t('admin.projects.setPrice') }) as HTMLButtonElement
   }
 
@@ -133,6 +137,9 @@ describe('ScreenAdminProjectDetail price', () => {
     )
     const input = await screen.findByRole('textbox', { name: t('admin.projects.setPriceTitle') })
     fireEvent.change(input, { target: { value: '1000,5' } })
+    fireEvent.change(screen.getByLabelText(`${t('contractLock.daysInput')} *`), {
+      target: { value: '10' },
+    })
     return screen.getByRole('button', { name: t('admin.projects.setPrice') }) as HTMLButtonElement
   }
 
@@ -150,5 +157,88 @@ describe('ScreenAdminProjectDetail price', () => {
     await typePrice('USD')
     fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.edit') }))
     expect(screen.queryByRole('option', { name: 'VND' })).toBeNull()
+  })
+})
+
+describe('ScreenAdminProjectDetail development days and contract lock', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    vi.mocked(adminApi.updateProject).mockResolvedValue({ success: true, message: '', data: project })
+    vi.mocked(adminApi.setPrice).mockResolvedValue({ success: true, message: '', data: project })
+  })
+  afterEach(cleanup)
+
+  function open(data: Partial<ProjectDetailResponse>) {
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: { ...project, currency: 'VND', ...data },
+    })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+  const estimating = { stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' } as const
+  const daysInput = () =>
+    screen.findByLabelText<HTMLInputElement>(`${t('contractLock.daysInput')} *`)
+  const typePrice = () =>
+    fireEvent.change(screen.getByRole('textbox', { name: t('admin.projects.setPriceTitle') }), {
+      target: { value: '1000' },
+    })
+
+  it.each(['', '0', '-1', '5.5', '3651'])('blocks sending days "%s"', async (value) => {
+    open(estimating)
+    const input = await daysInput()
+    typePrice()
+    fireEvent.change(input, { target: { value } })
+    const button = screen.getByRole<HTMLButtonElement>('button', {
+      name: t('admin.projects.setPrice'),
+    })
+    expect(button.disabled).toBe(true)
+  })
+
+  it('prefills the days on re-estimate and sends them with the price', async () => {
+    open({ stage: 'CONFIRM', step: 'CONFIRM_PRICE_RE_ESTIMATE', price: 500, developmentDays: 30 })
+    expect((await daysInput()).value).toBe('30')
+    expect(screen.getByTestId('development-days').textContent).toBe('30')
+    typePrice()
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.updatePrice') }))
+    await waitFor(() => expect(adminApi.setPrice).toHaveBeenCalledWith('p1', 1000, 30))
+  })
+
+  it('renders contract fields read-only and never sends them when locked', async () => {
+    open({ stage: 'BUILD', step: null, price: 500, contractDataLocked: true, developmentDays: null })
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    expect(
+      screen.queryByRole('textbox', { name: t('admin.projectDetail.f_entityUserPosition') }),
+    ).toBeNull()
+    expect(screen.queryByDisplayValue('Shop')).toBeNull()
+    expect(screen.queryByDisplayValue('Acme')).toBeNull()
+    expect(screen.queryByLabelText(`${t('contractLock.daysInput')} *`)).toBeNull()
+    expect(screen.queryByRole('button', { name: t('specs.edit') })).toBeNull()
+    expect(screen.getByTestId('development-days').textContent).toBe('—')
+    const url = document.querySelector<HTMLInputElement>('input[type="date"]')!
+    fireEvent.change(url, { target: { value: '2027-01-02' } })
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
+    await waitFor(() => expect(adminApi.updateProject).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(adminApi.updateProject).mock.calls[0][1]).toEqual({ dueDate: '2027-01-02' })
+  })
+
+  it('maps CONTRACT_DATA_LOCKED and reloads the project', async () => {
+    vi.mocked(adminApi.updateProject).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { message: CONTRACT_LOCKED_MESSAGE } },
+    })
+    open({})
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
+    expect(await screen.findByText(t('contractLock.errorLocked'))).toBeTruthy()
+    expect(projectsApi.get).toHaveBeenCalledTimes(2)
   })
 })

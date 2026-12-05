@@ -421,6 +421,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(p.paid, p.currency)}</span>
               <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
             </div>
+            <div className="mb-3 flex justify-between gap-3 text-[13px]">
+              <span className="text-(--app-ink2)">{t('contractLock.days')}</span>
+              <span data-testid="development-days" className="font-semibold text-(--app-ink) tabular-nums">{p.developmentDays ?? '—'}</span>
+            </div>
             <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
               <div style={{ height: '100%', width: `${p.price != null ? (p.paid / p.price) * 100 : 0}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
             </div>

@@ -47,8 +47,11 @@ export const adminApi = {
       .patch<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}`, body)
       .then((r) => r.data),
 
-  setPrice: (id: string, price: number) =>
+  setPrice: (id: string, price: number, developmentDays: number) =>
     apiClient
-      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, { price })
+      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, {
+        price,
+        developmentDays,
+      })
       .then((r) => r.data),
 }

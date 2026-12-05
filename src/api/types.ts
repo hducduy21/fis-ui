@@ -180,6 +180,10 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   // Collab
   contractType?: ProjectContractType | null
   nda?: boolean | null
+  /** Set with the price; null on older rows. */
+  developmentDays?: number | null
+  /** True once the contract data is frozen. */
+  contractDataLocked?: boolean
   /** True once the contract PDF has been generated. */
   contractAvailable?: boolean
   /** Null until a contract record exists (first generation attempt). */
@@ -410,6 +414,7 @@ export interface ClientSummaryResponse {
 
 export interface SetPriceRequest {
   price: number
+  developmentDays: number
 }
 
 export interface PriceConfirmationRequest {

@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { currencyOf, formatMoney, formatMoneyInput, hasInvalidDecimals, parseMoneyInput } from '../../../data/money'
+import { currencyOf, formatMoney } from '../../../data/money'
 import { currencyErrorText } from '../../../data/currencyErrors'
+import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
+import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
@@ -139,7 +141,7 @@ function fullDate(iso: string): string {
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
-  return currencyErrorText(message, t) ?? message ?? fallback
+  return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
 const inputStyle: CSSProperties = {
@@ -177,7 +179,6 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const [positionError, setPositionError] = useState('')
 
   const [busy, setBusy] = useState(false)
-  const [priceValue, setPriceValue] = useState('')
   const [leadValue, setLeadValue] = useState('')
   const [opening, setOpening] = useState<string | null>(null)
 
@@ -194,9 +195,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   }
   const p = project
   const currency = currencyOf(p.currency ?? p.budgetCurrency)
-  const newPrice = parseMoneyInput(priceValue)
-  const priceHasDecimals = hasInvalidDecimals(newPrice, currency)
-  const priceBlocked = busy || !newPrice || priceHasDecimals
+  const locked = p.contractDataLocked === true
+  const isLocked = (key: FieldKey) => locked && isContractField(key)
 
   function refreshAll() {
     refetch()
@@ -216,6 +216,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     const original = pickDraft(p, keys)
     const changes: Record<string, unknown> = {}
     for (const f of fields) {
+      if (isLocked(f.key)) continue
       const next = normalize(draft[f.key], f.kind)
       if (JSON.stringify(next) !== JSON.stringify(normalize(original[f.key], f.kind))) changes[f.key] = next
     }
@@ -238,7 +239,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       setMessage({ ok: false, text: t('common.invalidPhone') })
       return
     }
-    if (isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
+    if (!locked && isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
       setMessage({ ok: false, text: t('newp_extra.entityPositionTooLong') })
       return
     }
@@ -257,6 +258,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     } catch (err) {
       setPositionError(entityPositionServerError(err) ?? '')
       setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      // Confirmed elsewhere in the meantime: reload so the fields turn read-only.
+      if (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE) refreshAll()
     } finally {
       setSaving(false)
     }
@@ -369,7 +372,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const idx = stageIndex(p.stage)
   const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
-  const canEstimate = canSetPrice(p)
+  const canEstimate = !locked && canSetPrice(p)
 
   return (
     <div className="rsp-page">
@@ -405,6 +408,12 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         </div>
       )}
 
+      {locked && (
+        <div role="note" className="mb-4 rounded-lg border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink2)">
+          {t('contractLock.notice')}
+        </div>
+      )}
+
       <div className="rsp-grid-feat" style={{ gap: 20, alignItems: 'start' }}>
         {/* Fields */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
@@ -413,15 +422,15 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
                 {s.fields.map((f) => (
                   <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
-                    <div style={labelStyle}>{t(`admin.projectDetail.f_${f.key}`)}{editing && f.required ? ' *' : ''}</div>
-                    <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{editing ? renderInput(f) : renderValue(f)}</div>
+                    <div style={labelStyle}>{t(`admin.projectDetail.f_${f.key}`)}{editing && f.required && !isLocked(f.key) ? ' *' : ''}</div>
+                    <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{editing && !isLocked(f.key) ? renderInput(f) : renderValue(f)}</div>
                   </div>
                 ))}
               </div>
             </SectionCard>
           ))}
-          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable onSaved={refreshAll} />
-          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable onSaved={refreshAll} />
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -463,30 +472,24 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                   <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
                   {p.step && <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{stepLabel(p.step, t)}</span>}
                 </div>
-                {p.price != null && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
-                    <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
-                    {priceConfirmed && (
-                      <>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
-                      </>
-                    )}
-                  </div>
-                )}
+                <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
+                  {p.price != null && (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
+                    </>
+                  )}
+                  <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                  {p.price != null && priceConfirmed && (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                    </>
+                  )}
+                </div>
                 {canEstimate && (
                   <>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <input type="text" inputMode="decimal" value={priceValue} onChange={(e) => setPriceValue(formatMoneyInput(e.target.value))}
-                        aria-label={t('admin.projects.setPriceTitle')} aria-invalid={priceHasDecimals}
-                        placeholder={currency === 'VND' ? t('admin.projects.setPricePlaceholder') : t('money.usdPlaceholder')} style={inputStyle} />
-                      <span style={{ alignSelf: 'center', fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
-                      <button disabled={priceBlocked} style={{ ...primaryBtn, opacity: priceBlocked ? 0.6 : 1, whiteSpace: 'nowrap' }}
-                        onClick={() => runAction(() => adminApi.setPrice(p.id, newPrice!), () => setPriceValue(''))}>
-                        {p.price != null ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
-                      </button>
-                    </div>
-                    {priceHasDecimals && <div role="alert" className="mt-1 text-[12.5px] text-red-600">{t('money.errorPriceDecimals')}</div>}
+                    <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
+                      onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
                     <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
                   </>
                 )}

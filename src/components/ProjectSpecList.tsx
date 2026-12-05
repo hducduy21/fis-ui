@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import axios from 'axios'
 import { adminApi } from '../api/admin'
 import type { AdminUpdateProjectRequest, ApiResult } from '../api/types'
+import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText } from '../data/contractLock'
 import type { TFn } from '../data/i18n'
 import {
   SPEC_FIELDS,
@@ -37,7 +38,9 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
   const id = useId()
   const nextKey = useRef(0)
   const fields = SPEC_FIELDS[kind]
-  const [rows, setRows] = useState<Row[] | null>(null)
+  const [draftRows, setRows] = useState<Row[] | null>(null)
+  // A list that becomes read-only (contract lock) drops out of edit mode.
+  const rows = editable ? draftRows : null
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
@@ -99,7 +102,8 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
     } catch (err) {
       setErrors(serverFieldErrors(err))
       const text = axios.isAxiosError<ApiResult<unknown>>(err) ? err.response?.data?.message : null
-      setMessage({ ok: false, text: text || t('specs.saveFailed') })
+      setMessage({ ok: false, text: contractLockErrorText(text, t) ?? (text || t('specs.saveFailed')) })
+      if (text === CONTRACT_LOCKED_MESSAGE) onSaved?.()
     } finally {
       setSaving(false)
     }
