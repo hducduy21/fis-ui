@@ -2,7 +2,7 @@ import { apiClient } from './client'
 import type {
   ApiResult, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
-  PriceConfirmationRequest, SignerInfoRequest,
+  PriceConfirmationRequest, SignerInfoRequest, CustomerSignRequest,
 } from './types'
 
 export const projectsApi = {
@@ -61,6 +61,11 @@ export const projectsApi = {
   regenerateContract: (id: string, data: SignerInfoRequest) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/regenerate`, data)
+      .then((r) => r.data),
+
+  customerSign: (id: string, data: CustomerSignRequest) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/customer-sign`, data)
       .then((r) => r.data),
 
   submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>

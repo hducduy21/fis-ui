@@ -134,6 +134,14 @@ export interface SignerInfoRequest {
   address: string
 }
 
+/** Body of `POST /api/projects/{id}/contract/customer-sign`. */
+export interface CustomerSignRequest {
+  /** Base64 PNG without the data URL prefix. */
+  signatureImage: string
+  agreed: boolean
+  signPlace: string
+}
+
 /** Signer info saved on the caller's own profile. */
 export interface SignerInfo {
   name?: string | null

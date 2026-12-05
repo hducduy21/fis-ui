@@ -170,4 +170,24 @@ describe('ScreenContractView', () => {
     await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
     expect(screen.getByText(t('contractView.errorInvalidStep'))).toBeTruthy()
   })
+
+  it('offers signing in the panel, locked until the contract is regenerated', async () => {
+    renderView()
+    expect(await screen.findByText(t('contractView.sign.locked'))).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: t('contractView.sign.submit') })
+        .disabled,
+    ).toBe(true)
+  })
+
+  it('shows the identity verification status once signed', async () => {
+    const signed = detail(true)
+    signed.data.step = 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+    vi.mocked(projectsApi.get).mockResolvedValue(signed)
+    renderView()
+    expect(
+      await screen.findByText(t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION')),
+    ).toBeTruthy()
+    expect(screen.queryByRole('form')).toBeNull()
+  })
 })

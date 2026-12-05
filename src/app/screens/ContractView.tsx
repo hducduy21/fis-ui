@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
 import { SignerInfoPanel } from '../../components/SignerInfoPanel'
+import { SigningControls } from '../../components/SigningControls'
 import type { TFn } from '../../data/i18n'
 import { prefillSigner } from '../../data/signerInfo'
 import { useAsync } from '../../hooks/useAsync'
@@ -14,7 +15,7 @@ import type { ContractInfo } from '../../api/types'
 
 type Props = { t: TFn; basePath?: '/app' | '/admin' }
 
-/** Contract PDF of a project; the owner also gets the signer panel while a signature is awaited. */
+/** Contract PDF of a project; the owner also gets the signer and signing panel while a signature is awaited. */
 export function ScreenContractView({ t, basePath = '/app' }: Props) {
   const { id = '' } = useParams()
   return <ContractView key={id} projectId={id} t={t} basePath={basePath} />
@@ -49,6 +50,16 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
           {stale}
         </div>
       )}
+      {session?.role === 'CUSTOMER' &&
+        p?.status === 'ACTIVE' &&
+        p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
+          <div
+            role="status"
+            className="mb-4 rounded-lg border border-(--app-border) bg-(--app-bg) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+          >
+            {t(`step.${p.step}`)}
+          </div>
+        )}
       {!p && project.error && (
         <LoadError t={t} message={t('contractView.projectError')} onRetry={project.refetch} />
       )}
@@ -97,6 +108,11 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
               reload()
               project.refetch()
             }}
+            onSigned={() => {
+              setStale('')
+              reload()
+              project.refetch()
+            }}
             onStale={(message) => {
               setStale(message)
               reload()
@@ -114,13 +130,27 @@ type OwnerPanelProps = {
   contract: ContractInfo | null | undefined
   t: TFn
   onRegenerated: () => void
+  onSigned: () => void
   onStale: (message: string) => void
 }
 
 /** Loads the own profile first, so the form is prefilled once and never overwritten. */
-function OwnerPanel(props: OwnerPanelProps) {
+function OwnerPanel({ onSigned, ...props }: OwnerPanelProps) {
   const profile = useAsync(userApi.profile)
-  if (profile.data) return <SignerInfoPanel {...props} initial={prefillSigner(profile.data)} />
+  if (profile.data)
+    return (
+      <SignerInfoPanel {...props} initial={prefillSigner(profile.data)}>
+        {(ready) => (
+          <SigningControls
+            projectId={props.projectId}
+            ready={ready}
+            t={props.t}
+            onSigned={onSigned}
+            onStale={props.onStale}
+          />
+        )}
+      </SignerInfoPanel>
+    )
   if (profile.error)
     return (
       <LoadError
