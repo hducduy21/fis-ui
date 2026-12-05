@@ -131,11 +131,26 @@ export interface ContractInfo {
   signer?: ContractSigner | null
 }
 
+/** One agreed feature; optional texts are multi-line and stored unchanged. */
+export interface FeatureSpec {
+  name: string
+  description?: string | null
+  acceptance?: string | null
+}
+
+export interface NonFunctionalRequirement {
+  item: string
+  requirement?: string | null
+  testMethod?: string | null
+}
+
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
   description: string
   targetLaunch: string | null
   audience: string | null
   features: string[]
+  featureSpecs?: FeatureSpec[]
+  nonFunctional?: NonFunctionalRequirement[]
   targetCountries?: string[]
   inspirationUrl?: string | null
   currentWebsiteUrl?: string | null
@@ -181,6 +196,9 @@ export interface AdminUpdateProjectRequest {
   dueDate?: string | null
   targetCountries?: string[]
   features?: string[]
+  /** A sent list replaces the stored one; omitted keeps it. */
+  featureSpecs?: FeatureSpec[]
+  nonFunctional?: NonFunctionalRequirement[]
   currentWebsiteUrl?: string | null
   inspirationUrl?: string | null
   entityType?: string | null

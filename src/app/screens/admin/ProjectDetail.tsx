@@ -9,6 +9,7 @@ import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '..
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
+import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
@@ -411,6 +412,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               </div>
             </SectionCard>
           ))}
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}

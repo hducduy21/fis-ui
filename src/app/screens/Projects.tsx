@@ -9,6 +9,7 @@ import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
 import { ContractSummary } from '../../components/ContractSummary'
+import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, projectColor } from '../../data/utils'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
@@ -283,6 +284,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           </div>
         </Card>
       )}
+
+      <div className="mb-[18px] flex flex-col gap-[18px]">
+        <ProjectSpecList kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} />
+        <ProjectSpecList kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} />
+      </div>
 
       <div className="rsp-grid-side" style={{ gap: 18 }}>
         {/* Activity */}
