@@ -3,7 +3,7 @@ import axios from 'axios'
 import { adminApi } from '../api/admin'
 import type { ProjectDetailResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
-import { canGenerateContract } from '../data/projectStep'
+import { canGenerateContract, isLegacyContract } from '../data/projectStep'
 
 /** The wire carries only the error message, not the code, so known codes are matched by message. */
 const ERROR_KEYS: Record<string, string> = {
@@ -38,11 +38,13 @@ export function GenerateContractAction({ project, t, onSettled }: Props) {
   async function generate() {
     setBusy(true)
     setResult(null)
+    // A legacy regeneration keeps the step and sends no notification; read before the refetch.
+    const successKey = isLegacyContract(project) ? 'successRegenerated' : 'success'
     try {
       const response = await adminApi.generateContract(project.id)
       setResult(
         response.success
-          ? { ok: true, text: t('admin.projectDetail.contract.success') }
+          ? { ok: true, text: t(`admin.projectDetail.contract.${successKey}`) }
           : { ok: false, text: errorText(response.message, t) },
       )
     } catch (err) {

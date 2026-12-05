@@ -1,4 +1,9 @@
-import type { ProjectStage, ProjectStatus, ProjectStep } from '../api/types'
+import type {
+  ProjectDetailResponse,
+  ProjectStage,
+  ProjectStatus,
+  ProjectStep,
+} from '../api/types'
 import type { TFn } from './i18n'
 
 /** What the price UI shows; derived from `stage` + `step`. */
@@ -33,11 +38,24 @@ export function canSetPrice({ step }: StagedProject): boolean {
   )
 }
 
+type ContractProject = StagedProject &
+  Pick<ProjectDetailResponse, 'status' | 'contract' | 'contractAvailable'>
+
+/** A project awaiting signature without a generated file on a contract record (pre-record data). */
+export function isLegacyContract({ step, contract, contractAvailable }: ContractProject): boolean {
+  return (
+    step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && (contract == null || !contractAvailable)
+  )
+}
+
 /** Mirrors the guard of `POST /api/admin/projects/{id}/contract/generate`. */
-export function canGenerateContract({ step, status }: StagedProject & { status: ProjectStatus }) {
+export function canGenerateContract(project: ContractProject): boolean {
+  const { step, status } = project
   return (
     status === 'ACTIVE' &&
-    (step === 'CONFIRM_PRICE_CONFIRMED' || step === 'CONFIRM_CONTRACT_GENERATING')
+    (step === 'CONFIRM_PRICE_CONFIRMED' ||
+      step === 'CONFIRM_CONTRACT_GENERATING' ||
+      isLegacyContract(project))
   )
 }
 

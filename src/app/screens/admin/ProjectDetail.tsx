@@ -8,6 +8,7 @@ import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '..
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
+import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { projectsApi } from '../../../api/projects'
@@ -404,6 +405,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 6 }}>{t('admin.projectDetail.f_progress')}: {p.progress}%</div>
               </div>
+
+              <ContractSummary contract={p.contract} t={t} />
 
               <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />
 

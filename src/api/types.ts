@@ -107,6 +107,30 @@ export interface ProjectActivityResponse {
   createdAt: string
 }
 
+export type ContractSignerIdType = 'CCCD' | 'PASSPORT' | 'OTHER'
+
+export interface ContractSigner {
+  name?: string
+  idType?: ContractSignerIdType
+  idTitle?: string
+  idNumber?: string
+  phone?: string
+  email?: string
+  address?: string
+}
+
+/** Contract record of a project (one per project). */
+export interface ContractInfo {
+  number: string
+  type: ProjectContractType
+  /** `YYYY-MM-DD`; null until the first successful generation. */
+  signDate?: string | null
+  signPlace?: string | null
+  generatedAt?: string | null
+  signerInfoSubmittedAt?: string | null
+  signer?: ContractSigner | null
+}
+
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
   description: string
   targetLaunch: string | null
@@ -138,6 +162,8 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   nda?: boolean | null
   /** True once the contract PDF has been generated. */
   contractAvailable?: boolean
+  /** Null until a contract record exists (first generation attempt). */
+  contract?: ContractInfo | null
 }
 
 /** Admin-only partial update. Send only the fields that changed; `null` clears an optional field. */

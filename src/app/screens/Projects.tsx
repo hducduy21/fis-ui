@@ -8,6 +8,7 @@ import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
+import { ContractSummary } from '../../components/ContractSummary'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, projectColor } from '../../data/utils'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
@@ -256,6 +257,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         </div>
         <StagePipeline stage={idx} status={p.status} t={t} />
         <ContractNotice project={p} t={t} />
+        <ContractSummary contract={p.contract} t={t} className="mt-4" />
       </Card>
 
       {highlightLinks && (

@@ -12,7 +12,16 @@ const generate = vi.mocked(adminApi.generateContract)
 const t = makeT('en')
 
 function project(step: ProjectStep): ProjectDetailResponse {
-  return { id: 'p1', stage: 'CONFIRM', status: 'ACTIVE', step } as ProjectDetailResponse
+  const contractAvailable = step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  const contract = contractAvailable ? { number: 'FP-2026-0001', type: 'FIXED_PRICE' } : null
+  return {
+    id: 'p1',
+    stage: 'CONFIRM',
+    status: 'ACTIVE',
+    step,
+    contract,
+    contractAvailable,
+  } as ProjectDetailResponse
 }
 
 function httpError(message: string) {
@@ -61,6 +70,18 @@ describe('GenerateContractAction', () => {
     )
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Contract generated')
+  })
+
+  it('does not claim a notification when regenerating a legacy contract', async () => {
+    generate.mockResolvedValue({ success: true, message: 'ok', data: null })
+    const legacy = {
+      ...project('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'),
+      contract: null,
+      contractAvailable: false,
+    }
+    render(<GenerateContractAction t={t} project={legacy} onSettled={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Generate contract' }))
+    expect((await screen.findByRole('status')).textContent).toBe('Contract regenerated.')
   })
 
   it.each([

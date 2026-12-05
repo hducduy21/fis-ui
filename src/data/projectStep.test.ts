@@ -61,16 +61,29 @@ describe('price gating', () => {
 })
 
 describe('contract gating', () => {
+  const contract = { number: 'FP-2026-0001', type: 'FIXED_PRICE' as const }
   const active = (step: ProjectStep) => ({ ...at(step), status: 'ACTIVE' as const })
 
   it('offers generation only at the retryable steps of an active project', () => {
-    expect(STEPS.filter((s) => canGenerateContract(active(s)))).toEqual([
+    const generated = (s: ProjectStep) => ({ ...active(s), contract, contractAvailable: true })
+    expect(STEPS.filter((s) => canGenerateContract(generated(s)))).toEqual([
       'CONFIRM_PRICE_CONFIRMED',
       'CONFIRM_CONTRACT_GENERATING',
     ])
     expect(canGenerateContract({ ...at('CONFIRM_CONTRACT_GENERATING'), status: 'CANCELLED' })).toBe(
       false,
     )
+  })
+
+  it.each([
+    ['no record', { contract: null, contractAvailable: false }, true],
+    ['no record field', {}, true],
+    ['a record without a file', { contract, contractAvailable: false }, true],
+    ['a generated file', { contract, contractAvailable: true }, false],
+  ])('handles awaiting signature with %s', (_, extra, expected) => {
+    const project = { ...active('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'), ...extra }
+    expect(canGenerateContract(project)).toBe(expected)
+    expect(canGenerateContract({ ...project, status: 'CANCELLED' })).toBe(false)
   })
 
   it('notifies the customer only while generating or awaiting their signature', () => {

@@ -106,6 +106,10 @@ const APP_I18N = {
         CONFIRM_CONTRACT_GENERATING: 'Generating contract',
         CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN: 'Contract ready, awaiting your signature',
       },
+      contractInfo: {
+        number: 'Contract number',
+        signDate: 'Sign date',
+      },
       ordered: 'Ordered',
       pkgSuffix: 'package',
       complete: '% complete · est.',
@@ -660,6 +664,7 @@ const APP_I18N = {
           retry: 'Retry contract generation',
           generating: 'Generating…',
           success: 'Contract generated. The customer has been notified.',
+          successRegenerated: 'Contract regenerated.',
           failed: 'Could not generate the contract.',
           errorInvalidStep: 'The project is no longer at a step where a contract can be generated.',
           errorNotActive: 'The project is not active.',
@@ -902,6 +907,10 @@ const APP_I18N = {
       contractNotice: {
         CONFIRM_CONTRACT_GENERATING: 'Đang tạo hợp đồng',
         CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN: 'Hợp đồng đã sẵn sàng, chờ bạn ký',
+      },
+      contractInfo: {
+        number: 'Số hợp đồng',
+        signDate: 'Ngày ký',
       },
       ordered: 'Đặt ngày',
       pkgSuffix: 'gói',
@@ -1457,6 +1466,7 @@ const APP_I18N = {
           retry: 'Thử tạo lại hợp đồng',
           generating: 'Đang tạo…',
           success: 'Đã tạo hợp đồng. Khách hàng đã được thông báo.',
+          successRegenerated: 'Đã tạo lại hợp đồng.',
           failed: 'Không tạo được hợp đồng.',
           errorInvalidStep: 'Dự án không còn ở bước có thể tạo hợp đồng.',
           errorNotActive: 'Dự án không còn hoạt động.',
