@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react'
-import { useNavigate, useParams, Navigate } from 'react-router-dom'
+import { useNavigate, useParams, Navigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
@@ -261,6 +261,14 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         <StagePipeline stage={idx} status={p.status} t={t} />
         <ContractNotice project={p} t={t} />
         <ContractSummary contract={p.contract} t={t} className="mt-4" />
+        {p.contractAvailable && (
+          <Link
+            to={`/app/projects/${p.id}/contract`}
+            className="mt-3 inline-block text-[13px] font-semibold text-(--blue-600)"
+          >
+            {t('contractView.link')}
+          </Link>
+        )}
       </Card>
 
       {highlightLinks && (

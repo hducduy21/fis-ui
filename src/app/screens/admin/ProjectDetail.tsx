@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type CSSProperties } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
@@ -458,6 +458,12 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               </div>
 
               <ContractSummary contract={p.contract} t={t} />
+
+              {p.contractAvailable && (
+                <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">
+                  {t('contractView.link')}
+                </Link>
+              )}
 
               <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />
 

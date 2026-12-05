@@ -2,7 +2,7 @@ import { apiClient } from './client'
 import type {
   ApiResult, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
-  PriceConfirmationRequest,
+  PriceConfirmationRequest, SignerInfoRequest,
 } from './types'
 
 export const projectsApi = {
@@ -51,6 +51,17 @@ export const projectsApi = {
       })
       .then((r) => r.data)
   },
+
+  /** Raw PDF bytes (not wrapped in ApiResponse). */
+  contract: (id: string) =>
+    apiClient
+      .get<Blob>(`/api/projects/${id}/contract`, { responseType: 'blob' })
+      .then((r) => r.data),
+
+  regenerateContract: (id: string, data: SignerInfoRequest) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/regenerate`, data)
+      .then((r) => r.data),
 
   submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>
     apiClient

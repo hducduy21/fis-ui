@@ -49,6 +49,7 @@ export interface UserProfileResponse {
   avatarHue: number
   createdAt: string
   privacyPolicyAccepted: boolean | null
+  signerInfo?: SignerInfo | null
 }
 
 export interface NotificationPreferenceResponse {
@@ -121,6 +122,28 @@ export interface ContractSigner {
   phone?: string
   email?: string
   address?: string
+}
+
+/** Body of `POST /api/projects/{id}/contract/regenerate`; every field is required. */
+export interface SignerInfoRequest {
+  name: string
+  idType: ContractSignerIdType
+  idNumber: string
+  phone: string
+  email: string
+  address: string
+}
+
+/** Signer info saved on the caller's own profile. */
+export interface SignerInfo {
+  name?: string | null
+  idType?: ContractSignerIdType | null
+  idTitle?: string | null
+  idNumber?: string | null
+  phone?: string | null
+  email?: string | null
+  address?: string | null
+  updatedAt?: string | null
 }
 
 /** Contract record of a project (one per project). */

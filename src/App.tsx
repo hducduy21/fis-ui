@@ -4,6 +4,7 @@ import { LandingPage } from './landing/LandingPage'
 import { ScreenSignIn } from './app/screens/SignIn'
 import { ScreenDashboard } from './app/screens/Dashboard'
 import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
+import { ScreenContractView } from './app/screens/ContractView'
 import { ScreenNewProject } from './app/screens/NewProject'
 import { ScreenPayments } from './app/screens/Payments'
 import { ScreenNotifications } from './app/screens/Notifications'
@@ -35,12 +36,13 @@ import { makeT } from './data/i18n'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
 
-type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'new' | 'payments' | 'notifications' | 'settings'
+type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'contract' | 'new' | 'payments' | 'notifications' | 'settings'
 
 const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => { title: string; sub?: string; breadcrumbs?: string[] }> = {
   dashboard: (t) => ({ title: t('nav.dashboard') }),
   projects: (t) => ({ title: t('nav.projects') }),
   'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
+  contract: (t) => ({ title: t('contractView.title'), breadcrumbs: [t('nav.projects'), t('contractView.title')] }),
   new: (t) => ({ title: t('nav.newProject') }),
   payments: (t) => ({ title: t('nav.payments') }),
   notifications: (t) => ({ title: t('nav.notifications') }),
@@ -53,6 +55,7 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   if (pathname === '/app/projects') return { key: 'projects' }
   const detailMatch = pathname.match(/^\/app\/projects\/([^/]+)$/)
   if (detailMatch) return { key: 'project-detail' }
+  if (/^\/app\/projects\/[^/]+\/contract$/.test(pathname)) return { key: 'contract' }
   if (pathname === '/app/payments') return { key: 'payments' }
   if (pathname === '/app/notifications') return { key: 'notifications' }
   if (pathname === '/app/settings') return { key: 'settings' }
@@ -178,6 +181,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="projects" element={<ScreenProjects t={t} />} />
             <Route path="projects/new" element={<ScreenNewProject t={t} />} />
             <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
+            <Route path="projects/:id/contract" element={<ScreenContractView t={t} />} />
             <Route path="payments" element={<ScreenPayments t={t} />} />
             <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
             <Route path="settings" element={<ScreenSettings t={t} />} />
@@ -255,6 +259,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="dashboard" element={<ScreenAdminDashboard t={t} />} />
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+            <Route path="projects/:id/contract" element={<ScreenContractView t={t} basePath="/admin" />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />

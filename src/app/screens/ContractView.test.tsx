@@ -1,0 +1,173 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { projectsApi } from '../../api/projects'
+import { userApi } from '../../api/user'
+import type { ProjectDetailResponse, UserProfileResponse } from '../../api/types'
+import { makeT } from '../../data/i18n'
+import { ScreenContractView } from './ContractView'
+
+const auth = vi.hoisted(() => ({ role: 'CUSTOMER' }))
+vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ session: { role: auth.role } }) }))
+vi.mock('../../api/projects', () => ({
+  projectsApi: { get: vi.fn(), contract: vi.fn(), regenerateContract: vi.fn() },
+}))
+vi.mock('../../api/user', () => ({ userApi: { profile: vi.fn() } }))
+
+const t = makeT('en')
+const signer = {
+  name: 'Nguyen Van A',
+  idType: 'CCCD' as const,
+  idNumber: '001203004567',
+  phone: '0912345678',
+  email: 'a@example.com',
+  address: '1 Le Loi',
+}
+
+const ok = <T,>(data: T) => ({ success: true, message: '', data })
+
+function detail(submitted: boolean) {
+  return ok({
+    id: 'p1',
+    status: 'ACTIVE',
+    step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN',
+    contractAvailable: true,
+    contract: {
+      number: 'FP-2026-0001',
+      type: 'FIXED_PRICE',
+      signerInfoSubmittedAt: submitted ? '2026-01-01T00:00:00Z' : null,
+      signer: submitted ? signer : null,
+    },
+  } as ProjectDetailResponse)
+}
+
+function rejection(status: number, message: string, fieldErrors?: Record<string, string>) {
+  return { isAxiosError: true, response: { status, data: { message, data: { fieldErrors } } } }
+}
+
+function renderView() {
+  render(
+    <MemoryRouter initialEntries={['/app/projects/p1/contract']}>
+      <Routes>
+        <Route path="/app/projects/:id/contract" element={<ScreenContractView t={t} />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+const input = (field: string) =>
+  screen.getByLabelText<HTMLInputElement>(`${t(`contractView.field.${field}`)} *`)
+const type = (field: string, value: string) => fireEvent.change(input(field), { target: { value } })
+const button = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: t('contractView.regenerate') })
+
+async function fill() {
+  await screen.findByRole('button', { name: t('contractView.regenerate') })
+  type('idNumber', signer.idNumber)
+  type('address', signer.address)
+}
+
+describe('ScreenContractView', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    auth.role = 'CUSTOMER'
+    URL.createObjectURL = vi.fn(() => 'blob:contract')
+    URL.revokeObjectURL = vi.fn()
+    vi.mocked(projectsApi.get).mockResolvedValue(detail(false))
+    vi.mocked(projectsApi.contract).mockResolvedValue(new Blob(['%PDF']))
+    vi.mocked(userApi.profile).mockResolvedValue(
+      ok({
+        fullName: signer.name,
+        phone: signer.phone,
+        email: signer.email,
+      } as UserProfileResponse),
+    )
+  })
+  afterEach(cleanup)
+
+  it('shows the PDF without a panel to an admin', async () => {
+    auth.role = 'ADMIN'
+    renderView()
+    expect((await screen.findByTitle(t('contractView.title'))).getAttribute('src')).toBe(
+      'blob:contract',
+    )
+    await screen.findByText('FP-2026-0001')
+    expect(screen.queryByRole('form')).toBeNull()
+    expect(userApi.profile).not.toHaveBeenCalled()
+  })
+
+  it('shows the not-found state on 404', async () => {
+    vi.mocked(projectsApi.contract).mockRejectedValue(rejection(404, 'Contract not found'))
+    renderView()
+    expect(await screen.findByText(t('contractView.notFound'))).toBeTruthy()
+  })
+
+  it('retries a failed PDF load', async () => {
+    auth.role = 'ADMIN'
+    vi.mocked(projectsApi.contract).mockRejectedValueOnce(rejection(500, 'boom'))
+    renderView()
+    fireEvent.click(await screen.findByRole('button', { name: t('common.retry') }))
+    expect(await screen.findByTitle(t('contractView.title'))).toBeTruthy()
+  })
+
+  it('enables Regenerate only when valid, then tracks edits made afterwards', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(detail(true))
+    vi.mocked(projectsApi.regenerateContract).mockResolvedValue(detail(true))
+    renderView()
+    await screen.findByRole('button', { name: t('contractView.regenerate') })
+    expect(input('name').value).toBe(signer.name)
+    expect(button().disabled).toBe(true)
+    await fill()
+    expect(button().disabled).toBe(false)
+    expect(screen.getByText(t('contractView.notReady'))).toBeTruthy()
+
+    fireEvent.click(button())
+    expect(await screen.findByText(t('contractView.ready'))).toBeTruthy()
+    expect(projectsApi.regenerateContract).toHaveBeenCalledWith('p1', signer)
+    await waitFor(() => expect(projectsApi.contract).toHaveBeenCalledTimes(2))
+    expect(projectsApi.get).toHaveBeenCalledTimes(2)
+
+    type('address', '2 Tran Phu')
+    expect(screen.getByText(t('contractView.notReady'))).toBeTruthy()
+  })
+
+  it('maps server field errors and clears them on edit', async () => {
+    vi.mocked(projectsApi.regenerateContract).mockRejectedValue(
+      rejection(400, 'Invalid signer information', { email: 'must be a valid email' }),
+    )
+    renderView()
+    await fill()
+    fireEvent.click(button())
+    expect(await screen.findByText('must be a valid email')).toBeTruthy()
+    expect(input('email').getAttribute('aria-invalid')).toBe('true')
+    type('email', 'b@example.com')
+    expect(screen.queryByText('must be a valid email')).toBeNull()
+  })
+
+  it('keeps the old PDF and allows a retry when generation fails', async () => {
+    vi.mocked(projectsApi.regenerateContract).mockRejectedValue(
+      rejection(500, 'Failed to generate the contract'),
+    )
+    renderView()
+    await fill()
+    fireEvent.click(button())
+    expect(await screen.findByText(t('contractView.errorGeneration'))).toBeTruthy()
+    expect(screen.getByTitle(t('contractView.title'))).toBeTruthy()
+    expect(projectsApi.contract).toHaveBeenCalledTimes(1)
+    expect(button().disabled).toBe(false)
+  })
+
+  it('keeps the message and drops the panel when the step has moved on', async () => {
+    const moved = detail(false)
+    moved.data.step = 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
+    vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(moved)
+    vi.mocked(projectsApi.regenerateContract).mockRejectedValue(
+      rejection(400, "This action is not allowed at the project's current step"),
+    )
+    renderView()
+    await fill()
+    fireEvent.click(button())
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull())
+    expect(screen.getByText(t('contractView.errorInvalidStep'))).toBeTruthy()
+  })
+})
