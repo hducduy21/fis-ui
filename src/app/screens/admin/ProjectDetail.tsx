@@ -147,7 +147,7 @@ function errorMessage(err: unknown, fallback: string, t: TFn): string {
 const inputStyle: CSSProperties = {
   width: '100%', padding: '8px 11px', background: 'var(--app-bg)', color: 'var(--app-ink)',
   border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 13.5,
-  outline: 'none', boxSizing: 'border-box',
+  boxSizing: 'border-box',
 }
 const labelStyle: CSSProperties = { fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }
 const smallBtn: CSSProperties = { padding: '6px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink)', cursor: 'pointer' }
@@ -320,28 +320,29 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
   function renderInput(f: Field): ReactNode {
     const v = draft[f.key]
+    const id = `field-${f.key}`
     if (f.key === 'entityUserPosition') {
       return (
         <>
-          <input value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
-            aria-label={t('admin.projectDetail.f_entityUserPosition')} aria-invalid={!!shownPositionError} />
-          {shownPositionError && <div role="alert" className="mt-1 text-[12.5px] text-red-600">{shownPositionError}</div>}
+          <input id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
+            aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? `${id}-error` : undefined} />
+          {shownPositionError && <div id={`${id}-error`} role="alert" className="mt-1 text-[12.5px] text-red-600">{shownPositionError}</div>}
         </>
       )
     }
     switch (f.kind) {
       case 'textarea':
-        return <textarea value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+        return <textarea id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
       case 'select':
         return (
-          <select value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
+          <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
             {!f.required && <option value="">—</option>}
             {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )
       case 'bool':
         return (
-          <select value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
+          <select id={id} value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
             <option value="">—</option>
             <option value="yes">{t('admin.projectDetail.yes')}</option>
             <option value="no">{t('admin.projectDetail.no')}</option>
@@ -350,22 +351,22 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'money':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MoneyInput value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
+            <MoneyInput id={id} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
               label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )
       case 'date':
-        return <input type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
+        return <input id={id} type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
       case 'list':
         return (
-          <input value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
+          <input id={id} value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
             onChange={(e) => setField(f.key, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} style={inputStyle} />
         )
       case 'features':
         return <FeaturePicker value={(v as string[] | null) ?? []} onChange={(next) => setField(f.key, next)} t={t} compact />
       default:
-        return <input type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
+        return <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
     }
   }
 
@@ -420,12 +421,17 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           {sections.map((s) => (
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
-                {s.fields.map((f) => (
-                  <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
-                    <div style={labelStyle}>{t(`admin.projectDetail.f_${f.key}`)}{editing && f.required && !isLocked(f.key) ? ' *' : ''}</div>
-                    <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{editing && !isLocked(f.key) ? renderInput(f) : renderValue(f)}</div>
-                  </div>
-                ))}
+                {s.fields.map((f) => {
+                  const inEdit = editing && !isLocked(f.key)
+                  // The feature picker is a group of controls, so it has no single input to label.
+                  const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
+                  return (
+                    <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
+                      <Label htmlFor={Label === 'label' ? `field-${f.key}` : undefined} style={{ ...labelStyle, display: 'block' }}>{t(`admin.projectDetail.f_${f.key}`)}{inEdit && f.required ? ' *' : ''}</Label>
+                      <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{inEdit ? renderInput(f) : renderValue(f)}</div>
+                    </div>
+                  )
+                })}
               </div>
             </SectionCard>
           ))}
@@ -523,7 +529,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {activity.map((a, i) => (
                     <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
-                      <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
+                      <div className="wrap-anywhere" style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                         <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
                       </div>
                       <ActivityChanges changes={a.changes} currency={currency} t={t} />

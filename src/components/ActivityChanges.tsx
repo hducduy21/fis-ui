@@ -37,7 +37,7 @@ export function ActivityChanges({
 }) {
   if (!changes?.length) return null
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, padding: '8px 10px', borderRadius: 8, background: 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
+    <div className="min-w-0 wrap-anywhere" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, padding: '8px 10px', borderRadius: 8, background: 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
       {changes.map((c, i) => (
         <div key={`${c.field}-${i}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, fontSize: 12.5, lineHeight: 1.4 }}>
           <span style={{ fontWeight: 600, color: 'var(--app-ink2)' }}>{tryT(t, `activity.fields.${c.field}`) ?? humanize(c.field)}:</span>

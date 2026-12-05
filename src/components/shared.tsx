@@ -250,10 +250,10 @@ type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'dark'
 type ButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
 export function Button({
-  children, kind = 'primary', size = 'md', dark = false, icon, onClick, style, disabled,
+  children, kind = 'primary', size = 'md', dark = false, icon, onClick, style, disabled, 'aria-label': ariaLabel,
 }: {
   children: ReactNode; kind?: ButtonKind; size?: ButtonSize; dark?: boolean
-  icon?: ReactNode; onClick?: () => void; style?: CSSProperties; disabled?: boolean
+  icon?: ReactNode; onClick?: () => void; style?: CSSProperties; disabled?: boolean; 'aria-label'?: string
 }) {
   const sizes = {
     sm: { p: '8px 14px', fs: 14, r: 8 },
@@ -285,7 +285,7 @@ export function Button({
     dark: { background: 'var(--ink-950)', color: '#fff', boxShadow: '0 8px 20px rgba(0,0,0,.18)' },
   }
   return (
-    <button onClick={onClick} disabled={disabled} style={{ ...base, ...variants[kind], ...style, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
+    <button onClick={onClick} disabled={disabled} aria-label={ariaLabel} style={{ ...base, ...variants[kind], ...style, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {children}
       {icon && <span style={{ display: 'inline-flex' }}>{icon}</span>}
     </button>

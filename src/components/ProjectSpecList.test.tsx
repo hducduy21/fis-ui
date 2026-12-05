@@ -53,12 +53,12 @@ describe('ProjectSpecList', () => {
 
   it('adds, edits and removes, sending the whole list in order', async () => {
     const onSaved = show()
-    click('Edit')
+    click('Edit: Feature specifications')
     click('+ Add feature')
     type(3, /^Name/, ' Export ')
     type(2, /^Description/, 'a\nb')
-    fireEvent.click(entry(1).getByRole('button', { name: 'Remove' }))
-    click('Save')
+    fireEvent.click(entry(1).getByRole('button', { name: 'Remove: Feature 1' }))
+    click('Save: Feature specifications')
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(adminApi.updateProject).toHaveBeenCalledWith('p1', {
       featureSpecs: [
@@ -70,9 +70,9 @@ describe('ProjectSpecList', () => {
 
   it('sends an empty list when everything is removed', async () => {
     show([entries[1]])
-    click('Edit')
-    click('Remove')
-    click('Save')
+    click('Edit: Feature specifications')
+    click('Remove: Feature 1')
+    click('Save: Feature specifications')
     await waitFor(() =>
       expect(adminApi.updateProject).toHaveBeenCalledWith('p1', { featureSpecs: [] }),
     )
@@ -80,19 +80,19 @@ describe('ProjectSpecList', () => {
 
   it('does not call the API when nothing changed', () => {
     show()
-    click('Edit')
-    click('Save')
+    click('Edit: Feature specifications')
+    click('Save: Feature specifications')
     expect(adminApi.updateProject).not.toHaveBeenCalled()
     expect(screen.queryByRole('group')).toBeNull()
   })
 
   it('blocks a blank name and over-long values', () => {
     show()
-    click('Edit')
+    click('Edit: Feature specifications')
     type(1, /^Name/, '  ')
     type(2, /^Name/, 'a'.repeat(256))
     type(2, /^Description/, 'a'.repeat(5001))
-    click('Save')
+    click('Save: Feature specifications')
     expect(entry(1).getByText(t('specs.required'))).toBeTruthy()
     expect(entry(2).getByText(t('specs.tooLong', { n: 255 }))).toBeTruthy()
     expect(entry(2).getByText(t('specs.tooLong', { n: 5000 }))).toBeTruthy()
@@ -101,7 +101,7 @@ describe('ProjectSpecList', () => {
 
   it('stops adding at 50 entries', () => {
     show(Array.from({ length: 50 }, (_, i) => ({ name: `f${i}` })))
-    click('Edit')
+    click('Edit: Feature specifications')
     expect(
       (screen.getByRole('button', { name: '+ Add feature' }) as HTMLButtonElement).disabled,
     ).toBe(true)
@@ -119,13 +119,34 @@ describe('ProjectSpecList', () => {
       } as AxiosResponse),
     )
     const onSaved = show()
-    click('Edit')
+    click('Edit: Feature specifications')
     type(2, /^Name/, 'Changed')
-    click('Save')
+    click('Save: Feature specifications')
     expect(await screen.findByText('Invalid specs')).toBeTruthy()
     expect(entry(2).getByText('must not be blank')).toBeTruthy()
     expect((entry(2).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Changed')
     expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('moves focus to a neighbouring entry or the add button after Remove', () => {
+    show()
+    click('Edit: Feature specifications')
+    click('Remove: Feature 2')
+    expect(document.activeElement).toBe(entry(1).getByLabelText(/^Name/))
+    click('Remove: Feature 1')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '+ Add feature' }))
+  })
+
+  it('returns focus to Edit after Save', async () => {
+    show()
+    click('Edit: Feature specifications')
+    type(1, /^Name/, 'Changed')
+    click('Save: Feature specifications')
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Edit: Feature specifications' }),
+      ),
+    )
   })
 
   it('renders non-functional fields', () => {

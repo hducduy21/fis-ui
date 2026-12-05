@@ -67,6 +67,19 @@ describe('ScreenAdminProjectDetail entity position', () => {
     )
   })
 
+  it('labels the edit inputs', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    const label = screen.getByText(t('admin.projectDetail.f_entityUserPosition'))
+    expect((label as HTMLLabelElement).control).toBe(screen.getByDisplayValue('Director'))
+  })
+
   it('does not save 256 characters', async () => {
     await edit('a'.repeat(256))
     expect(screen.getAllByText(t('newp_extra.entityPositionTooLong')).length).toBeGreaterThan(0)
@@ -220,7 +233,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
     expect(screen.queryByDisplayValue('Shop')).toBeNull()
     expect(screen.queryByDisplayValue('Acme')).toBeNull()
     expect(screen.queryByLabelText(`${t('contractLock.daysInput')} *`)).toBeNull()
-    expect(screen.queryByRole('button', { name: t('specs.edit') })).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(`^${t('specs.edit')}:`) })).toBeNull()
     expect(screen.getByTestId('development-days').textContent).toBe('—')
     const url = document.querySelector<HTMLInputElement>('input[type="date"]')!
     fireEvent.change(url, { target: { value: '2027-01-02' } })

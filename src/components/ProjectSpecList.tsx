@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import axios from 'axios'
 import { adminApi } from '../api/admin'
 import type { AdminUpdateProjectRequest, ApiResult } from '../api/types'
@@ -48,6 +48,24 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
   const [saved, setSaved] = useState<{ base: Props['entries']; value: SpecDraft[] } | null>(null)
 
   const current = saved && saved.base === entries ? saved.value : toDrafts(kind, entries ?? [])
+  const title = t(`specs.${kind}.title`)
+  // Saving, cancelling and removing unmount the focused control; these put focus back.
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const addRef = useRef<HTMLButtonElement>(null)
+  const pendingFocus = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (saving) return
+    pendingFocus.current?.()
+    pendingFocus.current = null
+  })
+
+  /** The last header button: "Edit" when read-only, "Save" while editing. */
+  function focusAction() {
+    pendingFocus.current = () =>
+      actionsRef.current?.querySelector<HTMLButtonElement>('button:last-of-type')?.focus()
+  }
+
   const toRow = (values: SpecDraft): Row => ({ key: nextKey.current++, values })
 
   function change(next: Row[]) {
@@ -58,9 +76,21 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
   }
 
   function close() {
+    focusAction()
     setRows(null)
     setErrors({})
     setMessage(null)
+  }
+
+  function remove(index: number) {
+    if (!rows) return
+    const next = rows.filter((_, i) => i !== index)
+    const neighbour = next[Math.min(index, next.length - 1)]
+    pendingFocus.current = () => {
+      if (neighbour) document.getElementById(`${id}-${neighbour.key}-${fields[0]}`)?.focus()
+      else addRef.current?.focus()
+    }
+    change(next)
   }
 
   async function save() {
@@ -82,6 +112,7 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
         ),
       )
       setMessage({ ok: false, text: t('specs.fixErrors') })
+      focusAction()
       return
     }
     setSaving(true)
@@ -105,6 +136,8 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
       setMessage({ ok: false, text: contractLockErrorText(text, t) ?? (text || t('specs.saveFailed')) })
       if (text === CONTRACT_LOCKED_MESSAGE) onSaved?.()
     } finally {
+      // The buttons were disabled while saving, which drops focus.
+      focusAction()
       setSaving(false)
     }
   }
@@ -116,21 +149,37 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
       <section aria-labelledby={`${id}-title`}>
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <h3 id={`${id}-title`} className="m-0 text-[15px] font-bold text-(--app-ink)">
-            {t(`specs.${kind}.title`)}
+            {title}
           </h3>
           {editable && (
-            <div className="flex gap-2">
+            <div ref={actionsRef} className="flex gap-2">
               {rows ? (
                 <>
-                  <Button kind="secondary" size="sm" onClick={close} disabled={saving}>
+                  <Button
+                    kind="secondary"
+                    size="sm"
+                    onClick={close}
+                    disabled={saving}
+                    aria-label={`${t('specs.cancel')}: ${title}`}
+                  >
                     {t('specs.cancel')}
                   </Button>
-                  <Button size="sm" onClick={save} disabled={saving}>
+                  <Button
+                    size="sm"
+                    onClick={save}
+                    disabled={saving}
+                    aria-label={`${saving ? t('specs.saving') : t('specs.save')}: ${title}`}
+                  >
                     {saving ? t('specs.saving') : t('specs.save')}
                   </Button>
                 </>
               ) : (
-                <Button kind="secondary" size="sm" onClick={() => change(current.map(toRow))}>
+                <Button
+                  kind="secondary"
+                  size="sm"
+                  onClick={() => change(current.map(toRow))}
+                  aria-label={`${t('specs.edit')}: ${title}`}
+                >
                   {t('specs.edit')}
                 </Button>
               )}
@@ -172,7 +221,8 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
                   <button
                     type="button"
                     className={`${linkClass} text-red-600`}
-                    onClick={() => change(rows.filter((r) => r.key !== row.key))}
+                    onClick={() => remove(i)}
+                    aria-label={`${t('specs.remove')}: ${t(`specs.${kind}.entry`, { n: i + 1 })}`}
                   >
                     {t('specs.remove')}
                   </button>
@@ -221,6 +271,7 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
             ))}
             <div className="flex flex-wrap items-center gap-3">
               <button
+                ref={addRef}
                 type="button"
                 className={`${linkClass} text-(--blue-600)`}
                 disabled={full}
