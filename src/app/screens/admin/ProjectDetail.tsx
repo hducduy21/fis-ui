@@ -8,6 +8,7 @@ import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
+import { maxLengthOf } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
@@ -341,7 +342,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     }
     switch (f.kind) {
       case 'textarea':
-        return <textarea id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+        return <textarea id={id} value={(v as string) ?? ''} maxLength={maxLengthOf(f.key)} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
       case 'select':
         return (
           <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
@@ -375,7 +376,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'features':
         return <FeaturePicker value={(v as string[] | null) ?? []} onChange={(next) => setField(f.key, next)} t={t} compact />
       default:
-        return <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
+        return <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} maxLength={maxLengthOf(f.key)} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
     }
   }
 

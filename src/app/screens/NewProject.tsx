@@ -6,6 +6,7 @@ import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { BUDGET_MAX, isBudgetOutOfRange, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
 import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
@@ -161,6 +162,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
+    if (isBudgetOutOfRange(parseMoneyInput(budget))) { setStepError(t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })); return }
     if (!name || !desc || !type) { setError(t('newp_extra.errorMissingRequired')); return }
     setSubmitting(true)
     setError('')
@@ -198,8 +200,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         setError(currencyErrorText(result.message, t) ?? result.message ?? t('newp_extra.errorFailed'))
       }
     } catch (err) {
+      const fieldErrors = projectFieldErrors(err)
+      const fieldKeys = Object.keys(fieldErrors)
       const fieldError = entityPositionServerError(err)
-      if (fieldError) {
+      if (fieldKeys.length > 0 && !fieldError) {
+        // Show every server reason and go back to the step of the first failing field.
+        setStepError(fieldKeys.map((k) => `${k}: ${fieldErrors[k]}`).join('\n'))
+        setStep(Math.min(...fieldKeys.map(stepOfField)) as Step)
+      } else if (fieldError) {
         // Take the user back to the entity step, where the field is.
         setPositionError(fieldError)
         setStep(0)
@@ -295,7 +303,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   <label style={sectionLabel}>
                     {t('newp_extra.entityNameLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){req}
                   </label>
-                  <input value={entityName} onChange={(e) => setEntityName(e.target.value)}
+                  <input value={entityName} maxLength={maxLengthOf('entityName')} onChange={(e) => setEntityName(e.target.value)}
                     placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} style={inputStyle} />
                 </div>
                 <div>
@@ -310,7 +318,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   <label style={sectionLabel}>
                     {t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){ifAny}
                   </label>
-                  <input value={entityAddress} onChange={(e) => setEntityAddress(e.target.value)}
+                  <input value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => setEntityAddress(e.target.value)}
                     placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" style={inputStyle} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
@@ -337,14 +345,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   </div>
                   <div>
                     <label style={sectionLabel}>{t('newp_extra.entityEmailLabel')}{ifAny}</label>
-                    <input type="email" value={entityEmail} onChange={(e) => setEntityEmail(e.target.value)}
+                    <input type="email" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => setEntityEmail(e.target.value)}
                       placeholder="vd. lien@congty.com" style={inputStyle} />
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                   <div>
                     <label style={sectionLabel}>{t('newp_extra.entityTaxLabel')}{ifAny}</label>
-                    <input value={entityTaxId} onChange={(e) => setEntityTaxId(e.target.value)}
+                    <input value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => setEntityTaxId(e.target.value)}
                       placeholder="vd. 0123456789" style={inputStyle} />
                   </div>
                   <div>
@@ -352,7 +360,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                       {t('newp_extra.entityTimezoneLabel')}{' '}
                       <span style={{ color: 'var(--app-ink3)', fontWeight: 400 }}>{t('newp_extra.entityTimezoneHint')}</span>
                     </label>
-                    <input value={entityTimezone} onChange={(e) => setEntityTimezone(e.target.value)}
+                    <input value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => setEntityTimezone(e.target.value)}
                       placeholder="vd. UTC+8 (Singapore)" style={inputStyle} />
                   </div>
                 </div>
@@ -371,7 +379,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
           <div>
             <label style={sectionLabel}>{t('newp.name_l')}{req}</label>
-            <input value={name} onChange={(e) => setName(e.target.value)}
+            <input value={name} maxLength={maxLengthOf('name')} onChange={(e) => setName(e.target.value)}
               placeholder="vd. Website bán hàng FIS Studio" style={inputStyle} />
           </div>
 
@@ -380,7 +388,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>
               {t('newp_extra.descHint')}
             </div>
-            <textarea value={desc} onChange={(e) => setDesc(e.target.value)}
+            <textarea value={desc} maxLength={maxLengthOf('description')} onChange={(e) => setDesc(e.target.value)}
               placeholder={t('newp_extra.descPh')} rows={5} style={{ ...inputStyle, resize: 'vertical' }} />
           </div>
 
@@ -469,7 +477,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <>
               <div>
                 <label style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
-                <input type="url" value={currentWebsiteUrl} onChange={(e) => setCurrentWebsiteUrl(e.target.value)}
+                <input type="url" value={currentWebsiteUrl} maxLength={maxLengthOf('currentWebsiteUrl')} onChange={(e) => setCurrentWebsiteUrl(e.target.value)}
                   placeholder={t('newp_extra.currentWebsitePh')} style={inputStyle} />
               </div>
 
@@ -480,12 +488,12 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div>
                     <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
-                    <textarea value={styleDescription} onChange={(e) => setStyleDescription(e.target.value)}
+                    <textarea value={styleDescription} maxLength={maxLengthOf('styleDescription')} onChange={(e) => setStyleDescription(e.target.value)}
                       placeholder={t('newp_extra.styleDescPh')} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
                   </div>
                   <div>
                     <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
-                    <input type="url" value={styleReferenceUrl} onChange={(e) => setStyleReferenceUrl(e.target.value)}
+                    <input type="url" value={styleReferenceUrl} maxLength={maxLengthOf('styleReferenceUrl')} onChange={(e) => setStyleReferenceUrl(e.target.value)}
                       placeholder={t('newp_extra.inspirationPh')} style={inputStyle} />
                   </div>
                 </div>
@@ -498,7 +506,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
               <div>
                 <label style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
-                <input value={expectedUsers} onChange={(e) => setExpectedUsers(e.target.value)}
+                <input value={expectedUsers} maxLength={maxLengthOf('expectedUsers')} onChange={(e) => setExpectedUsers(e.target.value)}
                   placeholder={t('newp_extra.expectedUsersPh')} style={inputStyle} />
               </div>
 
@@ -628,7 +636,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
       {/* Step-level error */}
       {stepError && (
-        <div style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+        <div style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626', whiteSpace: 'pre-line' }}>
           {stepError}
         </div>
       )}

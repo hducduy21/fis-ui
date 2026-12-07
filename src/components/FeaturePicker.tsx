@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { TFn } from '../data/i18n'
+import { FEATURES_MAX_COUNT, FEATURE_MAX } from '../data/projectLimits'
 import { FEATURE_GROUPS, presetFeatureValue, isPresetFeature } from '../data/projectOptions'
 
-const MAX_FEATURE_LENGTH = 100
+const MAX_FEATURE_LENGTH = Math.min(100, FEATURE_MAX)
 
 interface Props {
   value: string[]
@@ -27,7 +28,7 @@ export function FeaturePicker({ value, onChange, t, compact = false }: Props) {
     const preset = FEATURE_GROUPS.flatMap((g) => g.keys).find((k) =>
       [presetFeatureValue(k), t(`newp.featuresList.${k}`)].some((l) => l.toLowerCase() === text.toLowerCase()))
     const feat = preset ? presetFeatureValue(preset) : text
-    if (!has(feat)) onChange([...value, feat])
+    if (!has(feat) && value.length < FEATURES_MAX_COUNT) onChange([...value, feat])
     setCustom('')
   }
 

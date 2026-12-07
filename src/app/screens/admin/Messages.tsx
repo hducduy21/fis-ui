@@ -1,3 +1,4 @@
+import { CHAT_MAX } from '../../../data/projectLimits'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Client } from '@stomp/stompjs'
@@ -434,6 +435,7 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
+                maxLength={CHAT_MAX}
                 placeholder={t('admin.messages.placeholder')}
                 disabled={!connected}
                 rows={1}

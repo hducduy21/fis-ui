@@ -55,6 +55,7 @@ Currency (US-32): VND/USD is chosen only at project creation. Show project and i
 Implemented (US-38): contract view `projects/:id/contract` under `/app` and `/admin` (`app/screens/ContractView`, PDF as authenticated blob via `hooks/useContractPdf`) with the owner's `components/SignerInfoPanel` at the customer-sign step; rules and `isSignerInfoReady` (form equals the contract's signer snapshot; US-21 gates signing on the panel's `children(ready)` slot) in `data/signerInfo.ts`. The ID number is sensitive: never log it.
 Implemented (US-21): customer signing (`components/SigningControls` + `SignaturePad` in that slot, rules in `data/signature.ts`). The slot is inside the signer `<form>`: no nested form, buttons `type="button"`.
 Input limits (US-9): `data/authRules.ts` mirrors the server (register password 8-72, text 255, phone pattern; login has no min) and `fieldErrorsOf` maps 400 `data.fieldErrors` under the fields on Register and Settings profile.
+Input limits (US-10): `data/projectLimits.ts` mirrors SD §9 (project fields `maxLengthOf`, chat `CHAT_MAX` 5000, features ≤ 50, budget ≤ 9999999999.99); wizard shows server `fieldErrors` and returns to the step of the first failing field.
 Not yet implemented: FIS signing, identity verification and signed PDF download (later epic-3 stories).
 - Field `step` is nullable (null for `BUILD`/`HANDOVER`, except `CONFIRM_CONTRACT_SIGNED` kept after the FIS signature). The UI drives from `step`.
 - A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.

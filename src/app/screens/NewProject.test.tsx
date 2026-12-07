@@ -140,4 +140,23 @@ describe('ScreenNewProject currency', () => {
     click(t('newp_extra.placeOrder'))
     expect(sent()).toMatchObject({ budget: 2000.5, budgetCurrency: 'USD' })
   })
+  it('limits the name and description length (SD §9)', () => {
+    fillEntity('')
+    expect(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio').getAttribute('maxlength')).toBe('255')
+    expect(screen.getByPlaceholderText(t('newp_extra.descPh')).getAttribute('maxlength')).toBe('10000')
+  })
+
+  it('rejects a budget above DECIMAL(12,2) before sending', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    type(screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') }), '99999999999')
+    click(t('common.continue'))
+    click(t('newp_extra.skipStep'))
+    click(t('newp_extra.contracts.FIXED_PRICE.l'))
+    click(t('newp_extra.placeOrder'))
+    expect(projectsApi.create).not.toHaveBeenCalled()
+  })
 })

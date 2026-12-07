@@ -1,3 +1,4 @@
+import { CHAT_MAX } from '../data/projectLimits'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
@@ -497,6 +498,7 @@ export function ChatWidget() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  maxLength={CHAT_MAX}
                   placeholder="Message…"
                   disabled={!connected}
                   rows={1}
