@@ -59,3 +59,35 @@ describe('ScreenAdminProjects advance stage errors (BUG-016)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(`Shop: ${t('common.saveFailed')}`)
   })
 })
+
+describe('ScreenAdminProjects assign lead errors (US-14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(adminApi.projects).mockResolvedValue({ success: true, message: '', data: [project] })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('shows the INVALID_LEAD message in the popover', async () => {
+    vi.mocked(adminApi.assignLead).mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 400,
+        data: { message: 'The project lead must be an admin', code: 'INVALID_LEAD' },
+      },
+    })
+    render(
+      <MemoryRouter>
+        <ScreenAdminProjects t={t} />
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByTitle(t('admin.projects.assignLead')))
+    fireEvent.change(screen.getByPlaceholderText(t('admin.projects.assignLeadPlaceholder')), {
+      target: { value: 'u1' },
+    })
+    fireEvent.click(screen.getByText(t('admin.projects.save')))
+    expect((await screen.findByRole('alert')).textContent).toBe('The project lead must be an admin')
+  })
+})

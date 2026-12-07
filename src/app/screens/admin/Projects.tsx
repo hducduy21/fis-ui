@@ -32,6 +32,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   const [leadPopover, setLeadPopover] = useState<string | null>(null)
   const [leadValue, setLeadValue] = useState('')
   const [advanceError, setAdvanceError] = useState('')
+  const [leadError, setLeadError] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -84,12 +85,16 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   async function handleAssignLead(p: ProjectSummaryResponse) {
     const leadId = leadValue.trim()
     if (!leadId) return
+    setLeadError('')
     setBusyId(p.id)
     try {
       await adminApi.assignLead(p.id, leadId)
       setLeadPopover(null)
       setLeadValue('')
       refetch()
+    } catch (err) {
+      const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
+      setLeadError(message || t('common.saveFailed'))
     } finally {
       setBusyId(null)
     }
@@ -166,7 +171,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                 <button
                   disabled={isBusy}
                   title={t('admin.projects.assignLead')}
-                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue('') }}
+                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue(''); setLeadError('') }}
                   style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Ico.users style={{ fontSize: 13 }} />
@@ -182,6 +187,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                       placeholder={t('admin.projects.assignLeadPlaceholder')}
                       style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-bg)', boxSizing: 'border-box', outline: 'none', marginBottom: 12 }}
                     />
+                    {leadError && <div role="alert" className="mb-3 text-[12.5px] text-red-600">{leadError}</div>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                       <button onClick={() => setLeadPopover(null)} style={{ padding: '6px 12px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink)', cursor: 'pointer' }}>{t('admin.projects.cancel')}</button>
                       <button onClick={() => handleAssignLead(p)} disabled={isBusy} style={{ padding: '6px 12px', background: 'var(--blue-600)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600, cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1 }}>{t('admin.projects.save')}</button>
