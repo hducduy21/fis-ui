@@ -95,6 +95,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              maxLength={255}
               placeholder={t('signin.ph_email')}
               autoComplete="email"
               required
@@ -104,6 +105,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              maxLength={72}
               placeholder={t('signin.ph_password')}
               autoComplete="current-password"
               required

@@ -4,6 +4,7 @@ import { FisMark, LangSwitch, Ico } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
 import { isValidPhone } from '../../data/utils'
+import { PASSWORD_MAX, PHONE_INPUT_PATTERN, TEXT_MAX, registerPasswordError } from '../../data/authRules'
 
 type AccountType = 'personal' | 'business' | 'store' | 'agency'
 
@@ -49,14 +50,17 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
   const [phone, setPhone] = useState('')
   const [companyName, setCompanyName] = useState('')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
 
   const selectedType = ACCOUNT_TYPES.find((t) => t.key === accountType)!
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (password.length < 6) {
-      setError(t('register.errorShortPwd'))
+    setFieldErrors({})
+    const pwdError = registerPasswordError(password)
+    if (pwdError) {
+      setError(t(pwdError === 'tooShort' ? 'register.errorShortPwd' : 'register.errorLongPwd'))
       return
     }
     if (password !== confirmPassword) {
@@ -81,8 +85,19 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
       onRegister()
     } else {
       setError(result.message)
+      setFieldErrors(result.fieldErrors ?? {})
     }
   }
+
+  // Marks the input invalid and returns the matching server message under it.
+  const errProps = (field: string) => ({
+    'aria-invalid': fieldErrors[field] ? true : undefined,
+    'aria-describedby': fieldErrors[field] ? `reg-err-${field}` : undefined,
+  })
+  const fieldError = (field: string) =>
+    fieldErrors[field] ? (
+      <div id={`reg-err-${field}`} role="alert" style={{ fontSize: 12, color: '#DC2626', marginTop: -4 }}>{fieldErrors[field]}</div>
+    ) : null
 
   return (
     <div className="rsp-auth-grid" style={{ background: 'var(--app-bg)' }}>
@@ -153,29 +168,38 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              maxLength={TEXT_MAX}
+              {...errProps('fullName')}
               placeholder={t('register.ph_name')}
               autoComplete="name"
               required
               style={inputStyle}
             />
+            {fieldError('fullName')}
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              maxLength={TEXT_MAX}
+              {...errProps('email')}
               placeholder={t('register.ph_email')}
               autoComplete="email"
               required
               style={inputStyle}
             />
+            {fieldError('email')}
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              maxLength={PASSWORD_MAX}
+              {...errProps('password')}
               placeholder={t('register.ph_password')}
               autoComplete="new-password"
               required
               style={inputStyle}
             />
+            {fieldError('password')}
             <input
               type="password"
               value={confirmPassword}
@@ -195,21 +219,30 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              maxLength={20}
+              pattern={PHONE_INPUT_PATTERN}
+              {...errProps('phone')}
               placeholder={t('register.ph_phone')}
               autoComplete="tel"
               style={inputStyle}
             />
+            {fieldError('phone')}
 
             {/* Company name — only shown for non-personal types */}
             {selectedType.hasCompany && (
+              <>
               <input
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
+                maxLength={TEXT_MAX}
+                {...errProps('companyName')}
                 placeholder={t('register.ph_company')}
                 autoComplete="organization"
                 style={inputStyle}
               />
+              {fieldError('companyName')}
+              </>
             )}
 
             {error && (

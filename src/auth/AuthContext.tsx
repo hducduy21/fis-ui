@@ -1,12 +1,13 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import axios from 'axios'
 import { authApi, type AuthResponse } from '../api/auth'
+import { fieldErrorsOf } from '../data/authRules'
 import { getSession, setSession, clearSession, type AuthSession } from './session'
 
 interface AuthContextValue {
   session: AuthSession | null
   login: (email: string, password: string) => Promise<{ success: boolean; message: string }>
-  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string }>
+  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string; fieldErrors?: Record<string, string> }>
   loginWithGoogle: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>
   logout: () => Promise<void>
 }
@@ -64,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { success: result.success, message: result.message }
     } catch (err) {
-      return { success: false, message: extractMessage(err, 'Registration failed. Please try again.') }
+      return { success: false, message: extractMessage(err, 'Registration failed. Please try again.'), fieldErrors: fieldErrorsOf(err) }
     }
   }, [])
 

@@ -8,6 +8,7 @@ import { useUserProfile } from '../../auth/UserProfileContext'
 import type { NotificationPreferenceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { isValidPhone } from '../../data/utils'
+import { TEXT_MAX, fieldErrorsOf } from '../../data/authRules'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
@@ -39,6 +40,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
   const [displayTitle, setDisplayTitle] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [avatarMsg, setAvatarMsg] = useState('')
   const avatarInputRef = useRef<HTMLInputElement>(null)
@@ -77,11 +79,13 @@ export function ScreenSettings({ t }: { t: TFn }) {
     }
     setSaving(true)
     setSaveMsg('')
+    setFieldErrors({})
     try {
       await userApi.updateProfile({ fullName: name, phone: phone || undefined, companyName: company || undefined, displayTitle: displayTitle || undefined })
       refetchProfile()
       setSaveMsg(t('common.saved'))
-    } catch {
+    } catch (err) {
+      setFieldErrors(fieldErrorsOf(err))
       setSaveMsg(t('common.saveFailed'))
     } finally {
       setSaving(false)
@@ -198,17 +202,23 @@ export function ScreenSettings({ t }: { t: TFn }) {
               {/* Fields */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {[
-                  { label: t('set.f_name'), value: name, setter: setName },
-                  { label: t('set.f_phone'), value: phone, setter: setPhone },
-                  { label: t('set.f_company_org'), value: company, setter: setCompany },
-                  { label: t('set.f_title'), value: displayTitle, setter: setDisplayTitle },
+                  { key: 'fullName', label: t('set.f_name'), value: name, setter: setName, max: TEXT_MAX },
+                  { key: 'phone', label: t('set.f_phone'), value: phone, setter: setPhone, max: 20 },
+                  { key: 'companyName', label: t('set.f_company_org'), value: company, setter: setCompany, max: TEXT_MAX },
+                  { key: 'displayTitle', label: t('set.f_title'), value: displayTitle, setter: setDisplayTitle, max: TEXT_MAX },
                 ].map((f) => (
                   <div key={f.label}>
-                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink)', display: 'block', marginBottom: 6 }}>{f.label}</label>
+                    <label htmlFor={`set-${f.key}`} style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink)', display: 'block', marginBottom: 6 }}>{f.label}</label>
                     <input
+                      id={`set-${f.key}`} maxLength={f.max}
+                      aria-invalid={fieldErrors[f.key] ? true : undefined}
+                      aria-describedby={fieldErrors[f.key] ? `set-err-${f.key}` : undefined}
                       value={f.value} onChange={(e) => f.setter(e.target.value)}
                       style={{ width: '100%', padding: '10px 14px', background: 'var(--ink-50)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 9, fontFamily: 'inherit', fontSize: 14, outline: 'none', boxSizing: 'border-box' }}
                     />
+                    {fieldErrors[f.key] && (
+                      <div id={`set-err-${f.key}`} role="alert" style={{ fontSize: 12, color: '#DC2626', marginTop: 4 }}>{fieldErrors[f.key]}</div>
+                    )}
                   </div>
                 ))}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 }}>
