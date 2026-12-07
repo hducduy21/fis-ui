@@ -24,6 +24,7 @@ import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
 import { ProtectedRoute, AdminRoute } from './auth/ProtectedRoute'
+import { fromLocationState, savePostLoginPath, zoneHome } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
@@ -81,11 +82,14 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
-  if (session) return <Navigate to={session.role === 'ADMIN' ? '/admin' : '/app'} replace />
+  const location = useLocation()
+  const from = fromLocationState(location.state)
+  useEffect(() => { savePostLoginPath(from) }, [from])
+  if (session) return <Navigate to={from ?? zoneHome(session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
   const sessionExpired = sessionStorage.getItem('fis_session_expired') === '1'
   if (sessionExpired) sessionStorage.removeItem('fis_session_expired')
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(getSession()?.role === 'ADMIN' ? '/admin' : '/app')} googleError={googleError} sessionExpired={sessionExpired} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(from ?? zoneHome(getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -287,8 +291,8 @@ export default function App() {
           <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
           <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
           <Route path="/auth/callback" element={<GoogleCallback />} />
-          <Route path="/app/payos/success" element={<PayOsSuccess />} />
-          <Route path="/app/payos/cancel" element={<PayOsCancel />} />
+          <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess /></ProtectedRoute>} />
+          <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel /></ProtectedRoute>} />
           <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
           <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />

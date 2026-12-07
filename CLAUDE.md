@@ -34,7 +34,8 @@ New code: prefer small feature-oriented components; do not grow the large screen
 ## Routing and auth
 - Public: `/`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
 - Session `{token, refreshToken, user}` lives in `localStorage` key `fis_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
-- `/app/payos/success|cancel` currently sit outside `ProtectedRoute`.
+- `/app/payos/success|cancel` are wrapped by `ProtectedRoute` (US-15). `ProtectedRoute` passes `state.from` (location); after login `SignIn`/`GoogleCallback` go to `from` (helpers in `src/auth/postLogin.ts`, only same-app `/app|/admin` relative paths accepted, Google round trip via sessionStorage), else the zone dashboard.
+- Client role checks (`ProtectedRoute`, `AdminRoute`, `session.role`) are UX only; the backend enforces authorization. No authorization decision may rely only on the `localStorage` role.
 - Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
 
 ## API client
