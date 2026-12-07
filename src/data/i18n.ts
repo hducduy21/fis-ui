@@ -412,6 +412,7 @@ const APP_I18N = {
       sessionExpired: 'Your session has expired. Please sign in again.',
       accountBanned: 'Your account has been banned.',
       accountDisabled: 'Your account is disabled. Contact support.',
+      tooManyAttempts: 'Too many failed attempts. Try again in {n} minutes.',
     },
     time: {
       justNow: 'Just now',
@@ -1323,6 +1324,7 @@ const APP_I18N = {
       sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
       accountBanned: 'Tài khoản của bạn đã bị khóa.',
       accountDisabled: 'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ.',
+      tooManyAttempts: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {n} phút.',
     },
     register: {
       title: 'Tạo tài khoản.',

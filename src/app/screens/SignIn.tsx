@@ -48,7 +48,9 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
     if (result.success) {
       onSignIn()
     } else {
-      setError(result.message)
+      setError(
+        result.throttledMinutes != null ? t('signin.tooManyAttempts', { n: result.throttledMinutes }) : result.message,
+      )
     }
   }
 
@@ -112,7 +114,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
               style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
             />
             {error && (
-              <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+              <div role="alert" style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
                 {error}
               </div>
             )}

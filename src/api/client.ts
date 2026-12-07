@@ -90,3 +90,18 @@ apiClient.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+export const LOGIN_THROTTLED_CODE = 'TOO_MANY_LOGIN_ATTEMPTS'
+
+/**
+ * US-7: login throttle (429 + code). Returns the wait in whole minutes (ceil of Retry-After),
+ * `null` minutes when the header is missing/invalid, or `undefined` when the error is not a throttle.
+ */
+export function loginThrottleOf(error: unknown): { minutes: number | null } | undefined {
+  if (!axios.isAxiosError(error) || error.response?.status !== 429) return undefined
+  const data = error.response.data as { code?: unknown } | undefined
+  if (data?.code !== LOGIN_THROTTLED_CODE) return undefined
+  const raw = error.response.headers?.['retry-after']
+  const seconds = Number(Array.isArray(raw) ? raw[0] : raw)
+  return { minutes: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds / 60) : null }
+}
