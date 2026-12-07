@@ -71,3 +71,7 @@ export default defineConfig([
   },
 ])
 ```
+
+## Local setup
+
+Copy the env template before running the app: `cp .env.example .env`, then set `VITE_API_BASE_URL` and `VITE_GOOGLE_CLIENT_ID`. `.env` is git-ignored; `VITE_*` values are public in the bundle, never put secrets there.

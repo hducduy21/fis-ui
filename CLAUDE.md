@@ -83,7 +83,7 @@ Add Vitest + RTL tests (co-located `*.test.ts(x)`) for new logic and components;
 |---|---|
 | `VITE_API_BASE_URL` | axios baseURL and SockJS host |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth sign-in URL |
-`.env` is tracked in git; never put secrets in `VITE_*` vars (they ship to the browser). Do not edit `.env` values without a request.
+`.env` is git-ignored (local only): set up with `cp .env.example .env` and fill in values; `.env.example` is the tracked template. Never put secrets in `VITE_*` vars (they ship to the browser).
 
 ## Boundaries
 Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md`). Never enter `/OS` or `/test`. Design links: `../CLAUDE.md` ("Claude Design links"). Git: branch `feat|hotfix/{ticket}`, commit `feat|hotfix: {message}`, PR via `gh`, never merge, never commit to main/develop.
