@@ -23,6 +23,23 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 let refreshing: Promise<string | null> | null = null
 
+/** Clears the session and sends the user to /login with the session-ended message. */
+export function forceLogout(): void {
+  clearSession()
+  sessionStorage.setItem('fis_session_expired', '1')
+  window.dispatchEvent(new Event('auth:logout'))
+}
+
+/** Single-flight token refresh shared by the axios interceptor and the STOMP clients. */
+export function refreshAccessToken(): Promise<string | null> {
+  if (!refreshing) {
+    refreshing = doRefresh().finally(() => {
+      refreshing = null
+    })
+  }
+  return refreshing
+}
+
 async function doRefresh(): Promise<string | null> {
   const session = getSession()
   if (!session?.refreshToken) return null
@@ -38,9 +55,7 @@ async function doRefresh(): Promise<string | null> {
   } catch {
     // refresh request itself failed (network error, 5xx, etc.)
   }
-  clearSession()
-  sessionStorage.setItem('fis_session_expired', '1')
-  window.dispatchEvent(new Event('auth:logout'))
+  forceLogout()
   return null
 }
 
@@ -50,12 +65,7 @@ apiClient.interceptors.response.use(
     const original = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
     if (error.response?.status === 401 && !original._retry && getSession()?.refreshToken) {
       original._retry = true
-      if (!refreshing) {
-        refreshing = doRefresh().finally(() => {
-          refreshing = null
-        })
-      }
-      const newToken = await refreshing
+      const newToken = await refreshAccessToken()
       if (newToken) {
         original.headers.Authorization = `Bearer ${newToken}`
         return apiClient(original)

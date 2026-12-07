@@ -1,8 +1,8 @@
 import { CHAT_MAX } from '../../../data/projectLimits'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Client } from '@stomp/stompjs'
-import SockJS from 'sockjs-client'
+import type { Client } from '@stomp/stompjs'
+import { createChatClient } from '../../../api/stompAuth'
 import { chatApi } from '../../../api/chat'
 import type { ChatChannelResponse, ChatMessageResponse, UnreadCountResponse } from '../../../api/chat'
 import { getSession } from '../../../auth/session'
@@ -140,18 +140,12 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
 
   // STOMP connection for the lifetime of the page
   useEffect(() => {
-    const session = getSession()
-    if (!session) return
+    if (!getSession()) return
     let destroyed = false
 
-    const client = new Client({
-      webSocketFactory: () => new SockJS(SOCKJS_URL) as unknown as WebSocket,
-      connectHeaders: { Authorization: `Bearer ${session.token}` },
-      reconnectDelay: 5000,
+    const client = createChatClient(SOCKJS_URL, {
       onConnect: () => { if (!destroyed) setConnected(true) },
       onDisconnect: () => { if (!destroyed) setConnected(false) },
-      onWebSocketClose: () => { if (!destroyed) setConnected(false) },
-      onStompError: () => { if (!destroyed) setConnected(false) },
     })
     client.activate()
     stompRef.current = client
