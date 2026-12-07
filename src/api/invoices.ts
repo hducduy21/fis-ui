@@ -12,11 +12,6 @@ export const invoicesApi = {
       .get<ApiResult<InvoiceStatsResponse>>('/api/invoices/stats')
       .then((r) => r.data),
 
-  pay: (id: string, paymentMethod: string) =>
-    apiClient
-      .post<ApiResult<InvoiceResponse>>(`/api/invoices/${id}/pay`, { paymentMethod })
-      .then((r) => r.data),
-
   payos: (id: string) =>
     apiClient
       .post<ApiResult<PayOsPaymentResponse>>(`/api/invoices/${id}/payos`)
