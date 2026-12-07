@@ -87,9 +87,11 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   useEffect(() => { savePostLoginPath(from) }, [from])
   if (session) return <Navigate to={from ?? zoneHome(session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
-  const sessionExpired = sessionStorage.getItem('fis_session_expired') === '1'
-  if (sessionExpired) sessionStorage.removeItem('fis_session_expired')
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(from ?? zoneHome(getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} />
+  const notice = sessionStorage.getItem('fis_session_expired')
+  if (notice) sessionStorage.removeItem('fis_session_expired')
+  const sessionExpired = notice === '1'
+  const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(from ?? zoneHome(getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {

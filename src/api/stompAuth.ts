@@ -2,19 +2,18 @@ import { Client } from '@stomp/stompjs'
 import type { IFrame, IStompSocket } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { getSession } from '../auth/session'
-import { forceLogout, refreshAccessToken } from './client'
+import { forceLogout, isAccountCode, refreshAccessToken } from './client'
+import type { LogoutReason } from './client'
 
 /** Max consecutive failed (re)connects before the client stops retrying. */
 export const MAX_RECONNECT_FAILURES = 5
 const BASE_DELAY_MS = 2000
 const MAX_DELAY_MS = 30000
 
-const ACCOUNT_CODES = ['ACCOUNT_BANNED', 'ACCOUNT_DISABLED']
-
 export interface StompAuthDeps {
   getToken: () => string | null
   refresh: () => Promise<string | null>
-  logout: () => void
+  logout: (reason: LogoutReason) => void
   setAuthHeader: (value: string) => void
   setReconnectDelay: (ms: number) => void
   stop: () => void
@@ -70,9 +69,9 @@ export function createStompAuthHandlers(deps: StompAuthDeps) {
     },
     onStompError: (frame: Pick<IFrame, 'headers'>) => {
       const code = frame.headers?.message ?? ''
-      if (ACCOUNT_CODES.includes(code)) {
+      if (isAccountCode(code)) {
         stop()
-        deps.logout()
+        deps.logout(code)
         return
       }
       markFailure()

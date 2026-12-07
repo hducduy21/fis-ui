@@ -60,6 +60,7 @@ describe('createStompAuthHandlers', () => {
       const { deps, h } = setup()
       h.onStompError(err(code))
       expect(deps.logout).toHaveBeenCalledTimes(1)
+      expect(deps.logout).toHaveBeenCalledWith(code)
       expect(deps.stop).toHaveBeenCalled()
       await h.beforeConnect()
       expect(deps.refresh).not.toHaveBeenCalled()

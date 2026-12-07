@@ -57,6 +57,7 @@ Implemented (US-21): customer signing (`components/SigningControls` + `Signature
 Input limits (US-9): `data/authRules.ts` mirrors the server (register password 8-72, text 255, phone pattern; login has no min) and `fieldErrorsOf` maps 400 `data.fieldErrors` under the fields on Register and Settings profile.
 Input limits (US-10): `data/projectLimits.ts` mirrors SD §9 (project fields `maxLengthOf`, chat `CHAT_MAX` 5000, features ≤ 50, budget ≤ 9999999999.99); wizard shows server `fieldErrors` and returns to the step of the first failing field.
 Lead assignment (US-14): there is no admin user list in the contract; both lead inputs (`admin/Projects` popover, `admin/ProjectDetail`) take a user id. The backend enforces lead role ADMIN (400 `INVALID_LEAD`); the UI shows the server message.
+Account status (US-4): `apiClient` 403 with `code` `ACCOUNT_BANNED`/`ACCOUNT_DISABLED` calls `forceLogout(code)` (no refresh); the sign-in page shows the matching message (`signin.accountBanned|accountDisabled`). Other 403s are left to the caller (backend `message`). STOMP uses the same path via `stompAuth.ts`.
 Not yet implemented: FIS signing, identity verification and signed PDF download (later epic-3 stories).
 - Field `step` is nullable (null for `BUILD`/`HANDOVER`, except `CONFIRM_CONTRACT_SIGNED` kept after the FIS signature). The UI drives from `step`.
 - A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.

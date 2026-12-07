@@ -410,6 +410,8 @@ const APP_I18N = {
       cardPaid: '● PAYMENT RECEIVED',
       cardPaidSub: 'Deposit · Visa ··4982',
       sessionExpired: 'Your session has expired. Please sign in again.',
+      accountBanned: 'Your account has been banned.',
+      accountDisabled: 'Your account is disabled. Contact support.',
     },
     time: {
       justNow: 'Just now',
@@ -1319,6 +1321,8 @@ const APP_I18N = {
       cardPaid: '● ĐÃ NHẬN THANH TOÁN',
       cardPaidSub: 'Đặt cọc · Visa ··4982',
       sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      accountBanned: 'Tài khoản của bạn đã bị khóa.',
+      accountDisabled: 'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ.',
     },
     register: {
       title: 'Tạo tài khoản.',
