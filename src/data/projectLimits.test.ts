@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUDGET_MAX, CHAT_MAX, isBudgetOutOfRange, maxLengthOf, stepOfField } from './projectLimits'
+import { BUDGET_MAX, CHAT_MAX, cleanFeatures, fieldErrorsText, isBudgetOutOfRange, maxLengthOf, stepOfField } from './projectLimits'
 
 describe('projectLimits', () => {
   it('mirrors SD §9 sizes', () => {
@@ -29,5 +29,28 @@ describe('projectLimits', () => {
     expect(stepOfField('name')).toBe(1)
     expect(stepOfField('features[0]')).toBe(2)
     expect(stepOfField('budget')).toBe(2)
+  })
+
+  it('maps server keys (JSON names, list items under `features`) to steps', () => {
+    expect(stepOfField('features')).toBe(2)
+    expect(stepOfField('links.designLink')).toBe(2)
+    expect(stepOfField('entityPhone')).toBe(0)
+    expect(stepOfField('entityUserPosition')).toBe(0)
+    expect(stepOfField('type')).toBe(1)
+    expect(stepOfField('budget')).toBe(2)
+  })
+
+  it('has limits for phone and position', () => {
+    expect(maxLengthOf('entityPhone')).toBe(20)
+    expect(maxLengthOf('entityUserPosition')).toBe(255)
+  })
+
+  it('never emits blank, untrimmed or more than 50 features', () => {
+    expect(cleanFeatures([' a ', '', '   ', 'b'])).toEqual(['a', 'b'])
+    expect(cleanFeatures(Array.from({ length: 60 }, (_, i) => `f${i}`))).toHaveLength(50)
+  })
+
+  it('formats server field errors one per line', () => {
+    expect(fieldErrorsText({ name: 'is required', 'links.designLink': 'too long' })).toBe('name: is required\nlinks.designLink: too long')
   })
 })

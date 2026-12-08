@@ -6,7 +6,7 @@ import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { BUDGET_MAX, isBudgetOutOfRange, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
+import { BUDGET_MAX, cleanFeatures, fieldErrorsText, isBudgetOutOfRange, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
 import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
@@ -176,7 +176,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(parsedBudget ? { budget: parsedBudget } : {}),
           budgetCurrency: currency,
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
-          ...(features.length > 0 ? { features } : {}),
+          ...(cleanFeatures(features).length > 0 ? { features: cleanFeatures(features) } : {}),
           entityType,
           entityName,
           ...(entityAddress ? { entityAddress } : {}),
@@ -205,7 +205,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       const fieldError = entityPositionServerError(err)
       if (fieldKeys.length > 0 && !fieldError) {
         // Show every server reason and go back to the step of the first failing field.
-        setStepError(fieldKeys.map((k) => `${k}: ${fieldErrors[k]}`).join('\n'))
+        setStepError(fieldErrorsText(fieldErrors))
         setStep(Math.min(...fieldKeys.map(stepOfField)) as Step)
       } else if (fieldError) {
         // Take the user back to the entity step, where the field is.
@@ -337,6 +337,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                       <input
                         type="tel"
                         value={entityPhone}
+                        maxLength={(maxLengthOf('entityPhone') ?? 20) - phonePrefix.length}
                         onChange={(e) => setEntityPhone(e.target.value)}
                         placeholder="901 234 567"
                         style={{ flex: 1, padding: '12px 14px', background: 'transparent', border: 'none', fontFamily: 'inherit', fontSize: 14, color: 'var(--app-ink)', outline: 'none', minWidth: 0 }}

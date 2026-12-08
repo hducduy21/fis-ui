@@ -14,6 +14,8 @@ export const PROJECT_FIELD_MAX: Readonly<Record<string, number>> = {
   entityEmail: 255,
   entityAddress: 500,
   entityTaxId: 50,
+  entityPhone: 20,
+  entityUserPosition: 255,
   entityTimezone: 64,
   currentWebsiteUrl: 2048,
   styleReferenceUrl: 2048,
@@ -41,6 +43,16 @@ export function stepOfField(field: string): 0 | 1 | 2 {
   if (field.startsWith('entity')) return 0
   if (field === 'name' || field === 'description' || field === 'type' || field === 'timeline') return 1
   return 2
+}
+
+/** Trimmed, non-blank, capped feature list: the server rejects blank items (400) and more than 50. */
+export function cleanFeatures(features: readonly string[]): string[] {
+  return features.map((f) => f.trim()).filter((f) => f.length > 0).slice(0, FEATURES_MAX_COUNT)
+}
+
+/** One `field: reason` line per server field error (keys are JSON names, e.g. `links.designLink`, `features`). */
+export function fieldErrorsText(fieldErrors: Readonly<Record<string, string>>): string {
+  return Object.entries(fieldErrors).map(([k, v]) => `${k}: ${v}`).join('\n')
 }
 
 /** Server `fieldErrors` for a project create/update failure (empty when none). */

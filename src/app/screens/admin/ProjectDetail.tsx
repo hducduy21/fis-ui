@@ -8,7 +8,7 @@ import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
-import { maxLengthOf } from '../../../data/projectLimits'
+import { cleanFeatures, fieldErrorsText, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
@@ -130,6 +130,7 @@ function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
 function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
   const rest: Record<string, unknown> = { ...changes }
   for (const k of CLEARABLE_KEYS) if (rest[k] === null) rest[k] = ''
+  if (Array.isArray(rest.features)) rest.features = cleanFeatures(rest.features as string[])
   for (const k of LINK_KEYS) delete rest[k]
   if (!LINK_KEYS.some((k) => k in changes)) return rest
   const links: ProjectLinks = {}
@@ -151,6 +152,8 @@ function fullDate(iso: string): string {
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
+  const details = fieldErrorsText(projectFieldErrors(err))
+  if (details) return `${message ?? fallback}\n${details}`
   return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
@@ -414,7 +417,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       </div>
 
       {message && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, whiteSpace: 'pre-line', background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
           {message.text}
         </div>
       )}
