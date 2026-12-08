@@ -60,9 +60,9 @@ export const MOCK = {
       cover: 'linear-gradient(135deg, #8B5CF6, #06B6D4)',
       activity: [
         { who: 'Tuan Anh', what: 'pushed homepage hero updates to staging', when: '12 min ago', hue: 200, kind: 'commit' },
-        { who: 'You', what: 'approved the design proposal v3', when: '2h ago', hue: 280, kind: 'approve' },
+        { who: 'You', what: 'approved the design v3', when: '2h ago', hue: 280, kind: 'approve' },
         { who: 'Mai Le', what: 'uploaded 4 new product photos', when: 'Yesterday', hue: 340, kind: 'upload' },
-        { who: 'Tuan Anh', what: 'requested approval for the design proposal v3', when: '2 days ago', hue: 200, kind: 'request' },
+        { who: 'Tuan Anh', what: 'requested approval for the design v3', when: '2 days ago', hue: 200, kind: 'request' },
       ],
       files: [
         { name: 'brand-guide.pdf', size: '2.4 MB', kind: 'pdf' },

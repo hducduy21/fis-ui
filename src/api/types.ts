@@ -26,7 +26,6 @@ export type ProjectStep =
   | 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
   | 'CONFIRM_CONTRACT_SIGNED'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
-export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
@@ -53,8 +52,6 @@ export interface UserProfileResponse {
 }
 
 export interface NotificationPreferenceResponse {
-  proposalReady: boolean
-  proposalReadyEmail: boolean
   stageChanges: boolean
   stageChangesEmail: boolean
   paymentReceipts: boolean
@@ -275,24 +272,6 @@ export interface ProjectLinks {
   boardLink?: string | null
 }
 
-export interface ProposalResponse {
-  id: string
-  version: number
-  status: ProposalStatus
-  previewUrl: string | null
-  note: string | null
-  uploadedByName: string
-  createdAt: string
-}
-
-export interface ProposalCommentResponse {
-  id: string
-  authorName: string
-  authorRole: UserRole
-  text: string
-  createdAt: string
-}
-
 export interface InvoiceResponse {
   id: string
   invoiceNumber: string
@@ -455,8 +434,6 @@ export interface PriceConfirmationRequest {
 }
 
 export interface NotificationPreferenceRequest {
-  proposalReady?: boolean
-  proposalReadyEmail?: boolean
   stageChanges?: boolean
   stageChangesEmail?: boolean
   paymentReceipts?: boolean

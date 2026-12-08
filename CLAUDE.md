@@ -23,7 +23,7 @@ src/App.tsx         route table, AppShell/AdminShell, theme + lang state
 src/index.css       Tailwind import, design tokens (CSS vars), dark theme, rsp-* responsive classes
 src/landing/        public marketing page
 src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, session.ts
-src/api/            client.ts (axios) + auth/user/projects/proposals/invoices/notifications/admin/chat.ts, types.ts
+src/api/            client.ts (axios) + auth/user/projects/invoices/notifications/admin/chat.ts, types.ts
 src/hooks/          useAsync (fetch hook), useAvatar
 src/components/     shared.tsx (Button, Card, Pill, Avatar, ...), ChatWidget, PayOsModal, ...
 src/app/            AppLayout, AdminLayout; screens/ (customer), screens/admin/
@@ -97,7 +97,7 @@ Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md
    `npm run lint` has pre-existing errors; do not add new ones.
 2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
 3. Tokens in `localStorage`; PayOS routes unguarded.
-4. Unused code: `ScreenProposal`, `proposalsApi`, `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
+4. Unused code: `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
 5. `useAsync` has no abort/dedupe/cache; `PayOsModal` polls full `GET /api/invoices`.
 6. Admin actions (advance stage, assign lead, mark notification read) lack catch; no error boundary or toast system.
 7. Theme and language are not persisted; accessibility not audited (clickable `div` rows).

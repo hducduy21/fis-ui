@@ -46,7 +46,6 @@ export function ScreenSettings({ t }: { t: TFn }) {
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
   const [notifs, setNotifs] = useState<NotificationPreferenceResponse>({
-    proposalReady: true, proposalReadyEmail: true,
     stageChanges: true, stageChangesEmail: true,
     paymentReceipts: true, paymentReceiptsEmail: true,
     teamMessages: true,
