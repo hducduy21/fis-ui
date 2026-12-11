@@ -77,3 +77,33 @@ describe('ChatWidget send at token expiry (BUG-046)', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/not sent/i)
   })
 })
+
+describe('ChatWidget layout and labels (BUG-061, BUG-062)', () => {
+  beforeEach(() => {
+    h.fake = createFakeChat()
+    Element.prototype.scrollIntoView = vi.fn()
+    setSession({ token: 't', refreshToken: 'r', userId: 'me', email: 'a@b.c', fullName: 'Me', role: 'CUSTOMER' })
+  })
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
+
+  it('fits a 375px viewport: no fixed 380px width, 16px side gutters below `sm`', async () => {
+    await openChannelAndType('')
+    const panel = screen.getByTestId('chat-panel')
+    expect(panel.style.width).toBe('')
+    expect(panel.style.right).toBe('')
+    expect(panel.className).toMatch(/(^| )left-4( |$)/)
+    expect(panel.className).toMatch(/(^| )right-4( |$)/)
+    expect(panel.className).toMatch(/sm:w-\[380px\]/)
+  })
+
+  it('names the icon buttons and the message box', async () => {
+    await openChannelAndType('hi')
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to channels' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close chat' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeTruthy()
+  })
+})

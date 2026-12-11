@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BUDGET_MAX, CHAT_MAX, cleanFeatures, fieldErrorsText, isBudgetOutOfRange, maxLengthOf, stepOfField } from './projectLimits'
+import { BUDGET_MAX, CHAT_MAX, WIZARD_ERROR_FIELDS, cleanFeatures, fieldErrorsText, isBudgetOutOfRange, localizeProjectFieldErrors, maxLengthOf, stepOfField } from './projectLimits'
+import { makeT } from './i18n'
 
 describe('projectLimits', () => {
   it('mirrors SD §9 sizes', () => {
@@ -28,7 +29,9 @@ describe('projectLimits', () => {
     expect(stepOfField('entityEmail')).toBe(0)
     expect(stepOfField('name')).toBe(1)
     expect(stepOfField('features[0]')).toBe(2)
-    expect(stepOfField('budget')).toBe(2)
+    // The budget input is on the project step (1), not the details step.
+    expect(stepOfField('budget')).toBe(1)
+    expect(stepOfField('contractType')).toBe(3)
   })
 
   it('maps server keys (JSON names, list items under `features`) to steps', () => {
@@ -37,7 +40,31 @@ describe('projectLimits', () => {
     expect(stepOfField('entityPhone')).toBe(0)
     expect(stepOfField('entityUserPosition')).toBe(0)
     expect(stepOfField('type')).toBe(1)
-    expect(stepOfField('budget')).toBe(2)
+    expect(stepOfField('budget')).toBe(1)
+  })
+
+  it('localizes server field errors per field, never the raw backend text (BUG-062)', () => {
+    const en = makeT('en')
+    const vi = makeT('vi')
+    const out = localizeProjectFieldErrors({ description: 'is required', 'features[3]': 'must not be blank', foo: 'bad' }, en)
+    expect(out).toEqual({
+      description: en('projectErrors.field.description'),
+      features: en('projectErrors.field.features'),
+      foo: en('projectErrors.field.generic'),
+    })
+    expect(Object.values(out).join(' ')).not.toMatch(/is required|must not be blank/)
+    expect(localizeProjectFieldErrors({ name: 'x' }, vi).name).toBe(vi('projectErrors.field.name'))
+    expect(vi('projectErrors.field.name')).not.toBe(en('projectErrors.field.name'))
+  })
+
+  it('has a translation for every wizard error field in both languages', () => {
+    for (const lang of ['en', 'vi'] as const) {
+      const tr = makeT(lang)
+      for (const f of [...WIZARD_ERROR_FIELDS, 'generic']) {
+        expect(tr(`projectErrors.field.${f}`)).not.toBe(`projectErrors.field.${f}`)
+      }
+      expect(tr('projectErrors.summary')).not.toBe('projectErrors.summary')
+    }
   })
 
   it('has limits for phone and position', () => {

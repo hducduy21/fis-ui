@@ -52,7 +52,7 @@ describe('ScreenNewProject entity position', () => {
 
   it('blocks 256 characters with an error', () => {
     fillEntity('a'.repeat(256))
-    expect(screen.getByRole('alert').textContent).toBe(t('newp_extra.entityPositionTooLong'))
+    expect(document.getElementById('entity-position-error')?.textContent).toBe(t('newp_extra.entityPositionTooLong'))
     expect(position()).toBeTruthy()
   })
 
@@ -62,7 +62,7 @@ describe('ScreenNewProject entity position', () => {
     expect(sent()).not.toHaveProperty('entityUserPosition')
   })
 
-  it('sends the trimmed position and shows the server field error', async () => {
+  it('sends the trimmed position and shows the localized server field error', async () => {
     vi.mocked(projectsApi.create).mockRejectedValue({
       isAxiosError: true,
       response: { data: { data: { fieldErrors: { entityUserPosition: 'server says no' } } } },
@@ -70,7 +70,9 @@ describe('ScreenNewProject entity position', () => {
     fillEntity(' Director ')
     submitRest()
     expect(sent().entityUserPosition).toBe('Director')
-    expect((await screen.findByRole('alert')).textContent).toBe('server says no')
+    await screen.findByText(t('projectErrors.field.entityUserPosition'))
+    expect(screen.queryByText('server says no')).toBeNull()
+    expect(position().getAttribute('aria-describedby')).toBe('entity-position-error')
   })
 })
 
@@ -158,5 +160,115 @@ describe('ScreenNewProject currency', () => {
     click(t('newp_extra.contracts.FIXED_PRICE.l'))
     click(t('newp_extra.placeOrder'))
     expect(projectsApi.create).not.toHaveBeenCalled()
+  })
+})
+
+const rejectWith = (fieldErrors: Record<string, string>) =>
+  vi.mocked(projectsApi.create).mockRejectedValue({
+    isAxiosError: true,
+    response: { status: 400, data: { success: false, code: 'VALIDATION_ERROR', message: 'Validation failed', data: { fieldErrors } } },
+  })
+
+/** The element an input points to with aria-describedby. */
+const describedBy = (el: HTMLElement) => document.getElementById(el.getAttribute('aria-describedby') ?? '')
+
+describe('ScreenNewProject accessibility and server field errors (BUG-062)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+  })
+  afterEach(cleanup)
+
+  it('labels every entity input', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    for (const label of [
+      t('newp_extra.entityNameLabel'),
+      t('newp_extra.entityPositionLabel'),
+      t('newp_extra.entityAddressLabel'),
+      t('newp_extra.entityPhoneLabel'),
+      t('newp_extra.entityEmailLabel'),
+      t('newp_extra.entityTaxLabel'),
+      t('newp_extra.entityTimezoneLabel'),
+      t('projectErrors.phonePrefix'),
+    ]) {
+      expect(screen.getByLabelText(label, { exact: false })).toBeTruthy()
+    }
+    for (const input of document.querySelectorAll('input, textarea, select')) {
+      const id = input.getAttribute('id')
+      const named = input.getAttribute('aria-label') || (id && document.querySelector(`label[for="${id}"]`))
+      expect(named, `unlabelled ${input.outerHTML}`).toBeTruthy()
+    }
+  })
+
+  it('labels the project step inputs', () => {
+    fillEntity('')
+    expect(screen.getByLabelText(t('newp.name_l'), { exact: false }).tagName).toBe('INPUT')
+    expect(screen.getByLabelText(t('newp_extra.describeLabel'), { exact: false }).tagName).toBe('TEXTAREA')
+    expect(screen.getByRole('group', { name: (n) => n.includes(t('newp_extra.timelineLabel')) })).toBeTruthy()
+    expect(screen.getByRole('group', { name: (n) => n.includes(t('newp_extra.productTypeLabel')) })).toBeTruthy()
+  })
+
+  it('shows a localized server error at the field, linked via aria, and clears it on edit', async () => {
+    rejectWith({ description: 'is required' })
+    fillEntity('')
+    submitRest()
+    // Back on the project step, where the description is.
+    const desc = await screen.findByLabelText(t('newp_extra.describeLabel'), { exact: false })
+    expect(desc.getAttribute('aria-invalid')).toBe('true')
+    expect(describedBy(desc)?.textContent).toBe(t('projectErrors.field.description'))
+    expect(screen.getByRole('alert').textContent).toBe(t('projectErrors.summary'))
+    expect(screen.queryByText(/is required/)).toBeNull()
+    expect(screen.queryByText(/description:/)).toBeNull()
+
+    type(desc, 'A better shop')
+    expect(desc.getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByText(t('projectErrors.field.description'))).toBeNull()
+  })
+
+  it('shows the error in Vietnamese with the vi dictionary', async () => {
+    const vi_ = makeT('vi')
+    rejectWith({ name: 'must be at most 255 characters' })
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={vi_} />
+      </MemoryRouter>,
+    )
+    click(vi_(`newp_extra.entityTypes.${entity}.l`))
+    type(screen.getByPlaceholderText(vi_(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    type(screen.getByPlaceholderText('901 234 567'), '901234567')
+    click(vi_('common.continue'))
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText(vi_('newp_extra.descPh')), 'A shop')
+    click(vi_('newp_extra.timelines.URGENT.l'))
+    click(vi_('newp.types.website.l'))
+    click(vi_('common.continue'))
+    click(vi_('newp_extra.skipStep'))
+    click(vi_('newp_extra.contracts.FIXED_PRICE.l'))
+    click(vi_('newp_extra.placeOrder'))
+    const name = await screen.findByLabelText(vi_('newp.name_l'), { exact: false })
+    expect(describedBy(name)?.textContent).toBe(vi_('projectErrors.field.name'))
+    expect(screen.queryByText(/must be at most/)).toBeNull()
+  })
+
+  it('opens the details section and links a features error to its input', async () => {
+    rejectWith({ 'features[2]': 'must not be blank' })
+    fillEntity('')
+    submitRest()
+    const input = await screen.findByLabelText(t('newp_extra.featuresNeeded'), { exact: false })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(describedBy(input)?.textContent).toBe(t('projectErrors.field.features'))
+  })
+
+  it('returns to the project step for a budget error', async () => {
+    rejectWith({ budget: 'must be at most 2 decimals' })
+    fillEntity('')
+    submitRest()
+    const budget = await screen.findByRole('textbox', { name: t('newp_extra.budgetLabel') })
+    expect(describedBy(budget)?.textContent).toBe(t('projectErrors.field.budget'))
   })
 })

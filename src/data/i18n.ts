@@ -3,6 +3,33 @@ export type AppLang = 'en' | 'vi'
 const APP_I18N = {
   en: {
     org_label: 'FIS Studio',
+    projectErrors: {
+      summary: 'Please check the highlighted fields.',
+      phonePrefix: 'Country code',
+      field: {
+        entityType: 'Choose who is ordering the project.',
+        entityName: 'Enter the name (up to 255 characters).',
+        entityAddress: 'Address must be at most 500 characters.',
+        entityPhone: 'Enter a valid phone number (up to 20 characters including the country code).',
+        entityEmail: 'Enter a valid email address (up to 255 characters).',
+        entityTaxId: 'Tax ID must be at most 50 characters.',
+        entityTimezone: 'Time zone must be at most 64 characters.',
+        entityUserPosition: 'Position must be at most 255 characters.',
+        name: 'Enter the project name (up to 255 characters).',
+        description: 'Describe the project (up to 10,000 characters).',
+        timeline: 'Choose a timeline.',
+        type: 'Choose a product type.',
+        budget: 'Budget must be between 0 and 9,999,999,999.99 with at most 2 decimals.',
+        budgetCurrency: 'Choose VND or USD.',
+        currentWebsiteUrl: 'Website URL must be at most 2048 characters.',
+        styleDescription: 'Style description must be at most 5,000 characters.',
+        styleReferenceUrl: 'Reference URL must be at most 2048 characters.',
+        features: 'Up to 50 features, each 1 to 255 characters.',
+        expectedUsers: 'Expected users must be at most 500 characters.',
+        contractType: 'Choose a contract type.',
+        generic: 'This value is invalid.',
+      },
+    },
     authErrors: {
       generic: 'Something went wrong. Please try again.',
       code: {
@@ -932,6 +959,33 @@ const APP_I18N = {
 
   vi: {
     org_label: 'FIS Studio',
+    projectErrors: {
+      summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
+      phonePrefix: 'Mã quốc gia',
+      field: {
+        entityType: 'Chọn đơn vị đặt dự án.',
+        entityName: 'Nhập tên (tối đa 255 ký tự).',
+        entityAddress: 'Địa chỉ tối đa 500 ký tự.',
+        entityPhone: 'Nhập số điện thoại hợp lệ (tối đa 20 ký tự kể cả mã quốc gia).',
+        entityEmail: 'Nhập địa chỉ email hợp lệ (tối đa 255 ký tự).',
+        entityTaxId: 'Mã số thuế tối đa 50 ký tự.',
+        entityTimezone: 'Múi giờ tối đa 64 ký tự.',
+        entityUserPosition: 'Chức vụ tối đa 255 ký tự.',
+        name: 'Nhập tên dự án (tối đa 255 ký tự).',
+        description: 'Mô tả dự án (tối đa 10.000 ký tự).',
+        timeline: 'Chọn tiến độ.',
+        type: 'Chọn loại sản phẩm.',
+        budget: 'Ngân sách từ 0 đến 9.999.999.999,99, tối đa 2 chữ số thập phân.',
+        budgetCurrency: 'Chọn VND hoặc USD.',
+        currentWebsiteUrl: 'URL website tối đa 2048 ký tự.',
+        styleDescription: 'Mô tả phong cách tối đa 5.000 ký tự.',
+        styleReferenceUrl: 'URL tham khảo tối đa 2048 ký tự.',
+        features: 'Tối đa 50 tính năng, mỗi tính năng từ 1 đến 255 ký tự.',
+        expectedUsers: 'Số người dùng dự kiến tối đa 500 ký tự.',
+        contractType: 'Chọn loại hợp đồng.',
+        generic: 'Giá trị không hợp lệ.',
+      },
+    },
     authErrors: {
       generic: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
       code: {

@@ -312,6 +312,7 @@ export function ChatWidget() {
       <button
         onClick={() => (open ? handleClose() : openWidget())}
         title="Chat with FIS team"
+        aria-label="Chat with FIS team"
         style={{
           position: 'fixed', bottom: 28, right: 28, zIndex: 1000,
           width: 56, height: 56, borderRadius: 28,
@@ -344,9 +345,11 @@ export function ChatWidget() {
 
       {/* Chat popup */}
       {open && (
-        <div style={{
-          position: 'fixed', bottom: 96, right: 28, zIndex: 1000,
-          width: 380, height: 520,
+        // BUG-061: full width minus a 16px gutter on phones (375px), fixed 380px from `sm` up.
+        <div
+          data-testid="chat-panel"
+          className="fixed bottom-24 left-4 right-4 z-[1000] h-[min(520px,calc(100dvh-112px))] sm:left-auto sm:right-7 sm:w-[380px]"
+          style={{
           background: 'var(--app-surface)',
           border: '1px solid var(--app-border)',
           borderRadius: 16,
@@ -365,6 +368,7 @@ export function ChatWidget() {
             {inChat ? (
               <button
                 onClick={handleBack}
+                aria-label="Back to channels"
                 style={{
                   width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                   background: 'rgba(255,255,255,.15)', border: 'none',
@@ -388,6 +392,7 @@ export function ChatWidget() {
             </div>
             <button
               onClick={handleClose}
+              aria-label="Close chat"
               style={{
                 width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                 background: 'rgba(255,255,255,.15)', border: 'none',
@@ -527,6 +532,7 @@ export function ChatWidget() {
                   onKeyDown={handleKeyDown}
                   maxLength={CHAT_MAX}
                   placeholder="Message…"
+                  aria-label="Message"
                   disabled={!connected}
                   rows={1}
                   style={{
@@ -546,6 +552,7 @@ export function ChatWidget() {
                 <button
                   onClick={sendMessage}
                   disabled={!canSend}
+                  aria-label="Send message"
                   style={{
                     width: 34, height: 34, borderRadius: 10, flexShrink: 0,
                     background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)',
