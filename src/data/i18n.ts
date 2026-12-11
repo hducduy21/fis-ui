@@ -444,6 +444,8 @@ const APP_I18N = {
       authAppDesc: 'Google Authenticator, Authy, etc.',
       setup: 'Set up',
       notifPrefs: 'Notification preferences',
+      notifLoadFailed: 'Could not load your notification preferences. Retry before changing them.',
+      notifLoading: 'Loading notification preferences…',
       savePrefs: 'Save preferences',
       np: {
         stageChanges: { l: 'Stage changes', d: 'In-app: project stage advances' },
@@ -1427,6 +1429,8 @@ const APP_I18N = {
       authAppDesc: 'Google Authenticator, Authy, v.v.',
       setup: 'Cài đặt',
       notifPrefs: 'Tuỳ chọn thông báo',
+      notifLoadFailed: 'Không tải được tuỳ chọn thông báo. Vui lòng thử lại trước khi thay đổi.',
+      notifLoading: 'Đang tải tuỳ chọn thông báo…',
       savePrefs: 'Lưu tuỳ chọn',
       np: {
         stageChanges: { l: 'Đổi giai đoạn', d: 'Trong app: dự án chuyển giai đoạn' },
