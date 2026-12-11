@@ -48,6 +48,17 @@ const APP_I18N = {
         generic: 'This value is invalid.',
       },
     },
+    leadErrors: {
+      generic: 'Could not assign the project lead. Please try again.',
+      code: {
+        INVALID_LEAD: 'The project lead must be an admin.',
+        USER_NOT_FOUND: 'No user found with this ID.',
+        PROJECT_NOT_FOUND: 'This project no longer exists.',
+        VALIDATION_ERROR: 'Enter the lead user ID.',
+        MALFORMED_REQUEST_BODY: 'Enter a valid user ID.',
+        INVALID_REQUEST_PARAMETER: 'Enter a valid user ID.',
+      },
+    },
     nav: {
       dashboard: 'Dashboard',
       projects: 'Projects',
@@ -1002,6 +1013,17 @@ const APP_I18N = {
         companyName: 'Tên công ty tối đa 255 ký tự.',
         displayTitle: 'Chức danh tối đa 255 ký tự.',
         generic: 'Giá trị không hợp lệ.',
+      },
+    },
+    leadErrors: {
+      generic: 'Không thể phân công trưởng dự án. Vui lòng thử lại.',
+      code: {
+        INVALID_LEAD: 'Trưởng dự án phải là quản trị viên.',
+        USER_NOT_FOUND: 'Không tìm thấy người dùng với ID này.',
+        PROJECT_NOT_FOUND: 'Dự án này không còn tồn tại.',
+        VALIDATION_ERROR: 'Nhập ID người dùng làm trưởng dự án.',
+        MALFORMED_REQUEST_BODY: 'Nhập ID người dùng hợp lệ.',
+        INVALID_REQUEST_PARAMETER: 'Nhập ID người dùng hợp lệ.',
       },
     },
     nav: {

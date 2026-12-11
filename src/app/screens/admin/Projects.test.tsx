@@ -70,24 +70,50 @@ describe('ScreenAdminProjects assign lead errors (US-14)', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the INVALID_LEAD message in the popover', async () => {
-    vi.mocked(adminApi.assignLead).mockRejectedValue({
-      isAxiosError: true,
-      response: {
-        status: 400,
-        data: { message: 'The project lead must be an admin', code: 'INVALID_LEAD' },
-      },
-    })
+  async function assignWith(tt: typeof t, error: unknown) {
+    vi.mocked(adminApi.assignLead).mockRejectedValue(error)
     render(
       <MemoryRouter>
-        <ScreenAdminProjects t={t} />
+        <ScreenAdminProjects t={tt} />
       </MemoryRouter>,
     )
-    fireEvent.click(await screen.findByTitle(t('admin.projects.assignLead')))
-    fireEvent.change(screen.getByPlaceholderText(t('admin.projects.assignLeadPlaceholder')), {
+    fireEvent.click(await screen.findByTitle(tt('admin.projects.assignLead')))
+    fireEvent.change(screen.getByPlaceholderText(tt('admin.projects.assignLeadPlaceholder')), {
       target: { value: 'u1' },
     })
-    fireEvent.click(screen.getByText(t('admin.projects.save')))
-    expect((await screen.findByRole('alert')).textContent).toBe('The project lead must be an admin')
+    fireEvent.click(screen.getByText(tt('admin.projects.save')))
+    return (await screen.findByRole('alert')).textContent
+  }
+
+  const invalidLead = {
+    isAxiosError: true,
+    response: {
+      status: 400,
+      data: { success: false, message: 'The project lead must be an admin', code: 'INVALID_LEAD' },
+    },
+  }
+
+  it('shows the localized INVALID_LEAD message in Vietnamese, never the backend text (BUG-065)', async () => {
+    const vi_ = makeT('vi')
+    expect(await assignWith(vi_, invalidLead)).toBe(vi_('leadErrors.code.INVALID_LEAD'))
+    expect(vi_('leadErrors.code.INVALID_LEAD')).toBe('Trưởng dự án phải là quản trị viên.')
+  })
+
+  it('maps USER_NOT_FOUND to its localized message (BUG-065)', async () => {
+    const vi_ = makeT('vi')
+    const text = await assignWith(vi_, {
+      isAxiosError: true,
+      response: { status: 404, data: { success: false, message: 'User not found', code: 'USER_NOT_FOUND' } },
+    })
+    expect(text).toBe(vi_('leadErrors.code.USER_NOT_FOUND'))
+  })
+
+  it('falls back to a generic localized message for unknown codes (BUG-065)', async () => {
+    const vi_ = makeT('vi')
+    const text = await assignWith(vi_, {
+      isAxiosError: true,
+      response: { status: 500, data: { success: false, message: 'An unexpected error occurred', code: 'INTERNAL_ERROR' } },
+    })
+    expect(text).toBe(vi_('leadErrors.generic'))
   })
 })

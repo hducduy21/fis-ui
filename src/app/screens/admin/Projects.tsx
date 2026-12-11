@@ -7,6 +7,7 @@ import { formatMoney } from '../../../data/money'
 import { canAdvanceStage } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
+import { leadErrorMessage } from '../../../data/leadErrors'
 import type { ProjectSummaryResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
@@ -93,8 +94,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
       setLeadValue('')
       refetch()
     } catch (err) {
-      const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
-      setLeadError(message || t('common.saveFailed'))
+      setLeadError(leadErrorMessage(err, t))
     } finally {
       setBusyId(null)
     }

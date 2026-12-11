@@ -19,6 +19,7 @@ import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
+import { leadErrorMessage } from '../../../data/leadErrors'
 import { projectsApi } from '../../../api/projects'
 import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
@@ -278,7 +279,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     }
   }
 
-  async function runAction(action: () => Promise<unknown>, onDone?: () => void) {
+  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string) {
     setBusy(true)
     setMessage(null)
     try {
@@ -286,7 +287,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       onDone?.()
       refreshAll()
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      setMessage({ ok: false, text: toErrorText ? toErrorText(err) : errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
     } finally {
       setBusy(false)
     }
@@ -486,7 +487,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input value={leadValue} onChange={(e) => setLeadValue(e.target.value)} placeholder={t('admin.projects.assignLeadPlaceholder')} style={inputStyle} />
                   <button disabled={busy || !leadValue.trim()} style={{ ...primaryBtn, opacity: busy || !leadValue.trim() ? 0.6 : 1, whiteSpace: 'nowrap' }}
-                    onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''))}>
+                    onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''), (err) => leadErrorMessage(err, t))}>
                     {t('admin.projects.assignLead')}
                   </button>
                 </div>
