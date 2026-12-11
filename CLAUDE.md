@@ -43,6 +43,7 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`.
 - Backend envelope: `{success, data, message}`; show `response.data.message` for errors.
 - Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`, always created with `createChatClient` (`src/api/stompAuth.ts`, US-6): `beforeConnect` uses the current session token; on ERROR frame (code in `message` header, e.g. `TOKEN_EXPIRED`) or socket close it runs the shared `refreshAccessToken()` (`api/client.ts`) then reconnects with backoff, capped at 5 consecutive failures; `ACCOUNT_BANNED`/`ACCOUNT_DISABLED` -> `forceLogout()` (no retry).
+- Chat sends go through `createChatOutbox` (`src/api/chatOutbox.ts`, BUG-046): a SEND is tracked until its own echo on `/topic/channel/{id}`; after ERROR `TOKEN_EXPIRED` it is resent once when the client reconnects (flushed after the topic re-subscribe); otherwise it is put back into the input with a visible error (`role="alert"`).
 - Contract: `../openapi.yaml` is the source of truth. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
 
 ## Stage/step model (epic-3 Contract Signing)
