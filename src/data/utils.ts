@@ -1,8 +1,9 @@
-import type { ProjectStage, ProjectType, ProjectSummaryResponse, PriceConfirmationStatus } from '../api/types'
+import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse } from '../api/types'
+import { STAGES } from './mock'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
-  'REQUIREMENTS', 'SIGN_OFF', 'BUILD', 'HANDOVER',
+  'REQUIREMENTS', 'CONFIRM', 'BUILD', 'HANDOVER',
 ]
 
 export function stageIndex(stage: ProjectStage): number {
@@ -65,26 +66,25 @@ export function isValidPhone(phone: string): boolean {
 
 const VND_GROUPING = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
 
-/** All money in the app is VND, e.g. `1.000.000 VND`. */
+/** For amounts that are always VND (aggregate totals). Project amounts use `formatMoney`. */
 export function formatVND(amount: number): string {
   return `${VND_GROUPING.format(amount)} VND`
-}
-
-/** For money inputs: keeps only digits and groups them with dots while typing, e.g. `1000000` → `1.000.000`. */
-export function formatAmountInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '')
-  return digits ? VND_GROUPING.format(Number(digits)) : ''
-}
-
-/** Turns a money input value back into the plain number sent to the API, e.g. `1.000.000` → `1000000`. */
-export function parseAmountInput(value: string): number | undefined {
-  const digits = value.replace(/\D/g, '')
-  return digits ? Number(digits) : undefined
 }
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+/** For date-only values (`YYYY-MM-DD`): includes the year and never shifts with the time zone. */
+export function formatCalendarDate(date: string | null | undefined): string {
+  if (!date) return '—'
+  return new Date(date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 }
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
@@ -108,11 +108,6 @@ export function base64ToBlob(base64: string, mimeType: string): Blob {
   return new Blob([bytes], { type: mimeType })
 }
 
-/** Falls back to a status derived from `price` for projects that predate `priceConfirmationStatus`. */
-export function priceStatusOf(p: ProjectSummaryResponse): PriceConfirmationStatus {
-  return p.priceConfirmationStatus ?? (p.price == null ? 'ESTIMATING' : 'CONFIRMED')
-}
-
 export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 
 /** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
@@ -121,4 +116,11 @@ export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   if (p.dueDate && new Date(p.dueDate) < new Date() && p.stage !== 'HANDOVER') return 'overdue'
   if (p.paid < p.price) return 'unpaid'
   return null
+}
+
+/** Colour for a project: cancelled/completed override the stage colour so finished projects stand out. */
+export function projectColor(stage: number, status?: ProjectStatus | null): string {
+  if (status === 'CANCELLED') return 'var(--status-cancelled)'
+  if (status === 'COMPLETED') return 'var(--status-completed)'
+  return STAGES[stage].color
 }

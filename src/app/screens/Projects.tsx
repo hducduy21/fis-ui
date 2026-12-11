@@ -1,12 +1,19 @@
 import { useState, useCallback, useRef } from 'react'
-import { useNavigate, useParams, Navigate } from 'react-router-dom'
+import { useNavigate, useParams, Navigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, formatVND, priceStatusOf } from '../../data/utils'
+import { ActivityChanges } from '../../components/ActivityChanges'
+import { ContractNotice } from '../../components/ContractNotice'
+import { ContractSummary } from '../../components/ContractSummary'
+import { ProjectSpecList } from '../../components/ProjectSpecList'
+import { EntitySummary } from '../../components/EntitySummary'
+import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
+import { depositOf, formatMoney } from '../../data/money'
+import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
 
 const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
@@ -90,15 +97,15 @@ export function ScreenProjects({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1 }}>{p.code} · {getTypeLabel(p.type, t)}</div>
                 </div>
               </div>
-              <div><StageBadge stage={idx} size="sm" t={t} /></div>
+              <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${p.progress}%`, background: STAGES[idx].color, borderRadius: 2 }} />
+                  <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 500 }}>{formatDate(p.dueDate)}</div>
-              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : '—'}</div>
+              <div style={{ textAlign: 'right', fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : '—'}</div>
               <div style={{ color: 'var(--app-ink3)', display: 'flex', justifyContent: 'flex-end' }}><Ico.more style={{ fontSize: 18 }} /></div>
             </div>
           )
@@ -173,11 +180,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   if (error || !project) return <Navigate to="/app/projects" replace />
 
   const p = project
-  const priceStatus = priceStatusOf(p)
+  const priceState = priceStateOf(p)
 
   async function handlePriceDecision(status: 'CONFIRMED' | 'RE_ESTIMATE') {
     const question = status === 'CONFIRMED'
-      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatVND(p.price) : '—' })
+      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatMoney(p.price, p.currency) : '—' })
       : t('detail.reEstimateConfirm')
     if (!window.confirm(question)) return
     setPriceError('')
@@ -188,6 +195,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       else setPriceError(result.message || t('common.saveFailed'))
     } catch (err) {
       setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
+      // 409: the step moved on elsewhere (e.g. another tab), so reload it.
+      if (axios.isAxiosError(err) && err.response?.status === 409) refetchProject()
     } finally {
       setSubmittingPrice(false)
     }
@@ -213,11 +222,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-              <StageBadge stage={idx} size="sm" t={t} />
+              <StageBadge stage={idx} status={p.status} size="sm" t={t} />
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatVND(p.price) : ''}</p>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatMoney(p.price, p.currency) : ''}</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -230,7 +239,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
-            <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: stage.color }}>{t('stage.' + stage.key)}</div>
+            <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
+            {p.status === 'ACTIVE' && p.step && (
+              <div className="mt-1 text-[13px] font-semibold text-(--app-ink)">{stepLabel(p.step, t)}</div>
+            )}
             <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{p.progress}{t('detail.complete')} {formatDate(p.dueDate)}</div>
           </div>
           {p.leadName && (
@@ -246,7 +258,17 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             </div>
           )}
         </div>
-        <StagePipeline stage={idx} t={t} />
+        <StagePipeline stage={idx} status={p.status} t={t} />
+        <ContractNotice project={p} t={t} />
+        <ContractSummary contract={p.contract} t={t} className="mt-4" />
+        {p.contractAvailable && (
+          <Link
+            to={`/app/projects/${p.id}/contract`}
+            className="mt-3 inline-block text-[13px] font-semibold text-(--blue-600)"
+          >
+            {t('contractView.link')}
+          </Link>
+        )}
       </Card>
 
       {highlightLinks && (
@@ -272,6 +294,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         </Card>
       )}
 
+      <div className="mb-[18px] flex flex-col gap-[18px]">
+        <ProjectSpecList kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} />
+        <ProjectSpecList kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} />
+      </div>
+
       <div className="rsp-grid-side" style={{ gap: 18 }}>
         {/* Activity */}
         <Card pad={0}>
@@ -291,6 +318,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                     <div style={{ fontSize: 13.5, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                       <span style={{ fontWeight: 600 }}>{a.actorName}</span> <span style={{ color: 'var(--app-ink2)' }}>{a.action}</span>
                     </div>
+                    <ActivityChanges changes={a.changes} t={t} />
                     <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                   </div>
                 </div>
@@ -320,6 +348,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </div>
             </Card>
           )}
+
+          <EntitySummary project={p} t={t} />
 
           {/* References / files */}
           <Card pad={0}>
@@ -378,25 +408,30 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           {/* Payment */}
           <Card pad={20}>
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 14 }}>{t('detail.payment')}</h3>
-            {priceStatus !== 'CONFIRMED' && (
-              <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: priceStatus === 'WAITING_CONFIRMATION' ? 'color-mix(in oklab, var(--blue-600) 8%, transparent)' : 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
-                <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.5 }}>{t(`detail.priceStatus.${priceStatus}`)}</div>
-                {priceStatus === 'WAITING_CONFIRMATION' && p.price != null && (
+            {priceState !== 'CONFIRMED' && (
+              <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, background: priceState === 'WAITING_CONFIRMATION' ? 'color-mix(in oklab, var(--blue-600) 8%, transparent)' : 'var(--ink-50)', border: '1px solid var(--app-border)' }}>
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.5 }}>{t(`detail.priceStatus.${priceState}`)}</div>
+                {canDecidePrice(p) && p.price != null && (
                   <>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
-                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatVND(p.price)}</div>
+                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatMoney(p.price, p.currency)}</div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <Button size="sm" onClick={() => handlePriceDecision('CONFIRMED')} disabled={submittingPrice}>{t('detail.confirmPrice')}</Button>
                       <Button kind="secondary" size="sm" onClick={() => handlePriceDecision('RE_ESTIMATE')} disabled={submittingPrice}>{t('detail.reEstimate')}</Button>
                     </div>
                   </>
                 )}
-                {priceError && <div style={{ fontSize: 12.5, color: '#DC2626', marginTop: 10 }}>{priceError}</div>}
               </div>
             )}
+            {/* Outside the status box so it survives a refetch that removes the box. */}
+            {priceError && <div role="alert" className="mb-4 text-[12.5px] text-red-600">{priceError}</div>}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatVND(p.paid)}</span>
-              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatVND(p.price) : '—'}</span>
+              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(p.paid, p.currency)}</span>
+              <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
+            </div>
+            <div className="mb-3 flex justify-between gap-3 text-[13px]">
+              <span className="text-(--app-ink2)">{t('contractLock.days')}</span>
+              <span data-testid="development-days" className="font-semibold text-(--app-ink) tabular-nums">{p.developmentDays ?? '—'}</span>
             </div>
             <div style={{ height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
               <div style={{ height: '100%', width: `${p.price != null ? (p.paid / p.price) * 100 : 0}%`, background: 'linear-gradient(90deg, var(--blue-500), var(--blue-700))', borderRadius: 3 }} />
@@ -407,14 +442,14 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                   <Ico.check style={{ fontSize: 14, color: 'var(--stage-handover)' }} />
                   <span style={{ color: 'var(--app-ink)' }}>{t('detail.deposit')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price / 2) : '—'}</span>
+                <span style={{ color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(depositOf(p.price, p.currency), p.currency) : '—'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 14, height: 14, borderRadius: 7, border: '1.5px dashed var(--app-ink3)' }} />
                   <span style={{ color: 'var(--app-ink2)' }}>{t('detail.finalBalance')}</span>
                 </div>
-                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price - p.paid) : '—'}</span>
+                <span style={{ color: 'var(--app-ink2)', fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price - depositOf(p.price, p.currency), p.currency) : '—'}</span>
               </div>
             </div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 14 }}>{t('detail.finalNote')}</div>

@@ -1,3 +1,5 @@
+import type { ProjectCurrency } from '../data/money'
+
 export type ProjectType =
   | 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
 
@@ -10,16 +12,20 @@ export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'FIS_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
-export type ProjectStage = 'REQUIREMENTS' | 'SIGN_OFF' | 'BUILD' | 'HANDOVER'
+export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-export type PriceConfirmationStatus = 'ESTIMATING' | 'WAITING_CONFIRMATION' | 'CONFIRMED' | 'RE_ESTIMATE'
-export type ProjectFeature =
-  | 'CONTACT' | 'BLOG' | 'CMS' | 'FAQ' | 'GALLERY' | 'TESTIMONIALS' | 'COUNTDOWN' | 'SEARCH' | 'NEWSLETTER'
-  | 'SHOP' | 'BOOKING' | 'PAYMENT' | 'SUBSCRIPTION' | 'WISHLIST' | 'COMPARISON' | 'LOYALTY' | 'AFFILIATE'
-  | 'AUTH' | 'SOCIAL_LOGIN' | 'DASHBOARD' | 'FORUM' | 'REVIEWS' | 'LIVE_CHAT' | 'CHAT'
-  | 'VIDEO' | 'MAP' | 'DARK_MODE' | 'PWA' | 'ACCESSIBILITY'
-  | 'ANALYTICS' | 'PUSH_NOTIFICATION' | 'FILE_UPLOAD' | 'API_INTEGRATION' | 'I18N' | 'CAREERS'
-
+export type ProjectStep =
+  | 'REQUIREMENT_ANALYSIS'
+  | 'CONFIRM_PRICE_ESTIMATING'
+  | 'CONFIRM_PRICE_WAITING_CONFIRMATION'
+  | 'CONFIRM_PRICE_CONFIRMED'
+  | 'CONFIRM_PRICE_RE_ESTIMATE'
+  | 'CONFIRM_CONTRACT_GENERATING'
+  | 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+  | 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
+  | 'CONFIRM_CONTRACT_SIGNED'
+export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
@@ -43,6 +49,7 @@ export interface UserProfileResponse {
   avatarHue: number
   createdAt: string
   privacyPolicyAccepted: boolean | null
+  signerInfo?: SignerInfo | null
 }
 
 export interface NotificationPreferenceResponse {
@@ -68,8 +75,10 @@ export interface ProjectSummaryResponse {
   status: ProjectStatus
   progress: number
   budget: number | null
+  /** Project currency of budget, price, paid and invoices; missing means VND. */
+  currency?: string | null
   price: number | null
-  priceConfirmationStatus?: PriceConfirmationStatus | null
+  step?: ProjectStep | null
   paid: number
   dueDate: string | null
   leadName: string | null
@@ -88,18 +97,95 @@ export interface ProjectReferenceResponse {
   content?: string | null
 }
 
+export interface ActivityChange {
+  field: string
+  oldValue: string | null
+  newValue: string | null
+}
+
 export interface ProjectActivityResponse {
   id: string
   actorName: string
   action: string
+  /** Field-level diff for this activity; null/absent for entries without tracked changes. */
+  changes?: ActivityChange[] | null
   createdAt: string
+}
+
+export type ContractSignerIdType = 'CCCD' | 'PASSPORT' | 'OTHER'
+
+export interface ContractSigner {
+  name?: string
+  idType?: ContractSignerIdType
+  idTitle?: string
+  idNumber?: string
+  phone?: string
+  email?: string
+  address?: string
+}
+
+/** Body of `POST /api/projects/{id}/contract/regenerate`; every field is required. */
+export interface SignerInfoRequest {
+  name: string
+  idType: ContractSignerIdType
+  idNumber: string
+  phone: string
+  email: string
+  address: string
+}
+
+/** Body of `POST /api/projects/{id}/contract/customer-sign`. */
+export interface CustomerSignRequest {
+  /** Base64 PNG without the data URL prefix. */
+  signatureImage: string
+  agreed: boolean
+  signPlace: string
+}
+
+/** Signer info saved on the caller's own profile. */
+export interface SignerInfo {
+  name?: string | null
+  idType?: ContractSignerIdType | null
+  idTitle?: string | null
+  idNumber?: string | null
+  phone?: string | null
+  email?: string | null
+  address?: string | null
+  updatedAt?: string | null
+}
+
+/** Contract record of a project (one per project). */
+export interface ContractInfo {
+  number: string
+  type: ProjectContractType
+  /** `YYYY-MM-DD`; null until the first successful generation. */
+  signDate?: string | null
+  signPlace?: string | null
+  generatedAt?: string | null
+  signerInfoSubmittedAt?: string | null
+  signer?: ContractSigner | null
+}
+
+/** One agreed feature; optional texts are multi-line and stored unchanged. */
+export interface FeatureSpec {
+  name: string
+  description?: string | null
+  acceptance?: string | null
+}
+
+export interface NonFunctionalRequirement {
+  item: string
+  requirement?: string | null
+  testMethod?: string | null
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
   description: string
   targetLaunch: string | null
   audience: string | null
-  features: ProjectFeature[]
+  features: string[]
+  featureSpecs?: FeatureSpec[]
+  nonFunctional?: NonFunctionalRequirement[]
   targetCountries?: string[]
   inspirationUrl?: string | null
   currentWebsiteUrl?: string | null
@@ -115,6 +201,7 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   entityAddress?: string | null
   entityTaxId?: string | null
   entityTimezone?: string | null
+  entityUserPosition?: string | null
   // Project details
   timeline?: ProjectTimeline | null
   budgetCurrency?: string | null
@@ -124,9 +211,20 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   // Collab
   contractType?: ProjectContractType | null
   nda?: boolean | null
+  /** Set with the price; null on older rows. */
+  developmentDays?: number | null
+  /** True once the contract data is frozen. */
+  contractDataLocked?: boolean
+  /** True once the contract PDF has been generated. */
+  contractAvailable?: boolean
+  /** Null until a contract record exists (first generation attempt). */
+  contract?: ContractInfo | null
 }
 
-/** Admin-only partial update. Send only the fields that changed; `null` clears an optional field. */
+/**
+ * Admin-only partial update. Send only the fields that changed. `null`/omitted keeps the value;
+ * `""` clears an optional field.
+ */
 export interface AdminUpdateProjectRequest {
   name?: string
   type?: ProjectType
@@ -139,7 +237,10 @@ export interface AdminUpdateProjectRequest {
   targetLaunch?: string | null
   dueDate?: string | null
   targetCountries?: string[]
-  features?: ProjectFeature[]
+  features?: string[]
+  /** A sent list replaces the stored one; omitted keeps it. */
+  featureSpecs?: FeatureSpec[]
+  nonFunctional?: NonFunctionalRequirement[]
   currentWebsiteUrl?: string | null
   inspirationUrl?: string | null
   entityType?: string | null
@@ -149,8 +250,9 @@ export interface AdminUpdateProjectRequest {
   entityAddress?: string | null
   entityTaxId?: string | null
   entityTimezone?: string | null
-  timeline?: ProjectTimeline | null
-  budget?: number | null
+  entityUserPosition?: string | null
+  timeline?: ProjectTimeline | '' | null
+  budget?: number | '' | null
   styleDescription?: string | null
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
@@ -158,6 +260,11 @@ export interface AdminUpdateProjectRequest {
   nda?: boolean | null
   /** Sent as a whole object: every link key is included whenever any link changes. */
   links?: ProjectLinks
+}
+
+/** `data` of a 400 `VALIDATION_ERROR` response. */
+export interface ValidationErrorData {
+  fieldErrors?: Record<string, string>
 }
 
 export interface ProjectLinks {
@@ -193,6 +300,7 @@ export interface InvoiceResponse {
   projectCode: string
   kind: InvoiceKind
   amount: number
+  currency?: string | null
   status: InvoiceStatus
   paymentMethod: string | null
   paidAt: string | null
@@ -209,9 +317,20 @@ export interface PayOsPaymentResponse {
   expiredAt: string | null
 }
 
-export interface InvoiceStatsResponse {
+/** Money totals keyed by currency code; only currencies that occur, `{}` when there is no data. */
+export type TotalsByCurrency<T> = Partial<Record<string, T>>
+
+export interface InvoiceCurrencyTotals {
   totalPaid: number
   upcomingAmount: number
+}
+
+export interface InvoiceStatsResponse {
+  /** @deprecated VND only, use `byCurrency`. */
+  totalPaid: number
+  /** @deprecated VND only, use `byCurrency`. */
+  upcomingAmount: number
+  byCurrency: TotalsByCurrency<InvoiceCurrencyTotals>
   totalInvoices: number
   upcomingCount: number
 }
@@ -222,6 +341,7 @@ export interface NotificationResponse {
   body: string
   kind: NotificationKind
   projectName: string | null
+  projectId: string | null
   read: boolean
   createdAt: string
 }
@@ -235,7 +355,7 @@ export interface CreateProjectRequest {
   budget?: number
   targetLaunch?: string
   audience?: string
-  features?: ProjectFeature[]
+  features?: string[]
   targetCountries?: string[]
   inspirationUrl?: string
   currentWebsiteUrl?: string
@@ -248,9 +368,10 @@ export interface CreateProjectRequest {
   entityEmail?: string
   entityTaxId?: string
   entityTimezone?: string
+  entityUserPosition?: string
   // Project details
   timeline?: ProjectTimeline
-  budgetCurrency?: string
+  budgetCurrency?: ProjectCurrency
   styleDescription?: string
   styleReferenceUrl?: string
   expectedUsers?: string
@@ -275,13 +396,25 @@ export interface AdminActivityEntry {
   createdAt: string
 }
 
+export interface DashboardCurrencyTotals {
+  collectedAmount: number
+  totalValue: number
+  outstandingAmount: number
+}
+
 export interface AdminDashboardResponse {
-  totalRevenueCollected: number
-  totalRevenueValue: number
+  /** @deprecated VND only, use `byCurrency`. */
+  collectedAmount: number
+  /** @deprecated VND only, use `byCurrency`. */
+  totalValue: number
+  /** @deprecated VND only, use `byCurrency`. */
+  outstandingAmount: number
+  byCurrency: TotalsByCurrency<DashboardCurrencyTotals>
   activeProjectCount: number
   totalProjectCount: number
-  pendingReviewCount: number
-  totalClientCount: number
+  attentionCount: number
+  reviewCount: number
+  clientCount: number
   activeClientCount: number
   pipelineCounts: Partial<Record<ProjectStage, number>>
   needsAttention: ProjectSummaryResponse[]
@@ -293,6 +426,7 @@ export interface ClientProjectSummary {
   code: string
   name: string
   stage: ProjectStage
+  step?: ProjectStep | null
   status: ProjectStatus
 }
 
@@ -305,16 +439,19 @@ export interface ClientSummaryResponse {
   createdAt: string
   projectCount: number
   activeProjectCount: number
-  lifetimeValue: number
+  /** @deprecated VND only, use `byCurrency`. */
+  totalPaid: number
+  byCurrency: TotalsByCurrency<{ totalPaid: number }>
   projects: ClientProjectSummary[]
 }
 
 export interface SetPriceRequest {
   price: number
+  developmentDays: number
 }
 
 export interface PriceConfirmationRequest {
-  status: 'CONFIRMED' | 'RE_ESTIMATE'
+  status: PriceDecision
 }
 
 export interface NotificationPreferenceRequest {

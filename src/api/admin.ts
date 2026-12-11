@@ -27,6 +27,11 @@ export const adminApi = {
       .post<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/lead`, { leadId })
       .then((r) => r.data),
 
+  generateContract: (id: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/generate`)
+      .then((r) => r.data),
+
   invoices: () =>
     apiClient
       .get<ApiResult<InvoiceResponse[]>>('/api/admin/invoices')
@@ -42,8 +47,11 @@ export const adminApi = {
       .patch<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}`, body)
       .then((r) => r.data),
 
-  setPrice: (id: string, price: number) =>
+  setPrice: (id: string, price: number, developmentDays: number) =>
     apiClient
-      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, { price })
+      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/price`, {
+        price,
+        developmentDays,
+      })
       .then((r) => r.data),
 }

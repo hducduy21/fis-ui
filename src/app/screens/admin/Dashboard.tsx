@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { Card, Avatar, Ico } from '../../../components/shared'
 import { STAGES } from '../../../data/mock'
-import { STAGE_ORDER, nameHue, relativeTime, formatVND } from '../../../data/utils'
+import { STAGE_ORDER, nameHue, relativeTime } from '../../../data/utils'
+import { currencyRows, formatMoney, formatTotals } from '../../../data/money'
+import { MoneyTotals } from '../../../components/MoneyTotals'
+import { LoadError } from '../../../components/LoadError'
 import { useAsync } from '../../../hooks/useAsync'
 import { useAuth } from '../../../auth/AuthContext'
 import { adminApi } from '../../../api/admin'
@@ -15,27 +18,80 @@ function Spinner({ t }: { t: TFn }) {
   )
 }
 
+function RevenueRow({
+  t,
+  currency,
+  collected,
+  total,
+  outstanding,
+}: {
+  t: TFn
+  currency: string
+  collected: number
+  total: number
+  outstanding: number
+}) {
+  const percent = total > 0 ? Math.min((collected / total) * 100, 100) : 0
+  return (
+    <section aria-label={currency} className="mb-4">
+      <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
+        <span className="fis-display text-2xl font-bold text-(--app-ink)">
+          {formatMoney(collected, currency)}
+        </span>
+        <span className="text-sm text-(--app-ink2)">/ {formatMoney(total, currency)}</span>
+      </div>
+      <div className="mb-3 h-2 overflow-hidden rounded bg-(--ink-100)">
+        <div
+          className="h-full bg-linear-to-r from-(--stage-handover) to-cyan-500"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <dl className="m-0 flex flex-col gap-2 text-[13px]">
+        <div className="flex items-center justify-between">
+          <dt className="inline-flex items-center gap-2 text-(--app-ink)">
+            <span className="size-[9px] rounded-[3px] bg-(--stage-handover)" />
+            {t('admin.dash.collected')}
+          </dt>
+          <dd className="m-0 font-semibold tabular-nums text-(--app-ink)">
+            {formatMoney(collected, currency)}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between">
+          <dt className="inline-flex items-center gap-2 text-(--app-ink2)">
+            <span className="size-[9px] rounded-[3px] bg-(--ink-200)" />
+            {t('admin.dash.outstanding')}
+          </dt>
+          <dd className="m-0 font-semibold tabular-nums text-(--app-ink)">
+            {formatMoney(outstanding, currency)}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
 export function ScreenAdminDashboard({ t }: { t: TFn }) {
   const navigate = useNavigate()
   const { session } = useAuth()
-  const { data, loading } = useAsync(adminApi.dashboard)
+  const { data, loading, error, refetch } = useAsync(adminApi.dashboard)
 
+  if (error !== null) return <LoadError t={t} message={error} onRetry={refetch} />
   if (loading || !data) return <Spinner t={t} />
 
   const firstName = session?.fullName?.split(' ')[0] ?? ''
-  const totalRevenueCollected = data.totalRevenueCollected ?? 0
-  const totalRevenueValue = data.totalRevenueValue ?? 0
+  const collected = currencyRows(data.byCurrency, (c) => c.collectedAmount)
+  const totalValue = currencyRows(data.byCurrency, (c) => c.totalValue)
+  const outstanding = currencyRows(data.byCurrency, (c) => c.outstandingAmount)
   const needsAttention = data.needsAttention ?? []
   const recentActivity = data.recentActivity ?? []
-  const outstanding = totalRevenueValue - totalRevenueCollected
   const counts = STAGE_ORDER.map((s) => data.pipelineCounts?.[s] ?? 0)
   const maxCount = Math.max(...counts, 1)
 
   const kpis = [
-    { label: t('admin.dash.kpi_collected'), value: formatVND(totalRevenueCollected), sub: t('admin.dash.kpi_collected_sub', { n: formatVND(totalRevenueValue) }), accent: 'var(--stage-handover)' },
+    { label: t('admin.dash.kpi_collected'), value: <MoneyTotals rows={collected} />, sub: t('admin.dash.kpi_collected_sub', { n: formatTotals(totalValue) }), accent: 'var(--stage-handover)' },
     { label: t('admin.dash.kpi_active'), value: data.activeProjectCount ?? 0, sub: t('admin.dash.kpi_active_sub', { n: data.totalProjectCount ?? 0 }), accent: 'var(--blue-600)' },
-    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.pendingReviewCount ?? 0 }), accent: 'var(--stage-signoff)' },
-    { label: t('admin.dash.kpi_clients'), value: data.totalClientCount ?? 0, sub: t('admin.dash.kpi_clients_sub', { n: data.activeClientCount ?? 0 }), accent: 'var(--accent-violet)' },
+    { label: t('admin.dash.kpi_attention'), value: needsAttention.length, sub: t('admin.dash.kpi_attention_sub', { n: data.reviewCount ?? 0 }), accent: 'var(--stage-confirm)' },
+    { label: t('admin.dash.kpi_clients'), value: data.clientCount ?? 0, sub: t('admin.dash.kpi_clients_sub', { n: data.activeClientCount ?? 0 }), accent: 'var(--accent-violet)' },
   ]
 
   return (
@@ -45,7 +101,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
           {t('admin.dash.greeting')}, {firstName}.
         </h1>
         <p style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--app-ink2)' }}>
-          {t('admin.dash.summary', { n: data.pendingReviewCount, amt: formatVND(outstanding) })}
+          {t('admin.dash.summary', { n: data.reviewCount ?? 0, amt: formatTotals(outstanding) })}
         </p>
       </div>
 
@@ -57,7 +113,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
               <span style={{ width: 7, height: 7, borderRadius: 4, background: s.accent }} />
               <span style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{s.label}</span>
             </div>
-            <div className="fis-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
+            <div className="fis-display" style={{ fontSize: typeof s.value === 'number' ? 28 : 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{s.sub}</div>
           </Card>
         ))}
@@ -89,23 +145,16 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
 
         <Card pad={22}>
           <h3 style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.01em' }}>{t('admin.dash.revenue_title')}</h3>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-            <span className="fis-display" style={{ fontSize: 30, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatVND(totalRevenueCollected)}</span>
-            <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {formatVND(totalRevenueValue)}</span>
-          </div>
-          <div style={{ height: 8, background: 'var(--ink-100)', borderRadius: 4, overflow: 'hidden', marginBottom: 16, display: 'flex' }}>
-            <div style={{ height: '100%', width: `${totalRevenueValue > 0 ? (totalRevenueCollected / totalRevenueValue) * 100 : 0}%`, background: 'linear-gradient(90deg,var(--stage-handover),#06B6D4)' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--app-ink)' }}><span style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--stage-handover)' }} />{t('admin.dash.collected')}</span>
-              <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--app-ink)' }}>{formatVND(totalRevenueCollected)}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--app-ink2)' }}><span style={{ width: 9, height: 9, borderRadius: 3, background: 'var(--ink-200)' }} />{t('admin.dash.outstanding')}</span>
-              <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--app-ink)' }}>{formatVND(outstanding)}</span>
-            </div>
-          </div>
+          {collected.map(([code, amount], i) => (
+            <RevenueRow
+              key={code}
+              t={t}
+              currency={code}
+              collected={amount}
+              total={totalValue[i][1]}
+              outstanding={outstanding[i][1]}
+            />
+          ))}
           <button onClick={() => navigate('/admin/payments')} style={{
             marginTop: 18, width: '100%', padding: '9px 12px', background: 'var(--app-surface)',
             border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)',

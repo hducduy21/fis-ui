@@ -12,7 +12,7 @@ import { isValidPhone } from '../../data/utils'
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
 
-type Tab = 'profile' | 'billing' | 'security' | 'notifications'
+type Tab = 'profile' | 'security' | 'notifications'
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
@@ -53,7 +53,6 @@ export function ScreenSettings({ t }: { t: TFn }) {
 
   const TABS: { k: Tab; label: string; icon: JSX.Element }[] = [
     { k: 'profile', label: t('set.tab_profile'), icon: <Ico.cog /> },
-    { k: 'billing', label: t('set.tab_billing'), icon: <Ico.card /> },
     { k: 'security', label: t('set.tab_security'), icon: <Ico.shield /> },
     { k: 'notifications', label: t('set.tab_notif'), icon: <Ico.bell /> },
   ]
@@ -137,16 +136,9 @@ export function ScreenSettings({ t }: { t: TFn }) {
     setNotifs((prev) => ({ ...prev, [k]: !prev[k] }))
   }
 
-  const billingFields = [
-    t('set.f_name'), t('set.f_email'), t('set.f_address'),
-    t('set.f_cityState'), t('set.f_postal'), t('set.f_country'),
-  ]
-
   const passwordFields = [t('set.f_currentPwd'), t('set.f_newPwd'), t('set.f_confirmPwd')]
 
   const notifItems: { k: keyof NotificationPreferenceResponse; labelKey: string; descKey: string }[] = [
-    { k: 'proposalReady', labelKey: 'set.np.proposalReady.l', descKey: 'set.np.proposalReady.d' },
-    { k: 'proposalReadyEmail', labelKey: 'set.np.proposalReadyEmail.l', descKey: 'set.np.proposalReadyEmail.d' },
     { k: 'stageChanges', labelKey: 'set.np.stageChanges.l', descKey: 'set.np.stageChanges.d' },
     { k: 'stageChangesEmail', labelKey: 'set.np.stageChangesEmail.l', descKey: 'set.np.stageChangesEmail.d' },
     { k: 'paymentReceipts', labelKey: 'set.np.paymentReceipts.l', descKey: 'set.np.paymentReceipts.d' },
@@ -225,40 +217,6 @@ export function ScreenSettings({ t }: { t: TFn }) {
                 </div>
               </div>
             </Card>
-          )}
-
-          {tab === 'billing' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <Card pad={24}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 18 }}>{t('set.billing_t')}</div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 12 }}>{t('set.paymentMethods')}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: '1px solid var(--app-border)', borderRadius: 10, marginBottom: 10 }}>
-                  <div style={{ width: 40, height: 26, background: 'linear-gradient(135deg, #1a56db, #0b5fff)', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: '#fff' }}>VISA</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>•••• •••• •••• 4242</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t('pay.expires', { d: '12/2027' })}</div>
-                  </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: '#ECFDF5', color: '#10B981', borderRadius: 4 }}>{t('pay.defaultBadge')}</span>
-                  <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--app-ink3)', fontSize: 16 }}><Ico.more /></button>
-                </div>
-                <button style={{ width: '100%', padding: '10px', background: 'transparent', border: '1px dashed var(--app-border)', borderRadius: 9, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <Ico.plus style={{ fontSize: 15 }} /> {t('set.addMethod')}
-                </button>
-              </Card>
-              <Card pad={24}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 4 }}>{t('set.billingAddress')}</div>
-                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 16 }}>{t('set.billingAddressDesc')}</div>
-                <div className="rsp-grid-bill" style={{ gap: 12 }}>
-                  {billingFields.map((field) => (
-                    <div key={field} style={{ gridColumn: field === t('set.f_address') ? '1 / -1' : 'auto' }}>
-                      <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink)', display: 'block', marginBottom: 5 }}>{field}</label>
-                      <input placeholder="" style={{ width: '100%', padding: '10px 13px', background: 'var(--ink-50)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 13, outline: 'none', boxSizing: 'border-box' }} />
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 16 }}><Button>{t('set.saveAddress')}</Button></div>
-              </Card>
-            </div>
           )}
 
           {tab === 'security' && (

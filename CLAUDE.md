@@ -1,0 +1,98 @@
+# fis-ui — Frontend
+
+SPA for the d3d/FIS platform: public landing, customer app (`/app/*`) and admin console (`/admin/*`). Talks to the Spring Boot backend (`/OS`) over REST (`/api`) and STOMP/SockJS (`/ws`). Workspace rules: `../CLAUDE.md`, skill `d3d-conventions`.
+
+## Stack
+React 19 (StrictMode), TypeScript ~6, Vite 8 (+ `@vitejs/plugin-react`, `@tailwindcss/vite`), react-router-dom 7, axios, `@stomp/stompjs` + `sockjs-client`, `qrcode.react`, Tailwind v4, ESLint 10 + Prettier.
+Tests: Vitest + React Testing Library (jsdom). No React Query, no form library.
+
+## Commands (run in `fis-ui/`)
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` |
+| Build (type-check + bundle) | `npm run build` (`tsc -b && vite build`) |
+| Lint | `npm run lint` |
+| Format / check | `npm run format` / `npm run format:check` |
+| Preview build | `npm run preview` |
+| Tests | `npm run test` (`vitest run`); files `src/**/*.test.ts(x)` |
+
+## Folder structure (organised by layer, not by feature)
+```
+src/main.tsx        createRoot + BrowserRouter
+src/App.tsx         route table, AppShell/AdminShell, theme + lang state
+src/index.css       Tailwind import, design tokens (CSS vars), dark theme, rsp-* responsive classes
+src/landing/        public marketing page
+src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, session.ts
+src/api/            client.ts (axios) + auth/user/projects/proposals/invoices/notifications/admin/chat.ts, types.ts
+src/hooks/          useAsync (fetch hook), useAvatar
+src/components/     shared.tsx (Button, Card, Pill, Avatar, ...), ChatWidget, PayOsModal, ...
+src/app/            AppLayout, AdminLayout; screens/ (customer), screens/admin/
+src/data/           i18n.ts (vi default, en), copy.ts, mock.ts, utils.ts
+```
+New code: prefer small feature-oriented components; do not grow the large screen files further.
+
+## Routing and auth
+- Public: `/`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
+- Session `{token, refreshToken, user}` lives in `localStorage` key `fis_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
+- `/app/payos/success|cancel` currently sit outside `ProtectedRoute`.
+- Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
+
+## API client
+- Always go through `apiClient` in `src/api/client.ts` (baseURL `VITE_API_BASE_URL`); one module per resource in `src/api/`, types in `src/api/types.ts`.
+- Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`.
+- Backend envelope: `{success, data, message}`; show `response.data.message` for errors.
+- Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`.
+- Contract: `../openapi.yaml` is the source of truth. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
+
+## Stage/step model (epic-3 Contract Signing)
+Implemented (US-19): stages `REQUIREMENTS`/`CONFIRM`/`BUILD`/`HANDOVER` and `step`. Price UI gating lives in `src/data/projectStep.ts` (reuse it): confirm/re-estimate only at `CONFIRM_PRICE_WAITING_CONFIRMATION`; admin sets price only at estimating/waiting/re-estimate; locked from `CONFIRM_PRICE_CONFIRMED`; the advance-stage button shows only at `REQUIREMENTS` and `BUILD`. Step labels are `step.<VALUE>` in i18n, unknown values shown raw (`stepLabel`).
+Implemented (US-20): admin generate/retry (`components/GenerateContractAction`, gate `canGenerateContract`) and customer contract status (`components/ContractNotice`, gate `contractNoticeStep`); type field `contractAvailable`. Implemented (US-36): contract number/sign date (`components/ContractSummary`, hidden when `contract` is null) on both detail screens; admin generate also covers the legacy case (`isLegacyContract`: awaiting customer sign without a record or file). Error responses carry only `message` (no code), so known errors are matched by the exact backend message.
+Entity representative position (US-33): `entityUserPosition`, optional, rules in `data/entityPosition.ts`; admin PATCH omits it when unchanged and sends `""` to clear (`null` keeps). Customer detail shows it in `components/EntitySummary`.
+Project specs (US-34): `featureSpecs`/`nonFunctional` in `components/ProjectSpecList` (admin edits per list, sending the whole list; customer read-only), limits and `data.fieldErrors` keys (`featureSpecs[2].name`) in `data/projectSpecs.ts`. 
+Contract lock (US-40): admin sets price with `developmentDays` (`components/PriceForm`); when `contractDataLocked`, contract fields (`data/contractLock.ts`) render read-only and are never sent.
+Currency (US-32): VND/USD is chosen only at project creation. Show project and invoice amounts with `formatMoney(amount, currency)` from `data/money.ts` (null = VND) and never add different currencies (`sumByCurrency`); `formatVND` is only for VND-only aggregates. Server totals (admin dashboard, clients, invoice stats) come from `byCurrency` via `currencyRows` + `components/MoneyTotals`; the scalar amount fields are deprecated (VND only). PayOS action only for VND invoices; backend currency messages are mapped in `data/currencyErrors.ts`.
+Implemented (US-38): contract view `projects/:id/contract` under `/app` and `/admin` (`app/screens/ContractView`, PDF as authenticated blob via `hooks/useContractPdf`) with the owner's `components/SignerInfoPanel` at the customer-sign step; rules and `isSignerInfoReady` (form equals the contract's signer snapshot; US-21 gates signing on the panel's `children(ready)` slot) in `data/signerInfo.ts`. The ID number is sensitive: never log it.
+Implemented (US-21): customer signing (`components/SigningControls` + `SignaturePad` in that slot, rules in `data/signature.ts`). The slot is inside the signer `<form>`: no nested form, buttons `type="button"`.
+Not yet implemented: FIS signing, identity verification and signed PDF download (later epic-3 stories).
+- Field `step` is nullable (null for `BUILD`/`HANDOVER`, except `CONFIRM_CONTRACT_SIGNED` kept after the FIS signature). The UI drives from `step`.
+- A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.
+- Stage `CONFIRM` price steps: `CONFIRM_PRICE_ESTIMATING`, `CONFIRM_PRICE_WAITING_CONFIRMATION`, `CONFIRM_PRICE_CONFIRMED`, `CONFIRM_PRICE_RE_ESTIMATE`. `CONFIRM_PRICE_CONFIRMED` auto-continues to `CONFIRM_CONTRACT_GENERATING`. The price is locked once confirmed.
+- Contract steps: `CONFIRM_CONTRACT_GENERATING`, `CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN`, `CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION`, `CONFIRM_CONTRACT_AWAITING_FIS_SIGN`, `CONFIRM_CONTRACT_SIGNED`. After a FIS admin signs, the stage becomes `BUILD`.
+- Customer UI: e-signature drawn on a canvas (mouse, touch, touchpad) exported as PNG; an "I agree" checkbox; the contract PDF is viewable before signing.
+- Admin UI: identity-verification panel with Verify or Cancel Project (reason "Identity verification failed"); admin e-sign (any `ADMIN`).
+- The signed PDF is downloaded through an authenticated endpoint (via `apiClient` with the Bearer token, as a blob; no plain link).
+- Design: https://claude.ai/artifact/5knuV3XQwridwbyxdCRqyQ#type (user is updating it). Contract fields/endpoints must exist in `../openapi.yaml` before implementation (else Blocked + note).
+
+## Styling
+- Reality: Tailwind v4 is installed and imported, but about 95% of existing UI uses inline `style={{}}` with CSS variables from `src/index.css` and shared primitives in `components/shared.tsx`; responsive behaviour via `rsp-*` classes.
+- Rule for new/changed code: use Tailwind utilities and the existing CSS variables/tokens; no new hard-coded colours. Do not mass-convert existing screens inside unrelated subtasks. Keep new UI responsive, with loading/empty/error/validation states and accessible (real `button`/`a`, labels, ARIA).
+- User-facing strings go through `makeT` / `src/data/i18n.ts` (vi + en).
+
+## Code conventions
+- TypeScript: no `any`; `tsconfig.app.json` has no `"strict": true`, so write strict-safe code (null checks, typed props) anyway. `verbatimModuleSyntax` (use `import type`), `erasableSyntaxOnly` (no enums/namespaces), unused locals/params are errors.
+- Hooks rules enforced by `eslint-plugin-react-hooks`; avoid `eslint-disable` for deps. Function components, PascalCase components, camelCase hooks (`useX`), one component per file where practical.
+- Formatting by Prettier (`.prettierrc`); run `npm run lint` and `npm run build` before finishing.
+- Mutations: always try/catch and show feedback (no silent unhandled rejections). `window.confirm` is the current pattern for destructive actions.
+
+## Testing rules
+Add Vitest + RTL tests (co-located `*.test.ts(x)`) for new logic and components; a subtask is Done only when build, lint and tests pass (DoD in `d3d-conventions`).
+
+## Env vars (`.env`, read via `import.meta.env`, typed in `src/vite-env.d.ts`)
+| Var | Use |
+|---|---|
+| `VITE_API_BASE_URL` | axios baseURL and SockJS host |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth sign-in URL |
+`.env` is tracked in git; never put secrets in `VITE_*` vars (they ship to the browser). Do not edit `.env` values without a request.
+
+## Boundaries
+Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md`). Never enter `/OS` or `/test`. Design links: `../CLAUDE.md` ("Claude Design links"). Git: branch `feat|hotfix/{ticket}`, commit `feat|hotfix: {message}`, PR via `gh`, never merge, never commit to main/develop.
+
+## Known issues
+1. Test coverage is minimal (stage/step helpers, activity labels, contract components).
+   `npm run lint` has pre-existing errors; do not add new ones.
+2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
+3. Tokens in `localStorage`; WebSocket token not refreshed; PayOS routes unguarded.
+4. Unused code: `ScreenProposal`, `proposalsApi`, `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
+5. `useAsync` has no abort/dedupe/cache; `PayOsModal` polls full `GET /api/invoices`.
+6. Admin actions (advance stage, assign lead, mark notification read) lack catch; no error boundary or toast system.
+7. Theme and language are not persisted; accessibility not audited (clickable `div` rows).

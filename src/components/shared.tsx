@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties, ReactNode, MouseEvent } from 'react'
 import type { AppLang, TFn } from '../data/i18n'
+import type { ProjectStatus } from '../api/types'
 
 // ── Icons ──────────────────────────────────────────────────────────────────
 
@@ -15,6 +16,11 @@ export const Ico = {
   check: (p: SvgProps = {}) => (
     <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...p}>
       <path d="M20 6L9 17l-5-5" />
+    </svg>
+  ),
+  x: (p: SvgProps = {}) => (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M18 6L6 18M6 6l12 12" />
     </svg>
   ),
   spark: (p: SvgProps = {}) => (
@@ -244,10 +250,10 @@ type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'dark'
 type ButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
 export function Button({
-  children, kind = 'primary', size = 'md', dark = false, icon, onClick, style, disabled,
+  children, kind = 'primary', size = 'md', dark = false, icon, onClick, style, disabled, 'aria-label': ariaLabel,
 }: {
   children: ReactNode; kind?: ButtonKind; size?: ButtonSize; dark?: boolean
-  icon?: ReactNode; onClick?: () => void; style?: CSSProperties; disabled?: boolean
+  icon?: ReactNode; onClick?: () => void; style?: CSSProperties; disabled?: boolean; 'aria-label'?: string
 }) {
   const sizes = {
     sm: { p: '8px 14px', fs: 14, r: 8 },
@@ -279,7 +285,7 @@ export function Button({
     dark: { background: 'var(--ink-950)', color: '#fff', boxShadow: '0 8px 20px rgba(0,0,0,.18)' },
   }
   return (
-    <button onClick={onClick} disabled={disabled} style={{ ...base, ...variants[kind], ...style, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
+    <button onClick={onClick} disabled={disabled} aria-label={ariaLabel} style={{ ...base, ...variants[kind], ...style, opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {children}
       {icon && <span style={{ display: 'inline-flex' }}>{icon}</span>}
     </button>
@@ -336,20 +342,27 @@ export function Card({ children, pad = 20, style, onClick }: {
 // ── StageBadge ──────────────────────────────────────────────────────────────
 
 import { STAGES } from '../data/mock'
+import { projectColor } from '../data/utils'
 
-export function StageBadge({ stage, size = 'md', t }: { stage: number; size?: 'sm' | 'md' | 'lg'; t?: TFn }) {
+export function StageBadge({ stage, status, size = 'md', t }: { stage: number; status?: ProjectStatus | null; size?: 'sm' | 'md' | 'lg'; t?: TFn }) {
   const s = STAGES[stage]
-  const label = t ? t('stage.' + s.key) : s.label
+  const finished = status === 'CANCELLED' || status === 'COMPLETED'
+  const color = projectColor(stage, status)
+  const label = finished
+    ? (t ? t('projectStatus.' + status) : status === 'CANCELLED' ? 'Cancelled' : 'Completed')
+    : (t ? t('stage.' + s.key) : s.label)
   const sizes = { sm: { fs: 11, p: '3px 8px', dot: 6 }, md: { fs: 12, p: '4px 10px', dot: 7 }, lg: { fs: 13, p: '6px 12px', dot: 8 } }
   const sz = sizes[size]
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 6,
       padding: sz.p, fontSize: sz.fs, fontWeight: 600,
-      background: `color-mix(in oklab, ${s.color} 12%, transparent)`,
-      color: s.color, borderRadius: 999, letterSpacing: '-0.005em',
+      background: `color-mix(in oklab, ${color} 12%, transparent)`,
+      color, borderRadius: 999, letterSpacing: '-0.005em',
     }}>
-      <span style={{ width: sz.dot, height: sz.dot, borderRadius: sz.dot / 2, background: s.color }} />
+      {finished
+        ? (status === 'CANCELLED' ? <Ico.x style={{ fontSize: sz.dot + 4 }} /> : <Ico.check style={{ fontSize: sz.dot + 4 }} />)
+        : <span style={{ width: sz.dot, height: sz.dot, borderRadius: sz.dot / 2, background: color }} />}
       {label}
     </span>
   )
@@ -365,17 +378,25 @@ const BUILD_LOOP_STEPS = [
   { key: 'loop_demo',     fb: 'Demo'       },
 ]
 
-export function StagePipeline({ stage, compact = false, t }: { stage: number; compact?: boolean; t?: TFn }) {
+export function StagePipeline({ stage, status, compact = false, t }: { stage: number; status?: ProjectStatus | null; compact?: boolean; t?: TFn }) {
   const buildColor = STAGES[2].color
+  const cancelled = status === 'CANCELLED'
+  const completed = status === 'COMPLETED'
+  const finished = cancelled || completed
   const tl = (key: string, fb: string) => t ? t('stage.' + key) : fb
 
   return (
     <div>
       {/* ── Main 4-stage pipeline ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: '100%' }}>
-        {STAGES.map((s, i) => {
-          const done = i < stage
-          const active = i === stage
+        {STAGES.map((stageDef, i) => {
+          // Finished projects paint every step in the status colour; the current step of a cancelled project shows an ✕.
+          const s = finished ? { ...stageDef, color: projectColor(stage, status) } : stageDef
+          const done = finished || i < stage
+          const active = !finished && i === stage
+          const icon = cancelled && i === stage ? <Ico.x style={{ fontSize: compact ? 12 : 14 }} />
+            : cancelled && i > stage ? i + 1
+            : done ? <Ico.check style={{ fontSize: compact ? 12 : 14 }} /> : i + 1
           return (
             <div key={s.key} style={{ display: 'flex', alignItems: 'center', flex: i < STAGES.length - 1 ? 1 : 'none' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -390,7 +411,7 @@ export function StagePipeline({ stage, compact = false, t }: { stage: number; co
                   fontVariantNumeric: 'tabular-nums' as const,
                   transition: 'all .25s',
                 }}>
-                  {done ? <Ico.check style={{ fontSize: compact ? 12 : 14 }} /> : i + 1}
+                  {icon}
                 </div>
                 {!compact && (
                   <div style={{
@@ -415,7 +436,7 @@ export function StagePipeline({ stage, compact = false, t }: { stage: number; co
       </div>
 
       {/* ── Build loop (chỉ hiện khi đang ở bước Build, không compact) ── */}
-      {stage === 2 && !compact && (
+      {stage === 2 && !compact && !finished && (
         <div style={{ marginTop: 18 }}>
           {/* Connector từ Build circle (≈ 66.67% - 7px from left) xuống */}
           <div style={{

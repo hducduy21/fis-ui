@@ -88,7 +88,7 @@ export function ScreenProposal({ t, onDecision }: { t: TFn; onDecision?: () => v
         <div style={{ height: 52, borderBottom: '1px solid var(--app-border)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', flexShrink: 0, background: 'var(--app-surface)' }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{project?.name ?? '…'}</div>
           <div style={{ width: 1, height: 20, background: 'var(--app-border)' }} />
-          {project && <StagePipeline stage={stageIdx} compact t={t} />}
+          {project && <StagePipeline stage={stageIdx} status={project.status} compact t={t} />}
           <div style={{ flex: 1 }} />
           {proposals && proposals.length > 0 && (
             <div style={{ display: 'flex', gap: 2, padding: 3, background: 'var(--ink-50)', borderRadius: 8 }}>

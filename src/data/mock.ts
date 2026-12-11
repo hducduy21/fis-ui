@@ -1,6 +1,6 @@
 export const STAGES = [
   { key: 'requirements', label: 'Requirements', color: 'var(--stage-requirements)', short: 'REQ' },
-  { key: 'signoff', label: 'Sign-off', color: 'var(--stage-signoff)', short: 'SGN' },
+  { key: 'confirm', label: 'Confirm', color: 'var(--stage-confirm)', short: 'CNF' },
   { key: 'build', label: 'Build', color: 'var(--stage-build)', short: 'BLD' },
   { key: 'handover', label: 'Handover', color: 'var(--stage-handover)', short: 'HND' },
 ]

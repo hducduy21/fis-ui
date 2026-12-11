@@ -1,11 +1,16 @@
 import { useState, useRef } from 'react'
+import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { Button, Ico } from '../../components/shared'
+import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
-import type { ProjectType, ProjectFeature, ProjectTimeline } from '../../api/types'
+import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { isValidPhone, formatAmountInput, parseAmountInput } from '../../data/utils'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
+import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
+import { isValidPhone } from '../../data/utils'
+import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
+import { currencyErrorText } from '../../data/currencyErrors'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -54,6 +59,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [entityEmail, setEntityEmail] = useState('')
   const [entityTaxId, setEntityTaxId] = useState('')
   const [entityTimezone, setEntityTimezone] = useState('')
+  const [entityUserPosition, setEntityUserPosition] = useState('')
+  const [positionError, setPositionError] = useState('')
 
   // Step 1 — general info
   const [name, setName] = useState('')
@@ -61,13 +68,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [timeline, setTimeline] = useState<TimelineKey | ''>('')
   const [type, setType] = useState<ProjectType | ''>('')
   const [budget, setBudget] = useState('')
+  const [currency, setCurrency] = useState<ProjectCurrency>('VND')
   const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
   const [currentWebsiteUrl, setCurrentWebsiteUrl] = useState('')
   const [styleDescription, setStyleDescription] = useState('')
   const [styleReferenceUrl, setStyleReferenceUrl] = useState('')
-  const [features, setFeatures] = useState<ProjectFeature[]>([])
+  const [features, setFeatures] = useState<string[]>([])
   const [expectedUsers, setExpectedUsers] = useState('')
   const [refFiles, setRefFiles] = useState<File[]>([])
   const [fileError, setFileError] = useState('')
@@ -108,16 +116,13 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   }
 
-  function toggleFeature(f: ProjectFeature) {
-    setFeatures((prev) => prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f])
-  }
-
   function validateStep(s: Step): string {
     if (s === 0) {
       if (!entityType) return t('newp_extra.errorEntityType')
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
       if (!entityPhone.trim()) return t('newp_extra.errorEntityPhone')
       if (!isValidPhone(entityPhone)) return t('common.invalidPhone')
+      if (isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
     }
     if (s === 1) {
       if (!name.trim()) return t('newp_extra.errorRequired')
@@ -148,6 +153,11 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
+  /** VND has no decimals, so they are ignored while typing and dropped when switching to it. */
+  function formatBudget(raw: string, code: ProjectCurrency): string {
+    return formatMoneyInput(code === 'VND' ? raw.split(',')[0].replace(/\D/g, '') : raw)
+  }
+
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
@@ -155,14 +165,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     setSubmitting(true)
     setError('')
     try {
-      const parsedBudget = parseAmountInput(budget)
+      const parsedBudget = parseMoneyInput(budget)
       const result = await projectsApi.create(
         {
           name,
           type: type as ProjectType,
           description: desc,
           ...(parsedBudget ? { budget: parsedBudget } : {}),
-          budgetCurrency: 'VND',
+          budgetCurrency: currency,
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
           ...(features.length > 0 ? { features } : {}),
           entityType,
@@ -172,6 +182,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(entityEmail ? { entityEmail } : {}),
           ...(entityTaxId ? { entityTaxId } : {}),
           ...(entityTimezone ? { entityTimezone } : {}),
+          ...(entityUserPosition.trim() ? { entityUserPosition: entityUserPosition.trim() } : {}),
           ...(timeline ? { timeline: timeline as ProjectTimeline } : {}),
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
@@ -184,14 +195,24 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (result.success && result.data) {
         navigate(`/app/projects/${result.data.id}`)
       } else {
-        setError(result.message ?? t('newp_extra.errorFailed'))
+        setError(currencyErrorText(result.message, t) ?? result.message ?? t('newp_extra.errorFailed'))
       }
-    } catch {
-      setError(t('newp_extra.errorRetry'))
+    } catch (err) {
+      const fieldError = entityPositionServerError(err)
+      if (fieldError) {
+        // Take the user back to the entity step, where the field is.
+        setPositionError(fieldError)
+        setStep(0)
+      } else {
+        const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
+        setError(currencyErrorText(message, t) ?? t('newp_extra.errorRetry'))
+      }
     } finally {
       setSubmitting(false)
     }
   }
+
+  const shownPositionError = isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : positionError
 
   const steps = [t('newp.step1'), t('newp.step2'), t('newp.step3'), t('newp.step4')]
 
@@ -276,6 +297,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   </label>
                   <input value={entityName} onChange={(e) => setEntityName(e.target.value)}
                     placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} style={inputStyle} />
+                </div>
+                <div>
+                  <label htmlFor="entity-position" style={sectionLabel}>{t('newp_extra.entityPositionLabel')}{ifAny}</label>
+                  <input id="entity-position" value={entityUserPosition}
+                    onChange={(e) => { setEntityUserPosition(e.target.value); setPositionError(''); setStepError('') }}
+                    aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined}
+                    style={inputStyle} />
+                  {shownPositionError && <div id="entity-position-error" role="alert" className="mt-1.5 text-[12.5px] text-red-600">{shownPositionError}</div>}
                 </div>
                 <div>
                   <label style={sectionLabel}>
@@ -396,9 +425,20 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <label style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <input type="text" inputMode="numeric" value={budget} onChange={(e) => setBudget(formatAmountInput(e.target.value))}
-                placeholder={t('newp_extra.budgetPh')} style={{ ...inputStyle, flex: 1 }} />
-              <span style={{ ...inputStyle, width: 'auto', flex: 'none', color: 'var(--app-ink2)', fontWeight: 600 }}>VND</span>
+              <input type="text" inputMode={currency === 'VND' ? 'numeric' : 'decimal'} value={budget}
+                aria-label={t('newp_extra.budgetLabel')}
+                onChange={(e) => setBudget(formatBudget(e.target.value, currency))}
+                placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} style={{ ...inputStyle, flex: 1 }} />
+              <select value={currency} aria-label={t('money.currency')}
+                onChange={(e) => {
+                  const next = e.target.value as ProjectCurrency
+                  setCurrency(next)
+                  setBudget(formatBudget(budget, next))
+                }}
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600)"
+                style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto', outline: undefined }}>
+                {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
             </div>
           </div>
         </div>
@@ -453,23 +493,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
               <div>
                 <label style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  {FEATURE_GROUPS.map((group) => (
-                    <div key={group.groupKey}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>
-                        {t(`newp_extra.featGroup_${group.groupKey}`)}
-                      </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                        {group.features.map((f) => (
-                          <button key={f} onClick={() => toggleFeature(f)}
-                            style={{ padding: '6px 12px', borderRadius: 7, background: features.includes(f) ? 'var(--blue-600)' : 'var(--app-surface)', color: features.includes(f) ? '#fff' : 'var(--app-ink)', border: `1px solid ${features.includes(f) ? 'var(--blue-600)' : 'var(--app-border)'}`, fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                            {t(`newp.featuresList.${FEATURE_I18N_KEY[f]}`)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <FeaturePicker value={features} onChange={setFeatures} t={t} />
               </div>
 
               <div>

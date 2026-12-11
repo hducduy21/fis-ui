@@ -1,13 +1,25 @@
 import { useState, type ReactNode, type CSSProperties } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
-import { stageIndex, getTypeLabel, formatVND, formatAmountInput, parseAmountInput, relativeTime, isValidPhone, priceStatusOf, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, FEATURE_GROUPS, FEATURE_I18N_KEY } from '../../../data/projectOptions'
+import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { currencyOf, formatMoney } from '../../../data/money'
+import { currencyErrorText } from '../../../data/currencyErrors'
+import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
+import { PriceForm } from '../../../components/PriceForm'
+import { MoneyInput } from '../../../components/MoneyInput'
+import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
+import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
+import { FeaturePicker } from '../../../components/FeaturePicker'
+import { ActivityChanges } from '../../../components/ActivityChanges'
+import { GenerateContractAction } from '../../../components/GenerateContractAction'
+import { ProjectSpecList } from '../../../components/ProjectSpecList'
+import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { projectsApi } from '../../../api/projects'
-import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectFeature, ProjectLinks, ProjectType } from '../../../api/types'
+import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
 /** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
@@ -34,7 +46,7 @@ function buildSections(t: TFn): Section[] {
         { key: 'type', kind: 'select', required: true, options: opts(PROJECT_TYPES, (v) => getTypeLabel(v as ProjectType, t)) },
         { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
-        { key: 'description', kind: 'textarea', wide: true, required: true },
+        { key: 'description', kind: 'textarea', wide: true },
         { key: 'domain', kind: 'select', options: opts(DOMAINS, (v) => t(`newp_extra.domains.${v}`)) },
         { key: 'market', kind: 'select', options: opts(MARKETS, (v) => t(`newp_extra.markets.${v}`)) },
         { key: 'complexity', kind: 'select', options: opts(COMPLEXITIES, (v) => t(`newp_extra.complexities.${v}`)) },
@@ -48,6 +60,7 @@ function buildSections(t: TFn): Section[] {
       fields: [
         { key: 'entityType', kind: 'select', options: opts(ENTITY_TYPE_KEYS, (v) => t(`newp_extra.entityTypes.${v}.l`)) },
         { key: 'entityName', kind: 'text' },
+        { key: 'entityUserPosition', kind: 'text' },
         { key: 'entityPhone', kind: 'text' },
         { key: 'entityEmail', kind: 'email' },
         { key: 'entityTaxId', kind: 'text' },
@@ -90,6 +103,13 @@ function buildSections(t: TFn): Section[] {
 
 const LINK_KEYS: (keyof ProjectLinks)[] = ['designLink', 'documentsLink', 'repoLink', 'meetingLink', 'boardLink']
 
+/** Fields where the server reads `null` as "keep" and `""` as "clear". */
+const CLEARABLE_KEYS: FieldKey[] = [
+  'description', 'entityType', 'entityName', 'entityUserPosition', 'entityPhone', 'entityEmail', 'entityAddress',
+  'entityTaxId', 'entityTimezone', 'currentWebsiteUrl', 'styleDescription', 'styleReferenceUrl', 'expectedUsers',
+  'budget', 'dueDate', 'timeline',
+]
+
 /** The project with its nested `links` spread onto the top level, so every field is looked up by its key. */
 function flatProject(p: ProjectDetailResponse): Record<string, unknown> {
   return { ...p, ...p.links }
@@ -102,13 +122,17 @@ function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
   return draft as Draft
 }
 
-/** Nests changed link fields under `links`, sending every link so the backend never drops the untouched ones. */
+/**
+ * Turns emptied clearable fields into `""`, and nests changed link fields under `links`,
+ * sending every link so the backend never drops the untouched ones.
+ */
 function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
   const rest: Record<string, unknown> = { ...changes }
+  for (const k of CLEARABLE_KEYS) if (rest[k] === null) rest[k] = ''
   for (const k of LINK_KEYS) delete rest[k]
   if (!LINK_KEYS.some((k) => k in changes)) return rest
   const links: ProjectLinks = {}
-  for (const k of LINK_KEYS) links[k] = normalize(draft[k], 'url') as string | null
+  for (const k of LINK_KEYS) links[k] = (normalize(draft[k], 'url') as string | null) ?? ''
   return { ...rest, links }
 }
 
@@ -124,14 +148,15 @@ function fullDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  return axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? fallback : fallback
+function errorMessage(err: unknown, fallback: string, t: TFn): string {
+  const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
+  return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
 const inputStyle: CSSProperties = {
   width: '100%', padding: '8px 11px', background: 'var(--app-bg)', color: 'var(--app-ink)',
   border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 13.5,
-  outline: 'none', boxSizing: 'border-box',
+  boxSizing: 'border-box',
 }
 const labelStyle: CSSProperties = { fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }
 const smallBtn: CSSProperties = { padding: '6px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink)', cursor: 'pointer' }
@@ -160,9 +185,9 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const [draft, setDraft] = useState<Draft>({})
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [positionError, setPositionError] = useState('')
 
   const [busy, setBusy] = useState(false)
-  const [priceValue, setPriceValue] = useState('')
   const [leadValue, setLeadValue] = useState('')
   const [opening, setOpening] = useState<string | null>(null)
 
@@ -178,13 +203,21 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     )
   }
   const p = project
+  const currency = currencyOf(p.currency ?? p.budgetCurrency)
+  const locked = p.contractDataLocked === true
+  const isLocked = (key: FieldKey) => locked && isContractField(key)
 
   function refreshAll() {
     refetch()
     refetchActivity()
   }
 
+  const shownPositionError = isEntityPositionTooLong(draft.entityUserPosition ?? '')
+    ? t('newp_extra.entityPositionTooLong')
+    : positionError
+
   function setField(key: FieldKey, value: unknown) {
+    if (key === 'entityUserPosition') setPositionError('')
     setDraft((d) => ({ ...d, [key]: value }))
   }
 
@@ -192,6 +225,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     const original = pickDraft(p, keys)
     const changes: Record<string, unknown> = {}
     for (const f of fields) {
+      if (isLocked(f.key)) continue
       const next = normalize(draft[f.key], f.kind)
       if (JSON.stringify(next) !== JSON.stringify(normalize(original[f.key], f.kind))) changes[f.key] = next
     }
@@ -214,8 +248,13 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       setMessage({ ok: false, text: t('common.invalidPhone') })
       return
     }
+    if (!locked && isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
+      setMessage({ ok: false, text: t('newp_extra.entityPositionTooLong') })
+      return
+    }
     setSaving(true)
     setMessage(null)
+    setPositionError('')
     try {
       const result = await adminApi.updateProject(p.id, toUpdateRequest(changes, draft))
       if (!result.success) {
@@ -226,7 +265,10 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       setMessage({ ok: true, text: t('admin.projectDetail.saved', { n: Object.keys(changes).length }) })
       refreshAll()
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+      setPositionError(entityPositionServerError(err) ?? '')
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      // Confirmed elsewhere in the meantime: reload so the fields turn read-only.
+      if (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE) refreshAll()
     } finally {
       setSaving(false)
     }
@@ -240,7 +282,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       onDone?.()
       refreshAll()
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed')) })
+      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
     } finally {
       setBusy(false)
     }
@@ -269,15 +311,15 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     switch (f.kind) {
       case 'select': return f.options?.find((o) => o.value === v)?.label ?? String(v)
       case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
-      case 'money': return formatVND(v as number)
+      case 'money': return formatMoney(v as number, currency)
       case 'date': return fullDate(v as string)
       case 'list': return (v as string[]).join(', ')
       case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
       case 'features':
         return (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {(v as ProjectFeature[]).map((feat) => (
-              <span key={feat} style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12.5 }}>{t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}</span>
+            {(v as string[]).map((feat) => (
+              <span key={feat} style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12.5 }}>{featureLabel(feat, t)}</span>
             ))}
           </div>
         )
@@ -287,19 +329,29 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
   function renderInput(f: Field): ReactNode {
     const v = draft[f.key]
+    const id = `field-${f.key}`
+    if (f.key === 'entityUserPosition') {
+      return (
+        <>
+          <input id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
+            aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? `${id}-error` : undefined} />
+          {shownPositionError && <div id={`${id}-error`} role="alert" className="mt-1 text-[12.5px] text-red-600">{shownPositionError}</div>}
+        </>
+      )
+    }
     switch (f.kind) {
       case 'textarea':
-        return <textarea value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+        return <textarea id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
       case 'select':
         return (
-          <select value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
+          <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
             {!f.required && <option value="">—</option>}
             {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )
       case 'bool':
         return (
-          <select value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
+          <select id={id} value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
             <option value="">—</option>
             <option value="yes">{t('admin.projectDetail.yes')}</option>
             <option value="no">{t('admin.projectDetail.no')}</option>
@@ -308,44 +360,29 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'money':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="text" inputMode="numeric" value={v == null ? '' : formatAmountInput(String(v))}
-              onChange={(e) => setField(f.key, parseAmountInput(e.target.value) ?? null)} style={inputStyle} />
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>VND</span>
+            <MoneyInput id={id} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
+              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle} />
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )
       case 'date':
-        return <input type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
+        return <input id={id} type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
       case 'list':
         return (
-          <input value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
+          <input id={id} value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
             onChange={(e) => setField(f.key, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} style={inputStyle} />
         )
-      case 'features': {
-        const selected = (v as ProjectFeature[] | null) ?? []
-        const toggle = (feat: ProjectFeature) => setField(f.key, selected.includes(feat) ? selected.filter((x) => x !== feat) : [...selected, feat])
-        return (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {FEATURE_GROUPS.flatMap((g) => g.features).map((feat) => {
-              const on = selected.includes(feat)
-              return (
-                <button key={feat} type="button" onClick={() => toggle(feat)}
-                  style={{ padding: '4px 10px', borderRadius: 6, fontFamily: 'inherit', fontSize: 12.5, cursor: 'pointer', background: on ? 'var(--blue-600)' : 'var(--app-surface)', color: on ? '#fff' : 'var(--app-ink)', border: `1px solid ${on ? 'var(--blue-600)' : 'var(--app-border)'}` }}>
-                  {t(`newp.featuresList.${FEATURE_I18N_KEY[feat]}`)}
-                </button>
-              )
-            })}
-          </div>
-        )
-      }
+      case 'features':
+        return <FeaturePicker value={(v as string[] | null) ?? []} onChange={(next) => setField(f.key, next)} t={t} compact />
       default:
-        return <input type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
+        return <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
     }
   }
 
   const idx = stageIndex(p.stage)
   const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
-  const priceStatus = priceStatusOf(p)
-  const canEstimate = priceStatus === 'ESTIMATING' || priceStatus === 'RE_ESTIMATE'
+  const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
+  const canEstimate = !locked && canSetPrice(p)
 
   return (
     <div className="rsp-page">
@@ -356,8 +393,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <StageBadge stage={idx} size="sm" t={t} />
-            <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>
+            <StageBadge stage={idx} status={p.status} size="sm" t={t} />
+            {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
             {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
@@ -370,7 +407,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null) }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError('') }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
       </div>
@@ -381,21 +418,34 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         </div>
       )}
 
+      {locked && (
+        <div role="note" className="mb-4 rounded-lg border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink2)">
+          {t('contractLock.notice')}
+        </div>
+      )}
+
       <div className="rsp-grid-feat" style={{ gap: 20, alignItems: 'start' }}>
         {/* Fields */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           {sections.map((s) => (
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
-                {s.fields.map((f) => (
-                  <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
-                    <div style={labelStyle}>{t(`admin.projectDetail.f_${f.key}`)}{editing && f.required ? ' *' : ''}</div>
-                    <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{editing ? renderInput(f) : renderValue(f)}</div>
-                  </div>
-                ))}
+                {s.fields.map((f) => {
+                  const inEdit = editing && !isLocked(f.key)
+                  // The feature picker is a group of controls, so it has no single input to label.
+                  const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
+                  return (
+                    <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
+                      <Label htmlFor={Label === 'label' ? `field-${f.key}` : undefined} style={{ ...labelStyle, display: 'block' }}>{t(`admin.projectDetail.f_${f.key}`)}{inEdit && f.required ? ' *' : ''}</Label>
+                      <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{inEdit ? renderInput(f) : renderValue(f)}</div>
+                    </div>
+                  )
+                })}
               </div>
             </SectionCard>
           ))}
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -405,8 +455,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_stage')}</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <StageBadge stage={idx} size="sm" t={t} />
-                  {p.stage !== 'HANDOVER' && (
+                  <StageBadge stage={idx} status={p.status} size="sm" t={t} />
+                  {canAdvanceStage(p.stage) && (
                     <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
                       onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
                       {t('admin.projects.advanceStage')} →
@@ -415,6 +465,16 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 6 }}>{t('admin.projectDetail.f_progress')}: {p.progress}%</div>
               </div>
+
+              <ContractSummary contract={p.contract} t={t} />
+
+              {p.contractAvailable && (
+                <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">
+                  {t('contractView.link')}
+                </Link>
+              )}
+
+              <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />
 
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
@@ -431,29 +491,26 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
                   <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
-                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.priceStatuses.${priceStatus}`)}</span>
+                  {p.step && <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{stepLabel(p.step, t)}</span>}
                 </div>
-                {p.price != null && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
-                    <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatVND(p.price)}</span>
-                    {priceStatus === 'CONFIRMED' && (
-                      <>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatVND(p.paid)}</span>
-                        <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatVND(outstanding ?? 0)}</span>
-                      </>
-                    )}
-                  </div>
-                )}
+                <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
+                  {p.price != null && (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
+                    </>
+                  )}
+                  <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                  {p.price != null && priceConfirmed && (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                    </>
+                  )}
+                </div>
                 {canEstimate && (
                   <>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <input type="text" inputMode="numeric" value={priceValue} onChange={(e) => setPriceValue(formatAmountInput(e.target.value))}
-                        placeholder={t('admin.projects.setPricePlaceholder')} style={inputStyle} />
-                      <button disabled={busy || !parseAmountInput(priceValue)} style={{ ...primaryBtn, opacity: busy || !parseAmountInput(priceValue) ? 0.6 : 1, whiteSpace: 'nowrap' }}
-                        onClick={() => runAction(() => adminApi.setPrice(p.id, parseAmountInput(priceValue)!), () => setPriceValue(''))}>
-                        {priceStatus === 'RE_ESTIMATE' ? t('admin.projectDetail.updatePrice') : t('admin.projects.setPrice')}
-                      </button>
-                    </div>
+                    <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
+                      onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
                     <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
                   </>
                 )}
@@ -487,9 +544,10 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {activity.map((a, i) => (
                     <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
-                      <div style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
+                      <div className="wrap-anywhere" style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                         <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
                       </div>
+                      <ActivityChanges changes={a.changes} currency={currency} t={t} />
                       <div title={new Date(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}

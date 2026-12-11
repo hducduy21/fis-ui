@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
-import { STAGES } from '../../../data/mock'
-import { stageIndex, nameHue, adminProjectFlag, formatVND } from '../../../data/utils'
+import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../data/utils'
+import { formatMoney } from '../../../data/money'
+import { canAdvanceStage } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { ProjectSummaryResponse } from '../../../api/types'
@@ -19,7 +21,7 @@ function Spinner({ t }: { t: TFn }) {
 const FLAG_COLOR: Record<string, string> = {
   unpriced: 'var(--accent-violet)',
   overdue: 'var(--accent-rose)',
-  unpaid: 'var(--stage-signoff)',
+  unpaid: 'var(--stage-confirm)',
 }
 
 export function ScreenAdminProjects({ t }: { t: TFn }) {
@@ -29,6 +31,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [leadPopover, setLeadPopover] = useState<string | null>(null)
   const [leadValue, setLeadValue] = useState('')
+  const [advanceError, setAdvanceError] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -64,10 +67,15 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
 
   async function handleAdvanceStage(p: ProjectSummaryResponse) {
     if (!window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) return
+    setAdvanceError('')
     setBusyId(p.id)
     try {
-      await adminApi.advanceStage(p.id)
-      refetch()
+      const result = await adminApi.advanceStage(p.id)
+      if (result.success) refetch()
+      else setAdvanceError(`${p.name}: ${result.message || t('common.saveFailed')}`)
+    } catch (err) {
+      const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
+      setAdvanceError(`${p.name}: ${message || t('common.saveFailed')}`)
     } finally {
       setBusyId(null)
     }
@@ -105,6 +113,8 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
         ))}
       </div>
 
+      {advanceError && <div role="alert" className="mb-3 text-[13px] text-red-600">{advanceError}</div>}
+
       <Card pad={0}>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ minWidth: 880 }}>
@@ -133,20 +143,20 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.customerName} · {p.code}</div>
                 </div>
               </div>
-              <div><StageBadge stage={idx} size="sm" t={t} /></div>
+              <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${p.progress}%`, background: STAGES[idx].color, borderRadius: 2 }} />
+                  <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatVND(p.price) : t('admin.projects.pending')}</div>
-                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatVND(p.paid)}</div>}
+                <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : t('admin.projects.pending')}</div>
+                {p.price != null && <div style={{ fontSize: 11, color: p.paid >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(p.paid, p.currency)}</div>}
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
-                {p.stage !== 'HANDOVER' && (
+                {canAdvanceStage(p.stage) && (
                   <button
                     disabled={isBusy}
                     onClick={() => handleAdvanceStage(p)}

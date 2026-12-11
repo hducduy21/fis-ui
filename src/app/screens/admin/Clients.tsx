@@ -1,6 +1,8 @@
 import { Card, Avatar } from '../../../components/shared'
-import { STAGES } from '../../../data/mock'
-import { stageIndex, formatDate, formatVND } from '../../../data/utils'
+import { stageIndex, formatDate, projectColor } from '../../../data/utils'
+import { currencyRows } from '../../../data/money'
+import { MoneyTotals } from '../../../components/MoneyTotals'
+import { LoadError } from '../../../components/LoadError'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import type { TFn } from '../../../data/i18n'
@@ -14,9 +16,10 @@ function Spinner({ t }: { t: TFn }) {
 }
 
 export function ScreenAdminClients({ t }: { t: TFn }) {
-  const { data: clients, loading } = useAsync(adminApi.clients)
+  const { data: clients, loading, error, refetch } = useAsync(adminApi.clients)
 
   if (loading) return <Spinner t={t} />
+  if (error !== null) return <LoadError t={t} message={error} onRetry={refetch} />
 
   const list = clients ?? []
 
@@ -54,7 +57,9 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_spent')}</div>
-                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{formatVND(c.lifetimeValue ?? 0)}</div>
+                  <div className="fis-display" style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>
+                    <MoneyTotals rows={currencyRows(c.byCurrency, (v) => v.totalPaid)} />
+                  </div>
                 </div>
               </div>
 
@@ -64,7 +69,7 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                     const idx = stageIndex(p.stage)
                     return (
                       <span key={p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 9px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 999, fontSize: 12, color: 'var(--app-ink)' }}>
-                        <span style={{ width: 7, height: 7, borderRadius: 4, background: STAGES[idx].color }} />{p.name}
+                        <span style={{ width: 7, height: 7, borderRadius: 4, background: projectColor(idx, p.status) }} />{p.name}
                       </span>
                     )
                   })}
