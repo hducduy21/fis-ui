@@ -1,11 +1,18 @@
 import type { ProjectCurrency } from '../data/money'
 
-export type ProjectType =
-  | 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
+export type ProjectType = 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
 
 export type ProjectDomain =
-  | 'HEALTHCARE' | 'FINANCE' | 'EDUCATION' | 'RETAIL' | 'TECHNOLOGY'
-  | 'REAL_ESTATE' | 'FOOD_BEVERAGE' | 'ENTERTAINMENT' | 'LOGISTICS' | 'OTHER'
+  | 'HEALTHCARE'
+  | 'FINANCE'
+  | 'EDUCATION'
+  | 'RETAIL'
+  | 'TECHNOLOGY'
+  | 'REAL_ESTATE'
+  | 'FOOD_BEVERAGE'
+  | 'ENTERTAINMENT'
+  | 'LOGISTICS'
+  | 'OTHER'
 
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
@@ -46,6 +53,8 @@ export interface UserProfileResponse {
   displayTitle: string | null
   role: UserRole
   avatarHue: number
+  /** Null when the user has no avatar: do not request GET /api/users/{id}/avatar (BUG-049). */
+  avatarUrl: string | null
   createdAt: string
   privacyPolicyAccepted: boolean | null
   signerInfo?: SignerInfo | null

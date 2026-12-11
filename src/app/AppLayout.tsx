@@ -30,7 +30,7 @@ export function Sidebar({
   const { pathname } = useLocation()
   const { session } = useAuth()
   const { profile } = useUserProfile()
-  const { src: avatarSrc } = useAvatar(profile?.id)
+  const { src: avatarSrc } = useAvatar(profile?.id, profile?.avatarUrl)
 
   const displayName = session?.fullName ?? ''
   const displayEmail = session?.email ?? ''

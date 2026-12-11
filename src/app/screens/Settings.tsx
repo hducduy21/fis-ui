@@ -30,7 +30,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 export function ScreenSettings({ t }: { t: TFn }) {
   const [tab, setTab] = useState<Tab>('profile')
   const { profile, refetch: refetchProfile } = useUserProfile()
-  const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id)
+  const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id, profile?.avatarUrl)
 
   const { data: prefs, refetch: refetchPrefs } = useAsync(userApi.notificationPreferences)
 
