@@ -8,9 +8,15 @@ export interface AsyncState<T> {
   refetch: () => void
 }
 
+export interface AsyncOptions {
+  /** When false the request is skipped (e.g. its id is not known yet); `loading` is false. Default true. */
+  enabled?: boolean
+}
+
 export function useAsync<T>(
   fn: () => Promise<ApiResult<T>>,
   deps: unknown[] = [],
+  { enabled = true }: AsyncOptions = {},
 ): AsyncState<T> {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
@@ -20,6 +26,7 @@ export function useAsync<T>(
   fnRef.current = fn
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     setLoading(true)
     setError(null)
@@ -45,9 +52,9 @@ export function useAsync<T>(
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick])
+  }, [...deps, tick, enabled])
 
   const refetch = useCallback(() => setTick((t) => t + 1), [])
 
-  return { data, loading, error, refetch }
+  return { data, loading: enabled && loading, error, refetch }
 }

@@ -26,8 +26,9 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const { data: projects, loading: loadingProjects } = useAsync(projectsApi.list)
   const { data: notifications, loading: loadingNotifs } = useAsync(notificationsApi.list)
 
+  // BUG-044: only fetch GET /api/projects/{id} once the id is known (an empty id requested /api/projects/ -> 404).
   const featuredId = projects?.[0]?.id ?? ''
-  const { data: featuredDetail } = useAsync(() => projectsApi.get(featuredId), [featuredId])
+  const { data: featuredDetail } = useAsync(() => projectsApi.get(featuredId), [featuredId], { enabled: featuredId !== '' })
 
   if (loadingProjects || loadingNotifs) return <Spinner t={t} />
 
