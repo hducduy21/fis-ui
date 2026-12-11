@@ -23,7 +23,7 @@ import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
-import { ProtectedRoute, AdminRoute } from './auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, zoneHome } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
@@ -182,7 +182,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
         />
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<ZoneFallback zone="app" />} />
             <Route path="dashboard" element={<ScreenDashboard t={t} />} />
             <Route path="projects" element={<ScreenProjects t={t} />} />
             <Route path="projects/new" element={<ScreenNewProject t={t} />} />
@@ -191,7 +191,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="payments" element={<ScreenPayments t={t} />} />
             <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
             <Route path="settings" element={<ScreenSettings t={t} />} />
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route path="*" element={<ZoneFallback zone="app" />} />
           </Routes>
         </main>
       </div>
@@ -261,7 +261,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
         />
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<ZoneFallback zone="admin" />} />
             <Route path="dashboard" element={<ScreenAdminDashboard t={t} />} />
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
@@ -269,7 +269,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>
       </div>

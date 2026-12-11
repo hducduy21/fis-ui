@@ -37,16 +37,24 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
   const [password, setPassword] = useState('')
   const [error, setError] = useState(googleError ?? '')
   const [loading, setLoading] = useState(false)
+  // BUG-043: a banned/disabled login shows only the localized notice, never the raw backend text.
+  const [loginAccountCode, setLoginAccountCode] = useState<'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED' | undefined>()
+  const notice = loginAccountCode ?? accountNotice
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email || !password) return
     setError('')
+    setLoginAccountCode(undefined)
     setLoading(true)
     const result = await login(email, password)
     setLoading(false)
     if (result.success) {
       onSignIn()
+    } else if (result.accountCode) {
+      // The 403 interceptor stored the code for the next /login render; it is shown here instead.
+      sessionStorage.removeItem('fis_session_expired')
+      setLoginAccountCode(result.accountCode)
     } else {
       setError(
         result.throttledMinutes != null ? t('signin.tooManyAttempts', { n: result.throttledMinutes }) : result.message,
@@ -69,9 +77,9 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
 
-          {(sessionExpired || accountNotice) && (
+          {(sessionExpired || notice) && (
             <div role="alert" style={{ padding: '10px 14px', marginBottom: 16, background: 'rgba(234,179,8,.1)', border: '1px solid rgba(234,179,8,.35)', borderRadius: 8, fontSize: 13, color: '#92400E' }}>
-              {accountNotice === 'ACCOUNT_BANNED' ? t('signin.accountBanned') : accountNotice === 'ACCOUNT_DISABLED' ? t('signin.accountDisabled') : t('signin.sessionExpired')}
+              {notice === 'ACCOUNT_BANNED' ? t('signin.accountBanned') : notice === 'ACCOUNT_DISABLED' ? t('signin.accountDisabled') : t('signin.sessionExpired')}
             </div>
           )}
 

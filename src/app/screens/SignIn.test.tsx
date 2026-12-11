@@ -82,3 +82,31 @@ describe('loginThrottleOf', () => {
     expect(loginThrottleOf(httpError(429, { code: 'TOO_MANY_LOGIN_ATTEMPTS' }, { 'retry-after': 'abc' }))).toEqual({ minutes: null })
   })
 })
+
+describe('sign-in banned/disabled account (BUG-043)', () => {
+  afterEach(() => sessionStorage.clear())
+
+  it('banned login shows only the localized message, not the raw backend text', async () => {
+    vi.mocked(authApi.login).mockRejectedValue(httpError(403, { message: 'Account has been banned', code: 'ACCOUNT_BANNED' }))
+    sessionStorage.setItem('fis_session_expired', 'ACCOUNT_BANNED')
+    await submit('vi')
+    expect(await screen.findByText(makeT('vi')('signin.accountBanned'))).toBeTruthy()
+    expect(screen.queryByText('Account has been banned')).toBeNull()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(sessionStorage.getItem('fis_session_expired')).toBeNull()
+  })
+
+  it('disabled login shows the localized disabled message', async () => {
+    vi.mocked(authApi.login).mockRejectedValue(httpError(403, { message: 'Account is disabled', code: 'ACCOUNT_DISABLED' }))
+    await submit()
+    expect(await screen.findByText(makeT('en')('signin.accountDisabled'))).toBeTruthy()
+    expect(screen.queryByText('Account is disabled')).toBeNull()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  it('other 403 still shows the backend message', async () => {
+    vi.mocked(authApi.login).mockRejectedValue(httpError(403, { message: 'Forbidden here', code: 'FORBIDDEN_ACCESS' }))
+    await submit()
+    expect(await screen.findByText('Forbidden here')).toBeTruthy()
+  })
+})

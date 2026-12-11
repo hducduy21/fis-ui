@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { ProtectedRoute } from './ProtectedRoute'
+import { AdminRoute, ProtectedRoute, ZoneFallback } from './ProtectedRoute'
 import { fromLocationState, zoneHome } from './postLogin'
 
 const auth = vi.hoisted(() => ({ session: null as { role: string } | null }))
@@ -54,5 +54,83 @@ describe('PayOS route guard', () => {
     expect(from ?? zoneHome('CUSTOMER')).toBe('/app/payos/success?orderCode=7')
     const bad = fromLocationState({ from: { pathname: '//evil.com', search: '' } })
     expect(bad ?? zoneHome('CUSTOMER')).toBe('/app')
+  })
+})
+
+function PathProbe({ label }: { label: string }) {
+  const loc = useLocation()
+  return <div>{label}:{loc.pathname}</div>
+}
+
+/** Mirrors the App.tsx zone layout: a splat route per zone with nested Routes inside. */
+function renderZones(url: string) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/login" element={<LoginProbe />} />
+        <Route
+          path="/app/*"
+          element={
+            <ProtectedRoute>
+              <Routes>
+                <Route index element={<ZoneFallback zone="app" />} />
+                <Route path="dashboard" element={<PathProbe label="app-dashboard" />} />
+                <Route path="projects" element={<PathProbe label="app-projects" />} />
+                <Route path="*" element={<ZoneFallback zone="app" />} />
+              </Routes>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/*"
+          element={
+            <AdminRoute>
+              <Routes>
+                <Route index element={<ZoneFallback zone="admin" />} />
+                <Route path="dashboard" element={<PathProbe label="admin-dashboard" />} />
+                <Route path="*" element={<ZoneFallback zone="admin" />} />
+              </Routes>
+            </AdminRoute>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('zone fallback and admin guard (BUG-041)', () => {
+  beforeEach(() => { auth.session = { role: 'CUSTOMER' } })
+  afterEach(cleanup)
+
+  it('customer opening /app/admin lands once on /app/dashboard (no growing URL)', () => {
+    renderZones('/app/admin')
+    expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
+  })
+
+  it('unknown nested /app paths go to /app/dashboard', () => {
+    renderZones('/app/admin/dashboard/dashboard')
+    expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
+  })
+
+  it('/app index goes to /app/dashboard; known routes render', () => {
+    renderZones('/app')
+    expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
+  })
+
+  it('customer opening /admin is sent to /app/dashboard and stays signed in', () => {
+    renderZones('/admin')
+    expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
+  })
+
+  it('admin unknown path goes to /admin/dashboard', () => {
+    auth.session = { role: 'ADMIN' }
+    renderZones('/admin/nope/deeper')
+    expect(screen.getByText('admin-dashboard:/admin/dashboard')).toBeTruthy()
+  })
+
+  it('anonymous user on /app/admin goes to /login with from', () => {
+    auth.session = null
+    renderZones('/app/admin')
+    expect(screen.getByText('login:/app/admin')).toBeTruthy()
   })
 })
