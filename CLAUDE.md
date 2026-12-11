@@ -36,6 +36,8 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Session `{token, refreshToken, user}` lives in `localStorage` key `fis_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
 - `/app/payos/success|cancel` are wrapped by `ProtectedRoute` (US-15). `ProtectedRoute` passes `state.from` (location); after login `SignIn`/`GoogleCallback` go to `from` (helpers in `src/auth/postLogin.ts`, only same-app `/app|/admin` relative paths accepted, Google round trip via sessionStorage), else the zone dashboard.
 - Client role checks (`ProtectedRoute`, `AdminRoute`, `session.role`) are UX only; the backend enforces authorization. No authorization decision may rely only on the `localStorage` role.
+- Guard (BUG-066): `getSession()` drops (and clears) a stored value without a non-empty `refreshToken` (e.g. `{"role":"ADMIN"}`). `useSessionGate` in `ProtectedRoute.tsx` renders a route only with a usable access token (`hasUsableAccessToken`: present, JWT `exp` not passed; opaque tokens left to the server) or after a successful `refreshAccessToken()`; otherwise one `<Navigate replace>` to `/login` with `state.from`.
+- PayOS return pages (BUG-067/069): `PayOsSuccess` never trusts the redirect query; it maps `orderCode` -> invoice id (`data/payosOrders.ts`, written by `PayOsModal` when a link is created, localStorage, last 20) and polls `GET /api/invoices` via `hooks/usePayOsInvoiceStatus` (2.5 s, up to 60 s): processing while not PAID, paid only when PAID, timeout/unknown fallback linking to `/app/payments`. Both pages are localized (`pay.return_*`). Sign-in inputs have sr-only labels and the email field takes focus on load (BUG-068).
 - Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
 
 ## API client
@@ -99,7 +101,7 @@ Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md
 1. Test coverage is minimal (stage/step helpers, activity labels, contract components).
    `npm run lint` has pre-existing errors; do not add new ones.
 2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
-3. Tokens in `localStorage`; PayOS routes unguarded.
+3. Tokens in `localStorage`. `InvoiceResponse` has no PayOS `orderCode`, so the success page can only poll invoices whose link was created in this browser.
 4. Unused code: `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
 5. `useAsync` has no abort/dedupe/cache; `PayOsModal` polls full `GET /api/invoices`.
 6. Admin actions (advance stage, assign lead, mark notification read) lack catch; no error boundary or toast system.

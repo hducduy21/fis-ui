@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { InternalAxiosRequestConfig } from 'axios'
-import { getSession, setSession, clearSession } from '../auth/session'
+import { getSession, setSession, clearSession, isJwtExpired } from '../auth/session'
 
 // Used only for the refresh call — no interceptors, avoids re-triggering on 401. Exported for tests.
 export const rawClient = axios.create({
@@ -65,16 +65,7 @@ function isTransientRefreshError(error: unknown): boolean {
 
 /** Session cap: the refresh token `exp` is never later than sign-in + 30 days (US-5). */
 function isRefreshTokenExpired(token: string): boolean {
-  try {
-    const payload = token.split('.')[1]
-    if (!payload) return false
-    const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
-      exp?: unknown
-    }
-    return typeof exp === 'number' && exp * 1000 <= Date.now()
-  } catch {
-    return false // not decodable: let the server decide
-  }
+  return isJwtExpired(token) === true // not decodable: let the server decide
 }
 
 /** Waits `ms`, or less if the browser reports it is back online. */

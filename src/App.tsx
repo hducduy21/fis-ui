@@ -293,8 +293,8 @@ export default function App() {
           <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
           <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
           <Route path="/auth/callback" element={<GoogleCallback />} />
-          <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess /></ProtectedRoute>} />
-          <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel /></ProtectedRoute>} />
+          <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
+          <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
           <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
           <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />

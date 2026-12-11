@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AdminRoute, ProtectedRoute, ZoneFallback } from './ProtectedRoute'
 import { fromLocationState, zoneHome } from './postLogin'
 
-const auth = vi.hoisted(() => ({ session: null as { role: string } | null }))
+const auth = vi.hoisted(() => ({ session: null as { token: string; refreshToken: string; role: string } | null }))
 vi.mock('./AuthContext', () => ({ useAuth: () => ({ session: auth.session }) }))
 
 function LoginProbe() {
@@ -38,13 +38,13 @@ describe('PayOS route guard', () => {
   })
 
   it('renders the page for a customer session', () => {
-    auth.session = { role: 'CUSTOMER' }
+    auth.session = { token: 't', refreshToken: 'r', role: 'CUSTOMER' }
     renderAt('/app/payos/success?orderCode=1')
     expect(screen.getByText('payos-success')).toBeTruthy()
   })
 
   it('renders the page for an ADMIN session like other /app/* routes', () => {
-    auth.session = { role: 'ADMIN' }
+    auth.session = { token: 't', refreshToken: 'r', role: 'ADMIN' }
     renderAt('/app/payos/cancel')
     expect(screen.getByText('payos-cancel')).toBeTruthy()
   })
@@ -99,7 +99,7 @@ function renderZones(url: string) {
 }
 
 describe('zone fallback and admin guard (BUG-041)', () => {
-  beforeEach(() => { auth.session = { role: 'CUSTOMER' } })
+  beforeEach(() => { auth.session = { token: 't', refreshToken: 'r', role: 'CUSTOMER' } })
   afterEach(cleanup)
 
   it('customer opening /app/admin lands once on /app/dashboard (no growing URL)', () => {
@@ -123,7 +123,7 @@ describe('zone fallback and admin guard (BUG-041)', () => {
   })
 
   it('admin unknown path goes to /admin/dashboard', () => {
-    auth.session = { role: 'ADMIN' }
+    auth.session = { token: 't', refreshToken: 'r', role: 'ADMIN' }
     renderZones('/admin/nope/deeper')
     expect(screen.getByText('admin-dashboard:/admin/dashboard')).toBeTruthy()
   })

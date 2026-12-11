@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FisMark, Ico, LangSwitch } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
@@ -38,6 +38,12 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
   const [password, setPassword] = useState('')
   const [error, setError] = useState(googleError ?? '')
   const [loading, setLoading] = useState(false)
+  const emailRef = useRef<HTMLInputElement>(null)
+
+  // BUG-068: after a redirect to /login, focus starts on the first field (not on body).
+  useEffect(() => {
+    emailRef.current?.focus()
+  }, [])
   // BUG-043: a banned/disabled login shows only the localized notice, never the raw backend text.
   const [loginAccountCode, setLoginAccountCode] = useState<'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED' | undefined>()
   const notice = loginAccountCode ?? accountNotice
@@ -103,7 +109,10 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <label htmlFor="signin-email" className="sr-only">{t('signin.lbl_email')}</label>
             <input
+              id="signin-email"
+              ref={emailRef}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -113,7 +122,9 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
               required
               style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
             />
+            <label htmlFor="signin-password" className="sr-only">{t('signin.lbl_password')}</label>
             <input
+              id="signin-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

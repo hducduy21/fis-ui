@@ -112,3 +112,21 @@ describe('sign-in banned/disabled account (BUG-043)', () => {
     expect(screen.queryByText('Forbidden here')).toBeNull()
   })
 })
+
+describe('sign-in accessibility (BUG-068)', () => {
+  it.each(['en', 'vi'] as const)('%s: inputs are labelled and the email field has focus on load', (lang) => {
+    const t = makeT(lang)
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ScreenSignIn onSignIn={() => {}} t={t} lang={lang} setLang={() => {}} />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    const email = screen.getByLabelText(t('signin.lbl_email'))
+    const password = screen.getByLabelText(t('signin.lbl_password'))
+    expect(email.getAttribute('type')).toBe('email')
+    expect(password.getAttribute('type')).toBe('password')
+    expect(document.activeElement).toBe(email)
+  })
+})
