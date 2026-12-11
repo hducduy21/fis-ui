@@ -75,3 +75,5 @@ export default defineConfig([
 ## Local setup
 
 Copy the env template before running the app: `cp .env.example .env`, then set `VITE_API_BASE_URL` and `VITE_GOOGLE_CLIENT_ID`. `.env` is git-ignored; `VITE_*` values are public in the bundle, never put secrets there.
+
+Both variables are required: `npm run build` fails with `[env-check] Missing or empty required env var(s): ...` if either is missing, empty or still a `<placeholder>` (checked in `vite.config.ts` via `src/config/envCheck.ts`). `npm run dev` only prints a warning; `npm test` does not need them. Environment variables (e.g. Docker build args) override `.env`.
