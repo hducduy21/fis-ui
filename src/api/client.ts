@@ -2,8 +2,8 @@ import axios from 'axios'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { getSession, setSession, clearSession } from '../auth/session'
 
-// Used only for the refresh call — no interceptors, avoids re-triggering on 401
-const rawClient = axios.create({
+// Used only for the refresh call — no interceptors, avoids re-triggering on 401. Exported for tests.
+export const rawClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 })
@@ -52,23 +52,79 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshing
 }
 
-async function doRefresh(): Promise<string | null> {
-  const session = getSession()
-  if (!session?.refreshToken) return null
+/** Backoff for refresh retries after a transient failure (BUG-048). */
+export const REFRESH_RETRY_BASE_MS = 1000
+export const REFRESH_RETRY_MAX_MS = 30000
+
+/** No HTTP response (offline, DNS, CORS), 5xx, 408 and 429 are retried; other statuses end the session. */
+function isTransientRefreshError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return true
+  const status = error.response?.status
+  return status === undefined || status >= 500 || status === 408 || status === 429
+}
+
+/** Session cap: the refresh token `exp` is never later than sign-in + 30 days (US-5). */
+function isRefreshTokenExpired(token: string): boolean {
   try {
-    const { data } = await rawClient.post<{
-      success: boolean
-      data: { token: string; refreshToken: string } | null
-    }>('/api/auth/refresh', { refreshToken: session.refreshToken })
-    if (data.success && data.data) {
-      setSession({ ...session, token: data.data.token, refreshToken: data.data.refreshToken })
-      return data.data.token
+    const payload = token.split('.')[1]
+    if (!payload) return false
+    const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      exp?: unknown
     }
+    return typeof exp === 'number' && exp * 1000 <= Date.now()
   } catch {
-    // refresh request itself failed (network error, 5xx, etc.)
+    return false // not decodable: let the server decide
   }
-  forceLogout()
-  return null
+}
+
+/** Waits `ms`, or less if the browser reports it is back online. */
+function waitForRetry(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    window.addEventListener('online', done)
+  })
+}
+
+/**
+ * Refreshes the token pair. A network error (no HTTP response) or a 5xx keeps the session and
+ * retries with backoff, resuming at once on `online` (BUG-048). The session is ended only by a
+ * real refusal (401/403/other 4xx; 403 account codes keep their reason) or the session cap.
+ */
+async function doRefresh(): Promise<string | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    const session = getSession()
+    if (!session?.refreshToken) return null // logged out meanwhile
+    if (isRefreshTokenExpired(session.refreshToken)) {
+      forceLogout()
+      return null
+    }
+    try {
+      const { data } = await rawClient.post<{
+        success: boolean
+        data: { token: string; refreshToken: string } | null
+      }>('/api/auth/refresh', { refreshToken: session.refreshToken })
+      if (data.success && data.data) {
+        setSession({ ...session, token: data.data.token, refreshToken: data.data.refreshToken })
+        return data.data.token
+      }
+      forceLogout()
+      return null
+    } catch (error) {
+      if (!isTransientRefreshError(error)) {
+        const code = axios.isAxiosError(error)
+          ? (error.response?.data as { code?: unknown } | undefined)?.code
+          : undefined
+        forceLogout(isAccountCode(code) ? code : undefined)
+        return null
+      }
+    }
+    await waitForRetry(Math.min(REFRESH_RETRY_BASE_MS * 2 ** attempt, REFRESH_RETRY_MAX_MS))
+  }
 }
 
 apiClient.interceptors.response.use(
