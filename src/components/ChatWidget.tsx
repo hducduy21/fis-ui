@@ -2,6 +2,8 @@ import { CHAT_MAX } from '../data/projectLimits'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Client } from '@stomp/stompjs'
 import { createChatClient } from '../api/stompAuth'
+import { createChatOutbox, restoreFailedInput } from '../api/chatOutbox'
+import type { ChatOutbox } from '../api/chatOutbox'
 import { chatApi } from '../api/chat'
 import type { ChatChannelResponse, ChatChannelsGrouped, ChatMessageResponse, UnreadCountResponse } from '../api/chat'
 import { getSession } from '../auth/session'
@@ -11,6 +13,7 @@ import { nameHue } from '../data/utils'
 import { useChatWidget } from './ChatWidgetContext'
 
 const SOCKJS_URL = `${import.meta.env.VITE_API_BASE_URL}/ws`
+const SEND_FAILED = 'Message not sent. It is back in the box, press send to try again.'
 
 function formatTime(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -132,10 +135,12 @@ export function ChatWidget() {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const [input, setInput] = useState('')
   const [connected, setConnected] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const [projectsCollapsed, setProjectsCollapsed] = useState(false)
   const [supportCollapsed, setSupportCollapsed] = useState(false)
 
   const stompRef = useRef<Client | null>(null)
+  const outboxRef = useRef<ChatOutbox | null>(null)
   const subRef = useRef<{ unsubscribe: () => void } | null>(null)
   const unreadSubRef = useRef<{ unsubscribe: () => void } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -163,15 +168,29 @@ export function ChatWidget() {
 
     let destroyed = false
 
+    const outbox = createChatOutbox({
+      publish: (channelId, content) =>
+        client.publish({ destination: `/app/chat/${channelId}`, body: JSON.stringify({ content }) }),
+      onFailed: ({ content }) => {
+        if (destroyed) return
+        setInput((prev) => restoreFailedInput(prev, content))
+        setSendError(SEND_FAILED)
+      },
+    })
     const client = createChatClient(SOCKJS_URL, {
       onConnect: () => { if (!destroyed) setConnected(true) },
       onDisconnect: () => { if (!destroyed) setConnected(false) },
+      onError: outbox.handleError,
+      onSocketClose: outbox.handleClose,
+      onStopped: outbox.handleStopped,
     })
     client.activate()
     stompRef.current = client
+    outboxRef.current = outbox
 
     return () => {
       destroyed = true
+      outboxRef.current = null
       subRef.current?.unsubscribe()
       subRef.current = null
       unreadSubRef.current?.unsubscribe()
@@ -217,6 +236,7 @@ export function ChatWidget() {
     subRef.current?.unsubscribe()
     subRef.current = client.subscribe(`/topic/channel/${activeId}`, (frame) => {
       const msg: ChatMessageResponse = JSON.parse(frame.body)
+      if (msg.senderId === getSession()?.userId) outboxRef.current?.confirm(msg.channelId, msg.content)
       setMessages((prev) => {
         const list = prev[msg.channelId] ?? []
         if (list.some((m) => m.id === msg.id)) return prev
@@ -227,6 +247,11 @@ export function ChatWidget() {
       subRef.current?.unsubscribe()
       subRef.current = null
     }
+  }, [connected, activeId])
+
+  // Resend messages dropped by a TOKEN_EXPIRED rejection, after the topic is re-subscribed
+  useEffect(() => {
+    if (connected && stompRef.current?.connected) outboxRef.current?.flush()
   }, [connected, activeId])
 
   // Scroll to bottom on new messages
@@ -251,11 +276,9 @@ export function ChatWidget() {
 
   const sendMessage = useCallback(() => {
     const text = input.trim()
-    if (!text || activeId === null || !stompRef.current?.connected) return
-    stompRef.current.publish({
-      destination: `/app/chat/${activeId}`,
-      body: JSON.stringify({ content: text }),
-    })
+    if (!text || activeId === null || !stompRef.current?.connected || !outboxRef.current) return
+    outboxRef.current.send(activeId, text)
+    setSendError(null)
     setInput('')
     if (inputRef.current) inputRef.current.style.height = 'auto'
     inputRef.current?.focus()
@@ -481,6 +504,15 @@ export function ChatWidget() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {sendError && (
+                <div
+                  role="alert"
+                  style={{ padding: '6px 12px', fontSize: 12, color: 'var(--accent-red, #dc2626)', borderTop: '1px solid var(--app-border)' }}
+                >
+                  {sendError}
+                </div>
+              )}
+
               {/* Input row */}
               <div style={{
                 padding: '8px 10px',
@@ -491,7 +523,7 @@ export function ChatWidget() {
                 <textarea
                   ref={inputRef}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => { setInput(e.target.value); setSendError(null) }}
                   onKeyDown={handleKeyDown}
                   maxLength={CHAT_MAX}
                   placeholder="Message…"

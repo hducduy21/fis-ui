@@ -3,6 +3,8 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Client } from '@stomp/stompjs'
 import { createChatClient } from '../../../api/stompAuth'
+import { createChatOutbox, restoreFailedInput } from '../../../api/chatOutbox'
+import type { ChatOutbox } from '../../../api/chatOutbox'
 import { chatApi } from '../../../api/chat'
 import type { ChatChannelResponse, ChatMessageResponse, UnreadCountResponse } from '../../../api/chat'
 import { getSession } from '../../../auth/session'
@@ -112,10 +114,12 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const [input, setInput] = useState('')
   const [connected, setConnected] = useState(false)
+  const [sendFailed, setSendFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
   const stompRef = useRef<Client | null>(null)
+  const outboxRef = useRef<ChatOutbox | null>(null)
   const activeIdRef = useRef<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -143,15 +147,29 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
     if (!getSession()) return
     let destroyed = false
 
+    const outbox = createChatOutbox({
+      publish: (channelId, content) =>
+        client.publish({ destination: `/app/chat/${channelId}`, body: JSON.stringify({ content }) }),
+      onFailed: ({ content }) => {
+        if (destroyed) return
+        setInput((prev) => restoreFailedInput(prev, content))
+        setSendFailed(true)
+      },
+    })
     const client = createChatClient(SOCKJS_URL, {
       onConnect: () => { if (!destroyed) setConnected(true) },
       onDisconnect: () => { if (!destroyed) setConnected(false) },
+      onError: outbox.handleError,
+      onSocketClose: outbox.handleClose,
+      onStopped: outbox.handleStopped,
     })
     client.activate()
     stompRef.current = client
+    outboxRef.current = outbox
 
     return () => {
       destroyed = true
+      outboxRef.current = null
       client.deactivate()
       stompRef.current = null
       setConnected(false)
@@ -201,6 +219,7 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
 
     const sub = client.subscribe(`/topic/channel/${activeId}`, (frame) => {
       const msg: ChatMessageResponse = JSON.parse(frame.body)
+      if (msg.senderId === getSession()?.userId) outboxRef.current?.confirm(msg.channelId, msg.content)
       setMessages((prev) => {
         const list = prev[msg.channelId] ?? []
         if (list.some((m) => m.id === msg.id)) return prev
@@ -211,6 +230,11 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
     return () => sub.unsubscribe()
   }, [connected, activeId])
 
+  // Resend messages dropped by a TOKEN_EXPIRED rejection, after the topic is re-subscribed
+  useEffect(() => {
+    if (connected && stompRef.current?.connected) outboxRef.current?.flush()
+  }, [connected, activeId])
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, activeId])
@@ -218,6 +242,7 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
   const openChannel = useCallback((channelId: string) => {
     setActiveId(channelId)
     setInput('')
+    setSendFailed(false)
     setUnreadCounts((prev) => ({ ...prev, [channelId]: 0 }))
     chatApi.markAsRead(channelId).catch(() => {})
     setTimeout(() => inputRef.current?.focus(), 0)
@@ -225,11 +250,9 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
 
   const sendMessage = useCallback(() => {
     const text = input.trim()
-    if (!text || activeId === null || !stompRef.current?.connected) return
-    stompRef.current.publish({
-      destination: `/app/chat/${activeId}`,
-      body: JSON.stringify({ content: text }),
-    })
+    if (!text || activeId === null || !stompRef.current?.connected || !outboxRef.current) return
+    outboxRef.current.send(activeId, text)
+    setSendFailed(false)
     setInput('')
     if (inputRef.current) inputRef.current.style.height = 'auto'
     inputRef.current?.focus()
@@ -422,12 +445,18 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
               <div ref={messagesEndRef} />
             </div>
 
+            {sendFailed && (
+              <div role="alert" style={{ padding: '8px 20px', fontSize: 12.5, color: 'var(--accent-red, #dc2626)', borderTop: '1px solid var(--app-border)' }}>
+                {t('admin.messages.sendFailed')}
+              </div>
+            )}
+
             {/* Composer */}
             <div style={{ padding: '12px 20px', borderTop: '1px solid var(--app-border)', display: 'flex', gap: 8, alignItems: 'flex-end', flexShrink: 0 }}>
               <textarea
                 ref={inputRef}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => { setInput(e.target.value); setSendFailed(false) }}
                 onKeyDown={handleKeyDown}
                 maxLength={CHAT_MAX}
                 placeholder={t('admin.messages.placeholder')}

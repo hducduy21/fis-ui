@@ -87,6 +87,12 @@ export function createStompAuthHandlers(deps: StompAuthDeps) {
 export interface ChatClientCallbacks {
   onConnect: () => void
   onDisconnect: () => void
+  /** ERROR frame received; `code` is its `message` header (called before reconnect/stop handling). */
+  onError?: (code: string) => void
+  /** Underlying socket closed. */
+  onSocketClose?: () => void
+  /** The client stopped for good (refresh failed, account code, retry cap). */
+  onStopped?: () => void
 }
 
 /** STOMP client for chat: fresh token on every connect, refresh + reconnect on auth errors. */
@@ -106,6 +112,7 @@ export function createChatClient(url: string, cb: ChatClientCallbacks): Client {
       client.reconnectDelay = ms
     },
     stop: () => {
+      cb.onStopped?.()
       void client.deactivate()
     },
   })
@@ -117,10 +124,12 @@ export function createChatClient(url: string, cb: ChatClientCallbacks): Client {
   client.onDisconnect = cb.onDisconnect
   client.onStompError = (frame) => {
     cb.onDisconnect()
+    cb.onError?.(frame.headers?.message ?? '')
     handlers.onStompError(frame)
   }
   client.onWebSocketClose = () => {
     cb.onDisconnect()
+    cb.onSocketClose?.()
     handlers.onWebSocketClose()
   }
   return client

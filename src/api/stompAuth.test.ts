@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_RECONNECT_FAILURES, createStompAuthHandlers } from './stompAuth'
+import type { IFrame } from '@stomp/stompjs'
+import { MAX_RECONNECT_FAILURES, createChatClient, createStompAuthHandlers } from './stompAuth'
 
 function setup(initialToken: string | null = 'old', refreshResult: string | null = 'new') {
   let token = initialToken
@@ -83,5 +84,18 @@ describe('createStompAuthHandlers', () => {
     const { deps, h } = setup(null)
     await h.beforeConnect()
     expect(deps.stop).toHaveBeenCalled()
+  })
+})
+
+describe('createChatClient callbacks (BUG-046)', () => {
+  it('forwards ERROR code, socket close and stop to the caller', () => {
+    const cb = { onConnect: vi.fn(), onDisconnect: vi.fn(), onError: vi.fn(), onSocketClose: vi.fn(), onStopped: vi.fn() }
+    const client = createChatClient('http://localhost/ws', cb)
+    client.onStompError({ headers: { message: 'TOKEN_EXPIRED' } } as unknown as IFrame)
+    expect(cb.onError).toHaveBeenCalledWith('TOKEN_EXPIRED')
+    client.onWebSocketClose({} as CloseEvent)
+    expect(cb.onSocketClose).toHaveBeenCalledTimes(1)
+    client.onStompError({ headers: { message: 'ACCOUNT_BANNED' } } as unknown as IFrame)
+    expect(cb.onStopped).toHaveBeenCalled()
   })
 })
