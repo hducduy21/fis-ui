@@ -7,8 +7,7 @@ import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import type { NotificationPreferenceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { isValidPhone } from '../../data/utils'
-import { TEXT_MAX, fieldErrorsOf } from '../../data/authRules'
+import { TEXT_MAX, fieldErrorsOf, isValidAccountPhone, localizeFieldErrors } from '../../data/authRules'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
@@ -72,8 +71,8 @@ export function ScreenSettings({ t }: { t: TFn }) {
   }, [prefs])
 
   async function handleSaveProfile() {
-    if (phone && !isValidPhone(phone)) {
-      setSaveMsg(t('common.invalidPhone'))
+    if (phone && !isValidAccountPhone(phone)) {
+      setSaveMsg(t('common.invalidAccountPhone'))
       return
     }
     setSaving(true)
@@ -84,7 +83,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
       refetchProfile()
       setSaveMsg(t('common.saved'))
     } catch (err) {
-      setFieldErrors(fieldErrorsOf(err))
+      setFieldErrors(localizeFieldErrors(fieldErrorsOf(err), t))
       setSaveMsg(t('common.saveFailed'))
     } finally {
       setSaving(false)

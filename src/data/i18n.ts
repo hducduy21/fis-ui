@@ -3,6 +3,24 @@ export type AppLang = 'en' | 'vi'
 const APP_I18N = {
   en: {
     org_label: 'FIS Studio',
+    authErrors: {
+      generic: 'Something went wrong. Please try again.',
+      code: {
+        INVALID_CREDENTIALS: 'Invalid email or password.',
+        VALIDATION_ERROR: 'Please check the highlighted fields.',
+        EMAIL_ALREADY_EXISTS: 'This email is already in use.',
+        TOO_MANY_LOGIN_ATTEMPTS: 'Too many failed attempts. Please try again later.',
+      },
+      field: {
+        fullName: 'Enter your full name (up to 255 characters).',
+        email: 'Enter a valid email address (up to 255 characters).',
+        password: 'Password must be 8 to 72 characters (accented letters count as more than one).',
+        phone: 'Enter a valid phone number: 8 to 20 digits, spaces, dots or dashes, optional leading +.',
+        companyName: 'Company name must be at most 255 characters.',
+        displayTitle: 'Title must be at most 255 characters.',
+        generic: 'This value is invalid.',
+      },
+    },
     nav: {
       dashboard: 'Dashboard',
       projects: 'Projects',
@@ -82,6 +100,7 @@ const APP_I18N = {
       saved: 'Saved!',
       saveFailed: 'Failed to save.',
       invalidPhone: 'Phone number must be 9–12 digits.',
+      invalidAccountPhone: 'Phone number must be 8 to 20 characters: digits, spaces, dots or dashes, optional leading +.',
     },
     dash: {
       greeting: 'Good morning',
@@ -913,6 +932,24 @@ const APP_I18N = {
 
   vi: {
     org_label: 'FIS Studio',
+    authErrors: {
+      generic: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+      code: {
+        INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+        VALIDATION_ERROR: 'Vui lòng kiểm tra các trường được đánh dấu.',
+        EMAIL_ALREADY_EXISTS: 'Email này đã được sử dụng.',
+        TOO_MANY_LOGIN_ATTEMPTS: 'Bạn đã thử sai quá nhiều lần. Vui lòng thử lại sau.',
+      },
+      field: {
+        fullName: 'Nhập họ tên (tối đa 255 ký tự).',
+        email: 'Nhập địa chỉ email hợp lệ (tối đa 255 ký tự).',
+        password: 'Mật khẩu phải từ 8 đến 72 ký tự (chữ có dấu tính nhiều hơn một ký tự).',
+        phone: 'Nhập số điện thoại hợp lệ: 8 đến 20 ký tự gồm chữ số, khoảng trắng, dấu chấm hoặc gạch ngang, có thể bắt đầu bằng +.',
+        companyName: 'Tên công ty tối đa 255 ký tự.',
+        displayTitle: 'Chức danh tối đa 255 ký tự.',
+        generic: 'Giá trị không hợp lệ.',
+      },
+    },
     nav: {
       dashboard: 'Tổng quan',
       projects: 'Dự án',
@@ -992,6 +1029,7 @@ const APP_I18N = {
       saved: 'Đã lưu!',
       saveFailed: 'Lưu thất bại.',
       invalidPhone: 'Số điện thoại phải có từ 9 đến 12 chữ số.',
+      invalidAccountPhone: 'Số điện thoại phải từ 8 đến 20 ký tự gồm chữ số, khoảng trắng, dấu chấm hoặc gạch ngang, có thể bắt đầu bằng +.',
     },
     dash: {
       greeting: 'Chào buổi sáng',

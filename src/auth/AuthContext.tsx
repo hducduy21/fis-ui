@@ -2,13 +2,13 @@ import { createContext, useContext, useState, useCallback, useEffect, type React
 import axios from 'axios'
 import { isAccountCode, loginThrottleOf, type LogoutReason } from '../api/client'
 import { authApi, type AuthResponse } from '../api/auth'
-import { fieldErrorsOf } from '../data/authRules'
+import { errorCodeOf, fieldErrorsOf } from '../data/authRules'
 import { getSession, setSession, clearSession, type AuthSession } from './session'
 
 interface AuthContextValue {
   session: AuthSession | null
-  login: (email: string, password: string) => Promise<{ success: boolean; message: string; throttledMinutes?: number | null; accountCode?: LogoutReason }>
-  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string; fieldErrors?: Record<string, string> }>
+  login: (email: string, password: string) => Promise<{ success: boolean; message: string; throttledMinutes?: number | null; accountCode?: LogoutReason; code?: string }>
+  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string; code?: string; fieldErrors?: Record<string, string> }>
   loginWithGoogle: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>
   logout: () => Promise<void>
 }
@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         success: false,
         message: extractMessage(err, 'Login failed. Please try again.'),
+        code: errorCodeOf(err),
         ...(throttle ? { throttledMinutes: throttle.minutes } : {}),
         ...(isAccountCode(code) ? { accountCode: code } : {}),
       }
@@ -75,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { success: result.success, message: result.message }
     } catch (err) {
-      return { success: false, message: extractMessage(err, 'Registration failed. Please try again.'), fieldErrors: fieldErrorsOf(err) }
+      return { success: false, message: extractMessage(err, 'Registration failed. Please try again.'), code: errorCodeOf(err), fieldErrors: fieldErrorsOf(err) }
     }
   }, [])
 

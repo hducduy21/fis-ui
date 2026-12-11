@@ -56,19 +56,20 @@ describe('sign-in throttle (US-7)', () => {
     expect(await screen.findByText(/thử lại sau 15 phút/)).toBeTruthy()
   })
 
-  it('429 without header falls back to the backend message and form stays usable', async () => {
+  it('429 without header shows the localized code message and form stays usable', async () => {
     vi.mocked(authApi.login).mockRejectedValue(
       httpError(429, { message: 'Too many failed login attempts. Try again later.', code: 'TOO_MANY_LOGIN_ATTEMPTS' }),
     )
     await submit()
-    expect(await screen.findByText('Too many failed login attempts. Try again later.')).toBeTruthy()
+    expect(await screen.findByText(makeT('en')('authErrors.code.TOO_MANY_LOGIN_ATTEMPTS'))).toBeTruthy()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(false))
   })
 
-  it('401 is unchanged', async () => {
+  it('401 INVALID_CREDENTIALS shows the localized message (BUG-056)', async () => {
     vi.mocked(authApi.login).mockRejectedValue(httpError(401, { message: 'Invalid email or password', code: 'INVALID_CREDENTIALS' }))
-    await submit()
-    expect(await screen.findByText('Invalid email or password')).toBeTruthy()
+    await submit('vi')
+    expect(await screen.findByText('Email hoặc mật khẩu không đúng.')).toBeTruthy()
+    expect(screen.queryByText('Invalid email or password')).toBeNull()
   })
 })
 
@@ -104,9 +105,10 @@ describe('sign-in banned/disabled account (BUG-043)', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
-  it('other 403 still shows the backend message', async () => {
+  it('other 403 shows the generic localized message, not the backend text (BUG-056)', async () => {
     vi.mocked(authApi.login).mockRejectedValue(httpError(403, { message: 'Forbidden here', code: 'FORBIDDEN_ACCESS' }))
-    await submit()
-    expect(await screen.findByText('Forbidden here')).toBeTruthy()
+    await submit('vi')
+    expect(await screen.findByText(makeT('vi')('authErrors.generic'))).toBeTruthy()
+    expect(screen.queryByText('Forbidden here')).toBeNull()
   })
 })

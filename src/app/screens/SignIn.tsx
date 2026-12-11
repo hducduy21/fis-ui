@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FisMark, Ico, LangSwitch } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
+import { authErrorMessage } from '../../data/authRules'
 
 function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
   return (
@@ -57,7 +58,8 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
       setLoginAccountCode(result.accountCode)
     } else {
       setError(
-        result.throttledMinutes != null ? t('signin.tooManyAttempts', { n: result.throttledMinutes }) : result.message,
+        // BUG-056: never show raw backend text; known codes are localized, others get a generic message.
+        result.throttledMinutes != null ? t('signin.tooManyAttempts', { n: result.throttledMinutes }) : authErrorMessage(result.code, t),
       )
     }
   }

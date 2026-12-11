@@ -3,8 +3,15 @@ import { Link } from 'react-router-dom'
 import { FisMark, LangSwitch, Ico } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
-import { isValidPhone } from '../../data/utils'
-import { PASSWORD_MAX, PHONE_INPUT_PATTERN, TEXT_MAX, registerPasswordError } from '../../data/authRules'
+import {
+  PASSWORD_MAX,
+  PHONE_INPUT_PATTERN,
+  TEXT_MAX,
+  authErrorMessage,
+  isValidAccountPhone,
+  localizeFieldErrors,
+  registerPasswordError,
+} from '../../data/authRules'
 
 type AccountType = 'personal' | 'business' | 'store' | 'agency'
 
@@ -57,21 +64,15 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setFieldErrors({})
-    const pwdError = registerPasswordError(password)
-    if (pwdError) {
-      setError(t(pwdError === 'tooShort' ? 'register.errorShortPwd' : 'register.errorLongPwd'))
-      return
-    }
-    if (password !== confirmPassword) {
-      setError(t('register.errorPwdMismatch'))
-      return
-    }
-    if (phone && !isValidPhone(phone)) {
-      setError(t('common.invalidPhone'))
-      return
-    }
     setError('')
+    // Client checks are shown under their field (BUG-055) and cleared when that field changes (BUG-054).
+    const clientErrors: Record<string, string> = {}
+    const pwdError = registerPasswordError(password)
+    if (pwdError) clientErrors.password = t(pwdError === 'tooShort' ? 'register.errorShortPwd' : 'register.errorLongPwd')
+    else if (password !== confirmPassword) clientErrors.confirmPassword = t('register.errorPwdMismatch')
+    if (phone && !isValidAccountPhone(phone)) clientErrors.phone = t('common.invalidAccountPhone')
+    setFieldErrors(clientErrors)
+    if (Object.keys(clientErrors).length > 0) return
     setLoading(true)
     const result = await register({
       fullName,
@@ -84,12 +85,22 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
     if (result.success) {
       onRegister()
     } else {
-      setError(result.message)
-      setFieldErrors(result.fieldErrors ?? {})
+      // BUG-056: localized text for known codes and fields, never the raw backend message.
+      setError(authErrorMessage(result.code, t))
+      setFieldErrors(localizeFieldErrors(result.fieldErrors ?? {}, t))
     }
   }
 
-  // Marks the input invalid and returns the matching server message under it.
+  // Editing a field drops its error (a password change also drops the mismatch error).
+  const clearError = (...fields: string[]) =>
+    setFieldErrors((prev) => {
+      if (!fields.some((f) => prev[f])) return prev
+      const next = { ...prev }
+      for (const f of fields) delete next[f]
+      return next
+    })
+
+  // Marks the input invalid and links it to the message shown under it.
   const errProps = (field: string) => ({
     'aria-invalid': fieldErrors[field] ? true : undefined,
     'aria-describedby': fieldErrors[field] ? `reg-err-${field}` : undefined,
@@ -167,7 +178,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
             <input
               type="text"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => { setFullName(e.target.value); clearError('fullName') }}
               maxLength={TEXT_MAX}
               {...errProps('fullName')}
               placeholder={t('register.ph_name')}
@@ -179,7 +190,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); clearError('email') }}
               maxLength={TEXT_MAX}
               {...errProps('email')}
               placeholder={t('register.ph_email')}
@@ -191,7 +202,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); clearError('password', 'confirmPassword') }}
               maxLength={PASSWORD_MAX}
               {...errProps('password')}
               placeholder={t('register.ph_password')}
@@ -203,7 +214,8 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
             <input
               type="password"
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => { setConfirmPassword(e.target.value); clearError('confirmPassword') }}
+              {...errProps('confirmPassword')}
               placeholder={t('register.ph_confirm')}
               autoComplete="new-password"
               required
@@ -212,13 +224,14 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
                 borderColor: confirmPassword && confirmPassword !== password ? 'rgba(239,68,68,.5)' : undefined,
               }}
             />
+            {fieldError('confirmPassword')}
 
             <div style={{ height: 2 }} />
 
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => { setPhone(e.target.value); clearError('phone') }}
               maxLength={20}
               pattern={PHONE_INPUT_PATTERN}
               {...errProps('phone')}
@@ -234,7 +247,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
               <input
                 type="text"
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
+                onChange={(e) => { setCompanyName(e.target.value); clearError('companyName') }}
                 maxLength={TEXT_MAX}
                 {...errProps('companyName')}
                 placeholder={t('register.ph_company')}
@@ -246,7 +259,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
             )}
 
             {error && (
-              <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+              <div role="alert" style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
                 {error}
               </div>
             )}
