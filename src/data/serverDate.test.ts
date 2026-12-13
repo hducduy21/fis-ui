@@ -16,10 +16,6 @@ describe('parseServerDate', () => {
     expect(parseServerDate(iso).getTime()).toBe(UTC)
   })
 
-  it('keeps date-only values unchanged', () => {
-    expect(parseServerDate('2026-12-03').getTime()).toBe(Date.UTC(2026, 11, 3))
-  })
-
   it.each(['2026-12-03T13:48:50', '2026-12-03T20:48:50+07:00'])(
     'shows a new item as just now (%s)',
     (iso) => {

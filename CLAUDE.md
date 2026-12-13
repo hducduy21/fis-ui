@@ -50,7 +50,7 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Contract: `../openapi.yaml` is the source of truth. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
 
 ## Server timestamps, email, build notes
-- Parse server date-times with `parseServerDate` (`data/serverDate.ts`), never `new Date(iso)`: a value without offset is UTC (BUG-017/032).
+- Parse server date-times with `parseServerDate` (`data/serverDate.ts`), never `new Date(iso)`: a value without offset is UTC (BUG-017/032). Date-only values (`dueDate`, `signDate`, any `format: date`) are calendar days: use `parseCalendarDate`/`formatCalendarDate`, never `new Date(value)`; overdue compares with `businessToday()` (Asia/Ho_Chi_Minh).
 - Every email a user enters as data (register, project entity email, contract signer) is checked with `isValidEmail` (`data/authRules.ts`): `a@b` is invalid. Sign-in does not check it.
 - Contract view hides the PDF frame below `sm` and offers open/download instead (BUG-031).
 - `vite.config.ts` rewrites sockjs-client's `unload` listener to `pagehide` (BUG-071, `config/sockjsPagehide.ts`; production build only).

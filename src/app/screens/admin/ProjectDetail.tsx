@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { parseServerDate } from '../../../data/serverDate'
+import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
 import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
@@ -142,7 +142,7 @@ function normalize(value: unknown, kind: FieldKind): unknown {
 }
 
 function fullDate(iso: string): string {
-  return parseServerDate(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return (parseCalendarDate(iso) ?? parseServerDate(iso)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
