@@ -5,6 +5,7 @@ import { invoicesApi } from '../api/invoices'
 import type { PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
+import { parseServerDate } from '../data/serverDate'
 import { currencyErrorText } from '../data/currencyErrors'
 import { rememberPayOsOrder } from '../data/payosOrders'
 
@@ -101,7 +102,7 @@ export function PayOsModal({
     if (invoice?.status === 'PAID') setPaid(true)
   }
 
-  const expiresInMs = data?.expiredAt ? new Date(data.expiredAt).getTime() - now : null
+  const expiresInMs = data?.expiredAt ? parseServerDate(data.expiredAt).getTime() - now : null
   const isExpired = expiresInMs !== null && expiresInMs <= 0
 
   return (

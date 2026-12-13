@@ -10,13 +10,14 @@ import { getSession } from '../auth/session'
 import { Avatar, Ico } from './shared'
 import { useAvatar } from '../hooks/useAvatar'
 import { nameHue } from '../data/utils'
+import { parseServerDate } from '../data/serverDate'
 import { useChatWidget } from './ChatWidgetContext'
 
 const SOCKJS_URL = `${import.meta.env.VITE_API_BASE_URL}/ws`
 const SEND_FAILED = 'Message not sent. It is back in the box, press send to try again.'
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return parseServerDate(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 function SenderAvatar({ senderId, name, size = 26 }: { senderId: string; name: string; size?: number }) {
@@ -116,7 +117,7 @@ function ChannelRow({ ch, unreadCount, onClick }: { ch: ChatChannelResponse; unr
         </div>
         {ch.lastMessageAt && (
           <div style={{ fontSize: 11, color: 'var(--app-ink3)', marginTop: 2 }}>
-            {new Date(ch.lastMessageAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            {parseServerDate(ch.lastMessageAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </div>
         )}
       </div>

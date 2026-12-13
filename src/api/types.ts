@@ -236,19 +236,12 @@ export interface AdminUpdateProjectRequest {
   type?: ProjectType
   status?: ProjectStatus
   description?: string
-  domain?: ProjectDomain | null
-  market?: ProjectMarket | null
-  complexity?: ProjectComplexity | null
-  audience?: string | null
-  targetLaunch?: string | null
   dueDate?: string | null
-  targetCountries?: string[]
   features?: string[]
   /** A sent list replaces the stored one; omitted keeps it. */
   featureSpecs?: FeatureSpec[]
   nonFunctional?: NonFunctionalRequirement[]
   currentWebsiteUrl?: string | null
-  inspirationUrl?: string | null
   entityType?: string | null
   entityName?: string | null
   entityPhone?: string | null

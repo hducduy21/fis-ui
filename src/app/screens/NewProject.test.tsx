@@ -272,3 +272,35 @@ describe('ScreenNewProject accessibility and server field errors (BUG-062)', () 
     expect(describedBy(budget)?.textContent).toBe(t('projectErrors.field.budget'))
   })
 })
+
+describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+  })
+  afterEach(cleanup)
+
+  it('shows the error under a blank project name', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), '   ')
+    click(t('common.continue'))
+    expect(document.getElementById('newp-err-name')?.textContent).toBe(t('projectErrors.field.name'))
+  })
+
+  it('rejects an entity email without a dot in the domain', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    type(screen.getByPlaceholderText('901 234 567'), '901234567')
+    type(screen.getByPlaceholderText('vd. lien@congty.com'), 'a@b')
+    click(t('common.continue'))
+    expect(document.getElementById('newp-err-entityEmail')?.textContent).toBe(
+      t('projectErrors.field.entityEmail'),
+    )
+    expect(screen.queryByPlaceholderText('vd. Website bán hàng FIS Studio')).toBeNull()
+  })
+})

@@ -125,3 +125,15 @@ describe('register server errors (BUG-056)', () => {
     expect(screen.queryByText('An unexpected error occurred')).toBeNull()
   })
 })
+
+describe('register email rule (TC-US9-006)', () => {
+  it('rejects a@b under the email field without a request', () => {
+    const { type, fillPassword, submit, field } = setup()
+    fillPassword('Abcdefg1')
+    type('ph_email', 'a@b')
+    submit()
+    expect(authApi.register).not.toHaveBeenCalled()
+    expect(field('ph_email').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText(tVi('authErrors.field.email'))).toBeTruthy()
+  })
+})

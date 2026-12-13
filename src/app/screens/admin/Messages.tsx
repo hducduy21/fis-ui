@@ -11,20 +11,21 @@ import { getSession } from '../../../auth/session'
 import { Avatar, Ico } from '../../../components/shared'
 import { useAvatar } from '../../../hooks/useAvatar'
 import { nameHue } from '../../../data/utils'
+import { parseServerDate } from '../../../data/serverDate'
 import type { TFn } from '../../../data/i18n'
 
 const SOCKJS_URL = `${import.meta.env.VITE_API_BASE_URL}/ws`
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return parseServerDate(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+  return parseServerDate(iso).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function formatListTime(iso: string) {
-  const d = new Date(iso)
+  const d = parseServerDate(iso)
   const now = new Date()
   return d.toDateString() === now.toDateString()
     ? formatTime(iso)
@@ -37,7 +38,10 @@ function SenderAvatar({ senderId, name, size = 28 }: { senderId: string; name: s
 }
 
 function byRecent(a: ChatChannelResponse, b: ChatChannelResponse) {
-  return (b.lastMessageAt ?? b.createdAt).localeCompare(a.lastMessageAt ?? a.createdAt)
+  return (
+    parseServerDate(b.lastMessageAt ?? b.createdAt).getTime() -
+    parseServerDate(a.lastMessageAt ?? a.createdAt).getTime()
+  )
 }
 
 function ChannelIcon({ type, size = 38 }: { type: ChatChannelResponse['type']; size?: number }) {
@@ -410,7 +414,7 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
               {activeMessages.map((msg, i) => {
                 const isMine = msg.senderId === myId
                 const prev = activeMessages[i - 1]
-                const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(msg.createdAt).toDateString()
+                const newDay = !prev || parseServerDate(prev.createdAt).toDateString() !== parseServerDate(msg.createdAt).toDateString()
                 return (
                   <div key={msg.id}>
                     {newDay && (

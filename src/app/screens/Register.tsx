@@ -9,6 +9,7 @@ import {
   TEXT_MAX,
   authErrorMessage,
   isValidAccountPhone,
+  isValidEmail,
   localizeFieldErrors,
   registerPasswordError,
 } from '../../data/authRules'
@@ -67,6 +68,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
     setError('')
     // Client checks are shown under their field (BUG-055) and cleared when that field changes (BUG-054).
     const clientErrors: Record<string, string> = {}
+    if (!isValidEmail(email)) clientErrors.email = t('authErrors.field.email')
     const pwdError = registerPasswordError(password)
     if (pwdError) clientErrors.password = t(pwdError === 'tooShort' ? 'register.errorShortPwd' : 'register.errorLongPwd')
     else if (password !== confirmPassword) clientErrors.confirmPassword = t('register.errorPwdMismatch')

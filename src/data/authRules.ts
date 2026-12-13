@@ -28,6 +28,12 @@ export function isValidAccountPhone(phone: string): boolean {
   return ACCOUNT_PHONE_RE.test(phone)
 }
 
+/** Needs a dot in the domain: `a@b` is rejected (decisions 2026-12-13), unlike `type="email"`. */
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
+export function isValidEmail(email: string): boolean {
+  return EMAIL_RE.test(email.trim())
+}
+
 /** `code` of an axios error response body, if any. */
 export function errorCodeOf(err: unknown): string | undefined {
   if (!axios.isAxiosError(err)) return undefined

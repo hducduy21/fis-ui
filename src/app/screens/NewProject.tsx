@@ -12,6 +12,7 @@ import { isValidPhone } from '../../data/utils'
 import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
+import { isValidEmail } from '../../data/authRules'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -138,8 +139,18 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return ''
   }
 
+  /** Client checks shown under their field, like the server `fieldErrors`. */
+  function invalidFields(s: Step): Record<string, string> {
+    const out: Record<string, string> = {}
+    if (s === 0 && entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
+    if (s === 1 && !name.trim()) out.name = t('projectErrors.field.name')
+    return out
+  }
+
   function goNext() {
-    const err = validateStep(step)
+    const invalid = invalidFields(step)
+    if (Object.keys(invalid).length > 0) setServerErrors((prev) => ({ ...prev, ...invalid }))
+    const err = validateStep(step) || (Object.keys(invalid).length > 0 ? t('projectErrors.summary') : '')
     if (err) { setStepError(err); return }
     setStepError('')
     setStep((s) => (s + 1) as Step)

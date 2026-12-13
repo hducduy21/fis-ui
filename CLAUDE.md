@@ -48,6 +48,13 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - Chat sends go through `createChatOutbox` (`src/api/chatOutbox.ts`, BUG-046): a SEND is tracked until its own echo on `/topic/channel/{id}`; after ERROR `TOKEN_EXPIRED` it is resent once when the client reconnects (flushed after the topic re-subscribe); otherwise it is put back into the input with a visible error (`role="alert"`).
 - Contract: `../openapi.yaml` is the source of truth. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
 
+## Server timestamps, email, build notes
+- Parse server date-times with `parseServerDate` (`data/serverDate.ts`), never `new Date(iso)`: a value without offset is UTC (BUG-017/032).
+- Register, project entity email (wizard, admin edit) use `isValidEmail` (`data/authRules.ts`): `a@b` is invalid.
+- Contract view hides the PDF frame below `sm` and offers open/download instead (BUG-031).
+- `vite.config.ts` rewrites sockjs-client's `unload` listener to `pagehide` (BUG-071, `config/sockjsPagehide.ts`; production build only).
+- The admin edit form offers only fields of the update request; `contractType`/`nda` cannot be cleared.
+
 ## Stage/step model (epic-3 Contract Signing)
 Implemented (US-19): stages `REQUIREMENTS`/`CONFIRM`/`BUILD`/`HANDOVER` and `step`. Price UI gating lives in `src/data/projectStep.ts` (reuse it): confirm/re-estimate only at `CONFIRM_PRICE_WAITING_CONFIRMATION`; admin sets price only at estimating/waiting/re-estimate; locked from `CONFIRM_PRICE_CONFIRMED`; the advance-stage button shows only at `REQUIREMENTS` and `BUILD`. Step labels are `step.<VALUE>` in i18n, unknown values shown raw (`stepLabel`).
 Implemented (US-20): admin generate/retry (`components/GenerateContractAction`, gate `canGenerateContract`) and customer contract status (`components/ContractNotice`, gate `contractNoticeStep`); type field `contractAvailable`. Implemented (US-36): contract number/sign date (`components/ContractSummary`, hidden when `contract` is null) on both detail screens; admin generate also covers the legacy case (`isLegacyContract`: awaiting customer sign without a record or file). Error responses carry only `message` (no code), so known errors are matched by the exact backend message.
