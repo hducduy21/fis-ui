@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AdminRoute, ProtectedRoute, ZoneFallback } from './ProtectedRoute'
 import { fromLocationState, zoneHome } from './postLogin'
+import { makeT } from '../data/i18n'
 
 const auth = vi.hoisted(() => ({ session: null as { token: string; refreshToken: string; role: string } | null }))
 vi.mock('./AuthContext', () => ({ useAuth: () => ({ session: auth.session }) }))
@@ -84,7 +85,7 @@ function renderZones(url: string) {
         <Route
           path="/admin/*"
           element={
-            <AdminRoute>
+            <AdminRoute t={makeT('en')}>
               <Routes>
                 <Route index element={<ZoneFallback zone="admin" />} />
                 <Route path="dashboard" element={<PathProbe label="admin-dashboard" />} />
@@ -102,8 +103,8 @@ describe('zone fallback and admin guard (BUG-041)', () => {
   beforeEach(() => { auth.session = { token: 't', refreshToken: 'r', role: 'CUSTOMER' } })
   afterEach(cleanup)
 
-  it('customer opening /app/admin lands once on /app/dashboard (no growing URL)', () => {
-    renderZones('/app/admin')
+  it('unknown /app path lands once on /app/dashboard (no growing URL)', () => {
+    renderZones('/app/nope')
     expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
   })
 
@@ -117,9 +118,10 @@ describe('zone fallback and admin guard (BUG-041)', () => {
     expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
   })
 
-  it('customer opening /admin is sent to /app/dashboard and stays signed in', () => {
+  it('customer opening /admin gets the access-denied page, not a redirect', () => {
     renderZones('/admin')
-    expect(screen.getByText('app-dashboard:/app/dashboard')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Access denied' })).toBeTruthy()
+    expect(screen.queryByText(/dashboard:/)).toBeNull()
   })
 
   it('admin unknown path goes to /admin/dashboard', () => {

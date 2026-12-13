@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { projectsApi } from '../../api/projects'
 import { userApi } from '../../api/user'
 import { useAuth } from '../../auth/AuthContext'
+import { AccessDenied } from '../../components/AccessDenied'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
 import { SignerInfoPanel } from '../../components/SignerInfoPanel'
 import { SigningControls } from '../../components/SigningControls'
+import { isAccessDenied } from '../../data/accessDenied'
 import type { TFn } from '../../data/i18n'
 import { prefillSigner } from '../../data/signerInfo'
 import { useAsync } from '../../hooks/useAsync'
@@ -34,6 +36,8 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
     p?.status === 'ACTIVE' &&
     p.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' &&
     pdf.status !== 'notFound'
+
+  if (isAccessDenied(project.errorCause)) return <AccessDenied t={t} />
 
   return (
     <div className="rsp-page">

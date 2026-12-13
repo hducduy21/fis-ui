@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { refreshAccessToken } from '../api/client'
+import { AccessDenied } from '../components/AccessDenied'
+import type { TFn } from '../data/i18n'
 import { useAuth } from './AuthContext'
 import { hasUsableAccessToken, type AuthSession } from './session'
 
@@ -60,7 +62,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-export function AdminRoute({ children }: { children: ReactNode }) {
+/** Signed-in non-admins get the access-denied page; the children (and their API calls) never mount. */
+export function AdminRoute({ t, children }: { t: TFn; children: ReactNode }) {
   const gate = useSessionGate()
   const { session } = useAuth()
   const location = useLocation()
@@ -69,7 +72,7 @@ export function AdminRoute({ children }: { children: ReactNode }) {
   }
   if (gate === 'refreshing') return <SessionCheck />
   if (session.role !== 'ADMIN') {
-    return <Navigate to="/app" replace />
+    return <AccessDenied t={t} standalone />
   }
   return <>{children}</>
 }

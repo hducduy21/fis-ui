@@ -5,6 +5,8 @@ export interface AsyncState<T> {
   data: T | null
   loading: boolean
   error: string | null
+  /** The rejection behind `error`, for callers that react to the HTTP status. */
+  errorCause: unknown
   refetch: () => void
 }
 
@@ -21,6 +23,7 @@ export function useAsync<T>(
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [errorCause, setErrorCause] = useState<unknown>(null)
   const [tick, setTick] = useState(0)
   const fnRef = useRef(fn)
   fnRef.current = fn
@@ -30,6 +33,7 @@ export function useAsync<T>(
     let cancelled = false
     setLoading(true)
     setError(null)
+    setErrorCause(null)
     fnRef.current()
       .then((result) => {
         if (cancelled) return
@@ -46,6 +50,7 @@ export function useAsync<T>(
           (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
           'An error occurred'
         setError(msg)
+        setErrorCause(err)
         setLoading(false)
       })
     return () => {
@@ -56,5 +61,5 @@ export function useAsync<T>(
 
   const refetch = useCallback(() => setTick((t) => t + 1), [])
 
-  return { data, loading: enabled && loading, error, refetch }
+  return { data, loading: enabled && loading, error, errorCause, refetch }
 }

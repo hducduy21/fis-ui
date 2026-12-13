@@ -918,6 +918,11 @@ const APP_I18N = {
       blockedBody: 'You have not confirmed the Personal Data Processing Policy. To continue using the platform, please review and accept the policy.',
       reconsider: 'Review Policy',
     },
+    accessDenied: {
+      title: 'Access denied',
+      body: 'You do not have permission to view this page, or it does not exist.',
+      home: 'Back to home',
+    },
     contractView: {
       sign: {
         title: 'Sign the contract',
@@ -1904,6 +1909,11 @@ const APP_I18N = {
       blockedTitle: 'Dịch vụ tạm ngưng',
       blockedBody: 'Bạn chưa xác nhận Chính sách xử lý dữ liệu cá nhân. Để tiếp tục sử dụng nền tảng, vui lòng xem lại và đồng ý chính sách.',
       reconsider: 'Xem lại chính sách',
+    },
+    accessDenied: {
+      title: 'Không có quyền truy cập',
+      body: 'Bạn không có quyền xem trang này, hoặc trang không tồn tại.',
+      home: 'Về trang chủ',
     },
     contractView: {
       sign: {

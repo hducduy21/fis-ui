@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './AuthContext'
 import { AdminRoute, ProtectedRoute } from './ProtectedRoute'
 import { fromLocationState } from './postLogin'
+import { makeT } from '../data/i18n'
 import { getSession, hasUsableAccessToken, isJwtExpired } from './session'
 
 const client = vi.hoisted(() => ({ refresh: vi.fn<() => Promise<string | null>>() }))
@@ -49,7 +50,7 @@ function renderAt(url: string) {
           <Route
             path="/admin/*"
             element={
-              <AdminRoute>
+              <AdminRoute t={makeT('en')}>
                 <div>admin-shell</div>
               </AdminRoute>
             }

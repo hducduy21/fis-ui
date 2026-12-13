@@ -287,19 +287,18 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <UserProfileProvider>
-        <Routes>
-          <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
-          <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-          <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
-          <Route path="/auth/callback" element={<GoogleCallback />} />
-          <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
-          <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
-          <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
-          <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </UserProfileProvider>
+      <Routes>
+        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+        <Route path="/auth/callback" element={<GoogleCallback />} />
+        <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
+        <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
+        <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
+        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
+        <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </AuthProvider>
   )
 }

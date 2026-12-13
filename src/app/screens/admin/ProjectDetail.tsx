@@ -20,6 +20,8 @@ import { GenerateContractAction } from '../../../components/GenerateContractActi
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
+import { AccessDenied } from '../../../components/AccessDenied'
+import { isAccessDenied } from '../../../data/accessDenied'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
 import { projectsApi } from '../../../api/projects'
@@ -171,7 +173,7 @@ function SectionCard({ title, children }: { title: string; children: ReactNode }
 export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data: project, loading, error, refetch } = useAsync(() => projectsApi.get(id), [id])
+  const { data: project, loading, error, errorCause, refetch } = useAsync(() => projectsApi.get(id), [id])
   const { data: activity, refetch: refetchActivity } = useAsync(() => projectsApi.activity(id), [id])
 
   const sections = buildSections(t)
@@ -192,6 +194,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   if (loading && !project) {
     return <div style={{ padding: 80, textAlign: 'center', color: 'var(--app-ink3)' }}>{t('common.loading')}</div>
   }
+  if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
   if (!project) {
     return (
       <div className="rsp-page">
