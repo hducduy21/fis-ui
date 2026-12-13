@@ -50,7 +50,7 @@ New code: prefer small feature-oriented components; do not grow the large screen
 
 ## Server timestamps, email, build notes
 - Parse server date-times with `parseServerDate` (`data/serverDate.ts`), never `new Date(iso)`: a value without offset is UTC (BUG-017/032).
-- Register, project entity email (wizard, admin edit) use `isValidEmail` (`data/authRules.ts`): `a@b` is invalid.
+- Every email a user enters as data (register, project entity email, contract signer) is checked with `isValidEmail` (`data/authRules.ts`): `a@b` is invalid. Sign-in does not check it.
 - Contract view hides the PDF frame below `sm` and offers open/download instead (BUG-031).
 - `vite.config.ts` rewrites sockjs-client's `unload` listener to `pagehide` (BUG-071, `config/sockjsPagehide.ts`; production build only).
 - The admin edit form offers only fields of the update request; `contractType`/`nda` cannot be cleared.

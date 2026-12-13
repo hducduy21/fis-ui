@@ -73,3 +73,12 @@ describe('isSignerInfoReady', () => {
     expect(isSignerInfoReady(null, valid)).toBe(false)
   })
 })
+
+describe('signer email', () => {
+  const form = { name: 'A', idType: 'CCCD' as const, idNumber: '001203004567', phone: '0912345678', address: '1 Le Loi' }
+
+  it('rejects a@b and accepts a@b.co', () => {
+    expect(validateSigner({ ...form, email: 'a@b' }).email).toBe('email')
+    expect(validateSigner({ ...form, email: 'a@b.co' }).email).toBeUndefined()
+  })
+})

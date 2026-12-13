@@ -4,6 +4,7 @@ import type {
   SignerInfoRequest,
   UserProfileResponse,
 } from '../api/types'
+import { isValidEmail } from './authRules'
 
 export const SIGNER_ID_TYPES: readonly ContractSignerIdType[] = ['CCCD', 'PASSPORT', 'OTHER']
 export const SIGNER_FIELDS = ['name', 'idType', 'idNumber', 'phone', 'email', 'address'] as const
@@ -19,7 +20,6 @@ export type SignerError = 'required' | 'tooLong' | 'cccd' | 'passport' | 'phone'
 
 const ID_PATTERNS = { CCCD: /^\d{12}$/, PASSPORT: /^[A-Za-z0-9]{6,9}$/ } as const
 const PHONE = /^\+?[0-9 .-]{8,20}$/
-const EMAIL = /^[^\s@]+@[^\s@]+$/
 
 /** Saved signer information wins; otherwise name, phone and email come from the account. */
 export function prefillSigner(profile: UserProfileResponse): SignerForm {
@@ -55,7 +55,10 @@ export function trimSigner(form: SignerForm): SignerForm {
   }
 }
 
-/** Mirrors the rules of `SignerInfoRequest`; values are checked trimmed. */
+/**
+ * Mirrors the rules of `SignerInfoRequest`; values are checked trimmed. The email also needs a dot
+ * in the domain (decisions 2026-12-13).
+ */
 export function validateSigner(form: SignerForm): Partial<Record<SignerField, SignerError>> {
   const v = trimSigner(form)
   const errors: Partial<Record<SignerField, SignerError>> = {}
@@ -75,7 +78,7 @@ export function validateSigner(form: SignerForm): Partial<Record<SignerField, Si
 
   if (!v.email) errors.email = 'required'
   else if (v.email.length > SIGNER_MAX.email) errors.email = 'tooLong'
-  else if (!EMAIL.test(v.email)) errors.email = 'email'
+  else if (!isValidEmail(v.email)) errors.email = 'email'
 
   if (!v.address) errors.address = 'required'
   else if (v.address.length > SIGNER_MAX.address) errors.address = 'tooLong'
