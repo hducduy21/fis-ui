@@ -24,7 +24,7 @@ import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
 import { ProtectedRoute, AdminRoute, ZoneFallback } from './auth/ProtectedRoute'
-import { fromLocationState, savePostLoginPath, zoneHome } from './auth/postLogin'
+import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
@@ -85,13 +85,13 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const location = useLocation()
   const from = fromLocationState(location.state)
   useEffect(() => { savePostLoginPath(from) }, [from])
-  if (session) return <Navigate to={from ?? zoneHome(session.role)} replace />
+  if (session) return <Navigate to={postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
   const notice = sessionStorage.getItem('fis_session_expired')
   if (notice) sessionStorage.removeItem('fis_session_expired')
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(from ?? zoneHome(getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {

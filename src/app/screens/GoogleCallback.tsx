@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { getSession } from '../../auth/session'
-import { takePostLoginPath, zoneHome } from '../../auth/postLogin'
+import { takePostLoginPath, postLoginTarget } from '../../auth/postLogin'
 
 const REDIRECT_URI = `${window.location.origin}/auth/callback`
 
@@ -26,7 +26,7 @@ export function GoogleCallback() {
 
     loginWithGoogle(code, REDIRECT_URI).then((result) => {
       if (result.success) {
-        navigate(takePostLoginPath() ?? zoneHome(getSession()?.role), { replace: true })
+        navigate(postLoginTarget(takePostLoginPath(), getSession()?.role), { replace: true })
       } else {
         navigate(`/login?error=${encodeURIComponent(result.message)}`, { replace: true })
       }

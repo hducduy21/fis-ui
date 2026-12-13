@@ -7,7 +7,13 @@ export function safeAppPath(path: unknown): string | null {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(path)) return null
   const pathname = path.split(/[?#]/)[0]
-  if (pathname !== '/app' && pathname !== '/admin' && !pathname.startsWith('/app/') && !pathname.startsWith('/admin/')) return null
+  if (
+    pathname !== '/app' &&
+    pathname !== '/admin' &&
+    !pathname.startsWith('/app/') &&
+    !pathname.startsWith('/admin/')
+  )
+    return null
   return path
 }
 
@@ -17,9 +23,17 @@ export function fromLocationState(state: unknown): string | null {
   const from = (state as { from: unknown }).from
   if (typeof from === 'string') return safeAppPath(from)
   if (from && typeof from === 'object') {
-    const { pathname, search, hash } = from as { pathname?: unknown; search?: unknown; hash?: unknown }
+    const { pathname, search, hash } = from as {
+      pathname?: unknown
+      search?: unknown
+      hash?: unknown
+    }
     if (typeof pathname !== 'string') return null
-    return safeAppPath(pathname + (typeof search === 'string' ? search : '') + (typeof hash === 'string' ? hash : ''))
+    return safeAppPath(
+      pathname +
+        (typeof search === 'string' ? search : '') +
+        (typeof hash === 'string' ? hash : ''),
+    )
   }
   return null
 }
@@ -38,4 +52,15 @@ export function takePostLoginPath(): string | null {
 
 export function zoneHome(role: string | undefined): string {
   return role === 'ADMIN' ? '/admin' : '/app'
+}
+
+/** The `AdminRoute` paths (`/admin/*`, `/app/admin/*`); the router matches them case-insensitively. */
+const ADMIN_ONLY = /^\/(app\/)?admin([/?#]|$)/i
+
+/**
+ * BUG-074: where to go after login. A remembered path the role may not view falls back to the
+ * role's home instead of the access-denied page. UX only; `AdminRoute` still guards direct visits.
+ */
+export function postLoginTarget(from: string | null, role: string | undefined): string {
+  return from && (role === 'ADMIN' || !ADMIN_ONLY.test(from)) ? from : zoneHome(role)
 }
