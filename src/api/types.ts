@@ -1,11 +1,18 @@
 import type { ProjectCurrency } from '../data/money'
 
-export type ProjectType =
-  | 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
+export type ProjectType = 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
 
 export type ProjectDomain =
-  | 'HEALTHCARE' | 'FINANCE' | 'EDUCATION' | 'RETAIL' | 'TECHNOLOGY'
-  | 'REAL_ESTATE' | 'FOOD_BEVERAGE' | 'ENTERTAINMENT' | 'LOGISTICS' | 'OTHER'
+  | 'HEALTHCARE'
+  | 'FINANCE'
+  | 'EDUCATION'
+  | 'RETAIL'
+  | 'TECHNOLOGY'
+  | 'REAL_ESTATE'
+  | 'FOOD_BEVERAGE'
+  | 'ENTERTAINMENT'
+  | 'LOGISTICS'
+  | 'OTHER'
 
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
@@ -26,7 +33,6 @@ export type ProjectStep =
   | 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
   | 'CONFIRM_CONTRACT_SIGNED'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
-export type ProposalStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REVISION_REQUESTED'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
@@ -47,14 +53,14 @@ export interface UserProfileResponse {
   displayTitle: string | null
   role: UserRole
   avatarHue: number
+  /** Null when the user has no avatar: do not request GET /api/users/{id}/avatar (BUG-049). */
+  avatarUrl: string | null
   createdAt: string
   privacyPolicyAccepted: boolean | null
   signerInfo?: SignerInfo | null
 }
 
 export interface NotificationPreferenceResponse {
-  proposalReady: boolean
-  proposalReadyEmail: boolean
   stageChanges: boolean
   stageChangesEmail: boolean
   paymentReceipts: boolean
@@ -230,19 +236,12 @@ export interface AdminUpdateProjectRequest {
   type?: ProjectType
   status?: ProjectStatus
   description?: string
-  domain?: ProjectDomain | null
-  market?: ProjectMarket | null
-  complexity?: ProjectComplexity | null
-  audience?: string | null
-  targetLaunch?: string | null
   dueDate?: string | null
-  targetCountries?: string[]
   features?: string[]
   /** A sent list replaces the stored one; omitted keeps it. */
   featureSpecs?: FeatureSpec[]
   nonFunctional?: NonFunctionalRequirement[]
   currentWebsiteUrl?: string | null
-  inspirationUrl?: string | null
   entityType?: string | null
   entityName?: string | null
   entityPhone?: string | null
@@ -273,24 +272,6 @@ export interface ProjectLinks {
   repoLink?: string | null
   meetingLink?: string | null
   boardLink?: string | null
-}
-
-export interface ProposalResponse {
-  id: string
-  version: number
-  status: ProposalStatus
-  previewUrl: string | null
-  note: string | null
-  uploadedByName: string
-  createdAt: string
-}
-
-export interface ProposalCommentResponse {
-  id: string
-  authorName: string
-  authorRole: UserRole
-  text: string
-  createdAt: string
 }
 
 export interface InvoiceResponse {
@@ -455,8 +436,6 @@ export interface PriceConfirmationRequest {
 }
 
 export interface NotificationPreferenceRequest {
-  proposalReady?: boolean
-  proposalReadyEmail?: boolean
   stageChanges?: boolean
   stageChangesEmail?: boolean
   paymentReceipts?: boolean

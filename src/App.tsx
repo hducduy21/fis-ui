@@ -23,7 +23,8 @@ import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
-import { ProtectedRoute, AdminRoute } from './auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, ZoneFallback } from './auth/ProtectedRoute'
+import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
@@ -81,11 +82,16 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
-  if (session) return <Navigate to={session.role === 'ADMIN' ? '/admin' : '/app'} replace />
+  const location = useLocation()
+  const from = fromLocationState(location.state)
+  useEffect(() => { savePostLoginPath(from) }, [from])
+  if (session) return <Navigate to={postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
-  const sessionExpired = sessionStorage.getItem('fis_session_expired') === '1'
-  if (sessionExpired) sessionStorage.removeItem('fis_session_expired')
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(getSession()?.role === 'ADMIN' ? '/admin' : '/app')} googleError={googleError} sessionExpired={sessionExpired} />
+  const notice = sessionStorage.getItem('fis_session_expired')
+  if (notice) sessionStorage.removeItem('fis_session_expired')
+  const sessionExpired = notice === '1'
+  const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -176,7 +182,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
         />
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<ZoneFallback zone="app" />} />
             <Route path="dashboard" element={<ScreenDashboard t={t} />} />
             <Route path="projects" element={<ScreenProjects t={t} />} />
             <Route path="projects/new" element={<ScreenNewProject t={t} />} />
@@ -185,7 +191,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="payments" element={<ScreenPayments t={t} />} />
             <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
             <Route path="settings" element={<ScreenSettings t={t} />} />
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route path="*" element={<ZoneFallback zone="app" />} />
           </Routes>
         </main>
       </div>
@@ -255,7 +261,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
         />
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
-            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route index element={<ZoneFallback zone="admin" />} />
             <Route path="dashboard" element={<ScreenAdminDashboard t={t} />} />
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
@@ -263,7 +269,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>
       </div>
@@ -281,19 +287,18 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <UserProfileProvider>
-        <Routes>
-          <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
-          <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-          <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
-          <Route path="/auth/callback" element={<GoogleCallback />} />
-          <Route path="/app/payos/success" element={<PayOsSuccess />} />
-          <Route path="/app/payos/cancel" element={<PayOsCancel />} />
-          <Route path="/app/*" element={<ProtectedRoute><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></ProtectedRoute>} />
-          <Route path="/admin/*" element={<AdminRoute><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></AdminRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </UserProfileProvider>
+      <Routes>
+        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+        <Route path="/auth/callback" element={<GoogleCallback />} />
+        <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
+        <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
+        <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
+        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
+        <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </AuthProvider>
   )
 }

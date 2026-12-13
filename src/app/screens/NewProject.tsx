@@ -6,11 +6,13 @@ import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { entityPositionServerError, isEntityPositionTooLong } from '../../data/entityPosition'
+import { BUDGET_MAX, cleanFeatures, isBudgetOutOfRange, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
+import { isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
 import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
+import { isValidEmail } from '../../data/authRules'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -60,7 +62,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [entityTaxId, setEntityTaxId] = useState('')
   const [entityTimezone, setEntityTimezone] = useState('')
   const [entityUserPosition, setEntityUserPosition] = useState('')
-  const [positionError, setPositionError] = useState('')
 
   // Step 1 — general info
   const [name, setName] = useState('')
@@ -88,6 +89,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  /** Localized server `fieldErrors` by field key, shown under their input (BUG-062). */
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
 
   const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
   const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -136,8 +139,18 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return ''
   }
 
+  /** Client checks shown under their field, like the server `fieldErrors`. */
+  function invalidFields(s: Step): Record<string, string> {
+    const out: Record<string, string> = {}
+    if (s === 0 && entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
+    if (s === 1 && !name.trim()) out.name = t('projectErrors.field.name')
+    return out
+  }
+
   function goNext() {
-    const err = validateStep(step)
+    const invalid = invalidFields(step)
+    if (Object.keys(invalid).length > 0) setServerErrors((prev) => ({ ...prev, ...invalid }))
+    const err = validateStep(step) || (Object.keys(invalid).length > 0 ? t('projectErrors.summary') : '')
     if (err) { setStepError(err); return }
     setStepError('')
     setStep((s) => (s + 1) as Step)
@@ -161,6 +174,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
+    if (isBudgetOutOfRange(parseMoneyInput(budget))) { setStepError(t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })); return }
     if (!name || !desc || !type) { setError(t('newp_extra.errorMissingRequired')); return }
     setSubmitting(true)
     setError('')
@@ -174,7 +188,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(parsedBudget ? { budget: parsedBudget } : {}),
           budgetCurrency: currency,
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
-          ...(features.length > 0 ? { features } : {}),
+          ...(cleanFeatures(features).length > 0 ? { features: cleanFeatures(features) } : {}),
           entityType,
           entityName,
           ...(entityAddress ? { entityAddress } : {}),
@@ -198,11 +212,16 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         setError(currencyErrorText(result.message, t) ?? result.message ?? t('newp_extra.errorFailed'))
       }
     } catch (err) {
-      const fieldError = entityPositionServerError(err)
-      if (fieldError) {
-        // Take the user back to the entity step, where the field is.
-        setPositionError(fieldError)
-        setStep(0)
+      const fieldErrors = projectFieldErrors(err)
+      const fieldKeys = Object.keys(fieldErrors)
+      if (fieldKeys.length > 0) {
+        // BUG-062: localized message under each field (never the raw backend text), a summary,
+        // and back to the step of the first failing field.
+        const localized = localizeProjectFieldErrors(fieldErrors, t)
+        setServerErrors(localized)
+        setStepError(t('projectErrors.summary'))
+        if (Object.keys(localized).some((k) => stepOfField(k) === 2)) setShowDetails(true)
+        setStep(Math.min(...fieldKeys.map(stepOfField)) as Step)
       } else {
         const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
         setError(currencyErrorText(message, t) ?? t('newp_extra.errorRetry'))
@@ -212,7 +231,34 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
-  const shownPositionError = isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : positionError
+  const shownPositionError = isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : serverErrors.entityUserPosition ?? ''
+
+  /** Editing a field drops its server error. */
+  const clearServerError = (field: string) =>
+    setServerErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+
+  const errId = (field: string) => `newp-err-${field}`
+  /** id + aria-invalid/aria-describedby for the control of `field` (label it with `htmlFor={`newp-${field}`}`). */
+  const fieldProps = (field: string) => ({
+    id: `newp-${field}`,
+    'aria-invalid': serverErrors[field] ? true : undefined,
+    'aria-describedby': serverErrors[field] ? errId(field) : undefined,
+  })
+  /** aria for a group of option buttons (no single input). */
+  const groupProps = (field: string) => ({
+    role: 'group',
+    'aria-labelledby': `newp-label-${field}`,
+    'aria-describedby': serverErrors[field] ? errId(field) : undefined,
+  })
+  const fieldError = (field: string) =>
+    serverErrors[field] ? (
+      <div id={errId(field)} className="mt-1.5 text-[12.5px] text-red-600">{serverErrors[field]}</div>
+    ) : null
 
   const steps = [t('newp.step1'), t('newp.step2'), t('newp.step3'), t('newp.step4')]
 
@@ -264,21 +310,22 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       {step === 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 4 }}>
+            <div id="newp-label-entityType" style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 4 }}>
               {t('newp_extra.entityTypeQ')}
             </div>
             <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 16 }}>
               {t('newp_extra.entityTypeSub')}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            <div {...groupProps('entityType')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               {ENTITY_TYPE_KEYS.map((key) => (
-                <button key={key} onClick={() => setEntityType(key)}
+                <button key={key} type="button" aria-pressed={entityType === key} onClick={() => { setEntityType(key); clearServerError('entityType') }}
                   style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '12px 14px', background: entityType === key ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${entityType === key ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{t(`newp_extra.entityTypes.${key}.l`)}</span>
                   <span style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t(`newp_extra.entityTypes.${key}.d`)}</span>
                 </button>
               ))}
             </div>
+            {fieldError('entityType')}
           </div>
 
           {entityType && (
@@ -292,34 +339,37 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div>
-                  <label style={sectionLabel}>
+                  <label htmlFor="newp-entityName" style={sectionLabel}>
                     {t('newp_extra.entityNameLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){req}
                   </label>
-                  <input value={entityName} onChange={(e) => setEntityName(e.target.value)}
+                  <input {...fieldProps('entityName')} value={entityName} maxLength={maxLengthOf('entityName')} onChange={(e) => { setEntityName(e.target.value); clearServerError('entityName') }}
                     placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} style={inputStyle} />
+                  {fieldError('entityName')}
                 </div>
                 <div>
                   <label htmlFor="entity-position" style={sectionLabel}>{t('newp_extra.entityPositionLabel')}{ifAny}</label>
                   <input id="entity-position" value={entityUserPosition}
-                    onChange={(e) => { setEntityUserPosition(e.target.value); setPositionError(''); setStepError('') }}
+                    onChange={(e) => { setEntityUserPosition(e.target.value); clearServerError('entityUserPosition'); setStepError('') }}
                     aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined}
                     style={inputStyle} />
                   {shownPositionError && <div id="entity-position-error" role="alert" className="mt-1.5 text-[12.5px] text-red-600">{shownPositionError}</div>}
                 </div>
                 <div>
-                  <label style={sectionLabel}>
+                  <label htmlFor="newp-entityAddress" style={sectionLabel}>
                     {t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){ifAny}
                   </label>
-                  <input value={entityAddress} onChange={(e) => setEntityAddress(e.target.value)}
+                  <input {...fieldProps('entityAddress')} value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clearServerError('entityAddress') }}
                     placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" style={inputStyle} />
+                  {fieldError('entityAddress')}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                   <div>
-                    <label style={sectionLabel}>{t('newp_extra.entityPhoneLabel')}{req}</label>
+                    <label htmlFor="newp-entityPhone" style={sectionLabel}>{t('newp_extra.entityPhoneLabel')}{req}</label>
                     <div style={{ display: 'flex', border: '1px solid var(--app-border)', borderRadius: 10, overflow: 'hidden', background: 'var(--app-surface)' }}>
                       <select
                         value={phonePrefix}
-                        onChange={(e) => setPhonePrefix(e.target.value)}
+                        aria-label={t('projectErrors.phonePrefix')}
+                        onChange={(e) => { setPhonePrefix(e.target.value); clearServerError('entityPhone') }}
                         style={{ padding: '12px 6px 12px 12px', background: 'var(--app-bg)', border: 'none', borderRight: '1px solid var(--app-border)', fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', outline: 'none', cursor: 'pointer', flexShrink: 0 }}
                       >
                         {PHONE_PREFIXES.map((p) => (
@@ -328,32 +378,38 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                       </select>
                       <input
                         type="tel"
+                        {...fieldProps('entityPhone')}
                         value={entityPhone}
-                        onChange={(e) => setEntityPhone(e.target.value)}
+                        maxLength={(maxLengthOf('entityPhone') ?? 20) - phonePrefix.length}
+                        onChange={(e) => { setEntityPhone(e.target.value); clearServerError('entityPhone') }}
                         placeholder="901 234 567"
                         style={{ flex: 1, padding: '12px 14px', background: 'transparent', border: 'none', fontFamily: 'inherit', fontSize: 14, color: 'var(--app-ink)', outline: 'none', minWidth: 0 }}
                       />
                     </div>
+                    {fieldError('entityPhone')}
                   </div>
                   <div>
-                    <label style={sectionLabel}>{t('newp_extra.entityEmailLabel')}{ifAny}</label>
-                    <input type="email" value={entityEmail} onChange={(e) => setEntityEmail(e.target.value)}
+                    <label htmlFor="newp-entityEmail" style={sectionLabel}>{t('newp_extra.entityEmailLabel')}{ifAny}</label>
+                    <input type="email" {...fieldProps('entityEmail')} value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clearServerError('entityEmail') }}
                       placeholder="vd. lien@congty.com" style={inputStyle} />
+                    {fieldError('entityEmail')}
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                   <div>
-                    <label style={sectionLabel}>{t('newp_extra.entityTaxLabel')}{ifAny}</label>
-                    <input value={entityTaxId} onChange={(e) => setEntityTaxId(e.target.value)}
+                    <label htmlFor="newp-entityTaxId" style={sectionLabel}>{t('newp_extra.entityTaxLabel')}{ifAny}</label>
+                    <input {...fieldProps('entityTaxId')} value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clearServerError('entityTaxId') }}
                       placeholder="vd. 0123456789" style={inputStyle} />
+                    {fieldError('entityTaxId')}
                   </div>
                   <div>
-                    <label style={sectionLabel}>
+                    <label htmlFor="newp-entityTimezone" style={sectionLabel}>
                       {t('newp_extra.entityTimezoneLabel')}{' '}
                       <span style={{ color: 'var(--app-ink3)', fontWeight: 400 }}>{t('newp_extra.entityTimezoneHint')}</span>
                     </label>
-                    <input value={entityTimezone} onChange={(e) => setEntityTimezone(e.target.value)}
+                    <input {...fieldProps('entityTimezone')} value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clearServerError('entityTimezone') }}
                       placeholder="vd. UTC+8 (Singapore)" style={inputStyle} />
+                    {fieldError('entityTimezone')}
                   </div>
                 </div>
               </div>
@@ -370,31 +426,34 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp.name_l')}{req}</label>
-            <input value={name} onChange={(e) => setName(e.target.value)}
+            <label htmlFor="newp-name" style={sectionLabel}>{t('newp.name_l')}{req}</label>
+            <input {...fieldProps('name')} value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clearServerError('name') }}
               placeholder="vd. Website bán hàng FIS Studio" style={inputStyle} />
+            {fieldError('name')}
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp_extra.describeLabel')}{req}</label>
+            <label htmlFor="newp-description" style={sectionLabel}>{t('newp_extra.describeLabel')}{req}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>
               {t('newp_extra.descHint')}
             </div>
-            <textarea value={desc} onChange={(e) => setDesc(e.target.value)}
+            <textarea {...fieldProps('description')} value={desc} maxLength={maxLengthOf('description')} onChange={(e) => { setDesc(e.target.value); clearServerError('description') }}
               placeholder={t('newp_extra.descPh')} rows={5} style={{ ...inputStyle, resize: 'vertical' }} />
+            {fieldError('description')}
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp_extra.timelineLabel')}{req}</label>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div id="newp-label-timeline" style={sectionLabel}>{t('newp_extra.timelineLabel')}{req}</div>
+            <div {...groupProps('timeline')} style={{ display: 'flex', gap: 10 }}>
               {TIMELINE_KEYS.map((tl) => (
-                <button key={tl} type="button" onClick={() => setTimeline(tl)}
+                <button key={tl} type="button" aria-pressed={timeline === tl} onClick={() => { setTimeline(tl); clearServerError('timeline') }}
                   style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px', background: timeline === tl ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${timeline === tl ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{t(`newp_extra.timelines.${tl}.l`)}</span>
                   <span style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t(`newp_extra.timelines.${tl}.d`)}</span>
                 </button>
               ))}
             </div>
+            {fieldError('timeline')}
             {timeline === 'URGENT' && (
               <div style={{ marginTop: 10, padding: '10px 12px', background: 'rgba(245,158,11,.1)', border: '1px solid rgba(245,158,11,.4)', borderRadius: 8, fontSize: 12.5, color: 'var(--app-ink)', lineHeight: 1.45 }}>
                 ⚠ {t('newp_extra.timelineUrgentWarn')}
@@ -403,12 +462,12 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp_extra.productTypeLabel')}{req}</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div id="newp-label-type" style={sectionLabel}>{t('newp_extra.productTypeLabel')}{req}</div>
+            <div {...groupProps('type')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {VISIBLE_TYPES.map((tp) => {
                 const key = TYPE_I18N_KEY[tp]
                 return (
-                  <button key={tp} onClick={() => setType(tp)}
+                  <button key={tp} type="button" aria-pressed={type === tp} onClick={() => { setType(tp); clearServerError('type') }}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: type === tp ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${type === tp ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
                     <span style={{ fontSize: 20, color: type === tp ? 'var(--blue-600)' : 'var(--app-ink2)', flexShrink: 0 }}>{TYPE_ICONS[tp]}</span>
                     <div>
@@ -419,18 +478,23 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 )
               })}
             </div>
+            {fieldError('type')}
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
+            <label htmlFor="newp-budget" style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
             <div style={{ display: 'flex', gap: 10 }}>
               <input type="text" inputMode={currency === 'VND' ? 'numeric' : 'decimal'} value={budget}
+                {...fieldProps('budget')}
                 aria-label={t('newp_extra.budgetLabel')}
-                onChange={(e) => setBudget(formatBudget(e.target.value, currency))}
+                onChange={(e) => { setBudget(formatBudget(e.target.value, currency)); clearServerError('budget') }}
                 placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} style={{ ...inputStyle, flex: 1 }} />
               <select value={currency} aria-label={t('money.currency')}
+                aria-invalid={serverErrors.budgetCurrency ? true : undefined}
+                aria-describedby={serverErrors.budgetCurrency ? errId('budgetCurrency') : undefined}
                 onChange={(e) => {
+                  clearServerError('budgetCurrency')
                   const next = e.target.value as ProjectCurrency
                   setCurrency(next)
                   setBudget(formatBudget(budget, next))
@@ -440,6 +504,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
               </select>
             </div>
+            {fieldError('budget')}
+            {fieldError('budgetCurrency')}
           </div>
         </div>
       )}
@@ -468,9 +534,10 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           {showDetails && (
             <>
               <div>
-                <label style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
-                <input type="url" value={currentWebsiteUrl} onChange={(e) => setCurrentWebsiteUrl(e.target.value)}
+                <label htmlFor="newp-currentWebsiteUrl" style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
+                <input type="url" {...fieldProps('currentWebsiteUrl')} value={currentWebsiteUrl} maxLength={maxLengthOf('currentWebsiteUrl')} onChange={(e) => { setCurrentWebsiteUrl(e.target.value); clearServerError('currentWebsiteUrl') }}
                   placeholder={t('newp_extra.currentWebsitePh')} style={inputStyle} />
+                {fieldError('currentWebsiteUrl')}
               </div>
 
               <div>
@@ -479,27 +546,32 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div>
-                    <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
-                    <textarea value={styleDescription} onChange={(e) => setStyleDescription(e.target.value)}
+                    <label htmlFor="newp-styleDescription" style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
+                    <textarea {...fieldProps('styleDescription')} value={styleDescription} maxLength={maxLengthOf('styleDescription')} onChange={(e) => { setStyleDescription(e.target.value); clearServerError('styleDescription') }}
                       placeholder={t('newp_extra.styleDescPh')} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
+                    {fieldError('styleDescription')}
                   </div>
                   <div>
-                    <label style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
-                    <input type="url" value={styleReferenceUrl} onChange={(e) => setStyleReferenceUrl(e.target.value)}
+                    <label htmlFor="newp-styleReferenceUrl" style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
+                    <input type="url" {...fieldProps('styleReferenceUrl')} value={styleReferenceUrl} maxLength={maxLengthOf('styleReferenceUrl')} onChange={(e) => { setStyleReferenceUrl(e.target.value); clearServerError('styleReferenceUrl') }}
                       placeholder={t('newp_extra.inspirationPh')} style={inputStyle} />
+                    {fieldError('styleReferenceUrl')}
                   </div>
                 </div>
               </div>
 
               <div>
-                <label style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
-                <FeaturePicker value={features} onChange={setFeatures} t={t} />
+                <label htmlFor="newp-features" style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
+                <FeaturePicker value={features} onChange={(next) => { setFeatures(next); clearServerError('features') }} t={t}
+                  inputId="newp-features" errorId={serverErrors.features ? errId('features') : undefined} />
+                {fieldError('features')}
               </div>
 
               <div>
-                <label style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
-                <input value={expectedUsers} onChange={(e) => setExpectedUsers(e.target.value)}
+                <label htmlFor="newp-expectedUsers" style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
+                <input {...fieldProps('expectedUsers')} value={expectedUsers} maxLength={maxLengthOf('expectedUsers')} onChange={(e) => { setExpectedUsers(e.target.value); clearServerError('expectedUsers') }}
                   placeholder={t('newp_extra.expectedUsersPh')} style={inputStyle} />
+                {fieldError('expectedUsers')}
               </div>
 
               <div>
@@ -547,15 +619,16 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           </div>
 
           <div>
-            <label style={sectionLabel}>{t('newp_extra.contractTypeLabel')}{req}</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div id="newp-label-contractType" style={sectionLabel}>{t('newp_extra.contractTypeLabel')}{req}</div>
+            <div {...groupProps('contractType')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {CONTRACT_KEYS.map((ck) => {
                 const disabled = ck !== 'FIXED_PRICE'
                 const selected = contractType === ck
                 const badge = t(`newp_extra.contracts.${ck}.badge`)
                 return (
                   <button key={ck} type="button"
-                    onClick={() => { if (!disabled) setContractType(ck) }}
+                    aria-pressed={selected}
+                    onClick={() => { if (!disabled) { setContractType(ck); clearServerError('contractType') } }}
                     disabled={disabled}
                     style={{ display: 'flex', gap: 14, padding: '16px 18px', background: disabled ? 'var(--app-bg)' : selected ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${selected ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 12, cursor: disabled ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit', opacity: disabled ? 0.45 : 1, transition: 'border-color .12s, background .12s' }}>
                     <div style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${selected ? 'var(--blue-600)' : 'var(--app-border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
@@ -593,6 +666,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 )
               })}
             </div>
+            {fieldError('contractType')}
           </div>
 
           <div style={{ borderTop: '1px solid var(--app-border)', paddingTop: 20 }}>
@@ -615,7 +689,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           </div>
 
           {error && (
-            <div style={{ padding: '12px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+            <div role="alert" style={{ padding: '12px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
               {error}
             </div>
           )}
@@ -628,7 +702,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
       {/* Step-level error */}
       {stepError && (
-        <div style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+        <div role="alert" style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626', whiteSpace: 'pre-line' }}>
           {stepError}
         </div>
       )}

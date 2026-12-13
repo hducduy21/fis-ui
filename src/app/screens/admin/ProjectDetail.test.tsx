@@ -8,7 +8,7 @@ import { CONTRACT_LOCKED_MESSAGE } from '../../../data/contractLock'
 import { makeT } from '../../../data/i18n'
 import { ScreenAdminProjectDetail } from './ProjectDetail'
 
-vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn() } }))
+vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn(), assignLead: vi.fn() } }))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
 const t = makeT('en')
@@ -300,5 +300,103 @@ describe('ScreenAdminProjectDetail clearing optional fields', () => {
       ...Object.fromEntries(cleared.map((k) => [k, ''])),
       links: Object.fromEntries(links.map((k) => [k, ''])),
     })
+  })
+})
+
+describe('ScreenAdminProjectDetail assign lead errors (BUG-065)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: project })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  async function assignWith(code: string, message: string) {
+    const vi_ = makeT('vi')
+    vi.mocked(adminApi.assignLead).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { success: false, message, code } },
+    })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={vi_} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.change(await screen.findByPlaceholderText(vi_('admin.projects.assignLeadPlaceholder')), {
+      target: { value: 'u1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: vi_('admin.projects.assignLead') }))
+    await waitFor(() => expect(adminApi.assignLead).toHaveBeenCalledWith('p1', 'u1'))
+    return vi_
+  }
+
+  it('shows the localized INVALID_LEAD message, not the backend text', async () => {
+    const vi_ = await assignWith('INVALID_LEAD', 'The project lead must be an admin')
+    expect(await screen.findByText(vi_('leadErrors.code.INVALID_LEAD'))).toBeTruthy()
+    expect(screen.queryByText('The project lead must be an admin')).toBeNull()
+  })
+
+  it('falls back to the generic localized lead message for unknown codes', async () => {
+    const vi_ = await assignWith('INTERNAL_ERROR', 'An unexpected error occurred')
+    expect(await screen.findByText(vi_('leadErrors.generic'))).toBeTruthy()
+    expect(screen.queryByText('An unexpected error occurred')).toBeNull()
+  })
+})
+
+describe('ScreenAdminProjectDetail edit form (BUG-034, BUG-035, TC-US10-018)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: { ...project, contractType: 'FIXED_PRICE', nda: true },
+    })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  const field = (key: string) =>
+    screen.getByLabelText<HTMLInputElement>(new RegExp(`^${t(`admin.projectDetail.f_${key}`)}`))
+
+  async function open() {
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+  }
+  const save = () =>
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
+
+  it('offers no empty option for a stored contract type or NDA', async () => {
+    await open()
+    for (const key of ['contractType', 'nda']) {
+      const values = Array.from(field(key).querySelectorAll('option'), (o) => o.value)
+      expect(values).not.toContain('')
+    }
+  })
+
+  it('offers only fields the API can save', async () => {
+    await open()
+    for (const key of ['domain', 'market', 'complexity', 'targetLaunch', 'audience', 'inspirationUrl', 'targetCountries']) {
+      expect(document.getElementById(`field-${key}`)).toBeNull()
+    }
+  })
+
+  it.each([
+    ['name', '   ', 'projectErrors.field.name'],
+    ['entityEmail', 'a@b', 'projectErrors.field.entityEmail'],
+  ])('shows an error under %s and does not save', async (key, value, message) => {
+    await open()
+    fireEvent.change(field(key), { target: { value } })
+    save()
+    expect(document.getElementById(`field-${key}-error`)?.textContent).toBe(t(message))
+    expect(field(key).getAttribute('aria-invalid')).toBe('true')
+    expect(adminApi.updateProject).not.toHaveBeenCalled()
   })
 })

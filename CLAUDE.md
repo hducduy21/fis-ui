@@ -23,7 +23,7 @@ src/App.tsx         route table, AppShell/AdminShell, theme + lang state
 src/index.css       Tailwind import, design tokens (CSS vars), dark theme, rsp-* responsive classes
 src/landing/        public marketing page
 src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, session.ts
-src/api/            client.ts (axios) + auth/user/projects/proposals/invoices/notifications/admin/chat.ts, types.ts
+src/api/            client.ts (axios) + auth/user/projects/invoices/notifications/admin/chat.ts, types.ts
 src/hooks/          useAsync (fetch hook), useAvatar
 src/components/     shared.tsx (Button, Card, Pill, Avatar, ...), ChatWidget, PayOsModal, ...
 src/app/            AppLayout, AdminLayout; screens/ (customer), screens/admin/
@@ -34,15 +34,27 @@ New code: prefer small feature-oriented components; do not grow the large screen
 ## Routing and auth
 - Public: `/`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
 - Session `{token, refreshToken, user}` lives in `localStorage` key `fis_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
-- `/app/payos/success|cancel` currently sit outside `ProtectedRoute`.
+- `/app/payos/success|cancel` are wrapped by `ProtectedRoute` (US-15). `ProtectedRoute` passes `state.from` (location); after login `SignIn`/`GoogleCallback` go to `from` (helpers in `src/auth/postLogin.ts`, only same-app `/app|/admin` relative paths accepted, Google round trip via sessionStorage), else the zone dashboard. A `from` the role may not view (`/admin/*`, `/app/admin/*` for non-admins) also goes to the zone dashboard (`postLoginTarget`, BUG-074).
+- Client role checks (`ProtectedRoute`, `AdminRoute`, `session.role`) are UX only; the backend enforces authorization. No authorization decision may rely only on the `localStorage` role.
+- Guard (BUG-066): `getSession()` drops (and clears) a stored value without a non-empty `refreshToken` (e.g. `{"role":"ADMIN"}`). `useSessionGate` in `ProtectedRoute.tsx` renders a route only with a usable access token (`hasUsableAccessToken`: present, JWT `exp` not passed; opaque tokens left to the server) or after a successful `refreshAccessToken()`; otherwise one `<Navigate replace>` to `/login` with `state.from`.
+- Access denied (TC-US11-029): never redirect silently on a denial; render `components/AccessDenied`. `AdminRoute` (`/admin/*`, `/app/admin/*`) renders it for signed-in non-admins without mounting the shell (no API call; `UserProfileProvider` therefore wraps each shell, not the app). Screens use `isAccessDenied(useAsync(...).errorCause)` (`data/accessDenied.ts`: 403 except account codes, 404, 400 invalid id) on project detail and contract view.
+- PayOS return pages (BUG-067/069): `PayOsSuccess` never trusts the redirect query; it maps `orderCode` -> invoice id (`data/payosOrders.ts`, written by `PayOsModal` when a link is created, localStorage, last 20) and polls `GET /api/invoices` via `hooks/usePayOsInvoiceStatus` (2.5 s, up to 60 s): processing while not PAID, paid only when PAID, timeout/unknown fallback linking to `/app/payments`. Both pages are localized (`pay.return_*`). Sign-in inputs have sr-only labels and the email field takes focus on load (BUG-068).
 - Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
 
 ## API client
 - Always go through `apiClient` in `src/api/client.ts` (baseURL `VITE_API_BASE_URL`); one module per resource in `src/api/`, types in `src/api/types.ts`.
-- Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`.
+- Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`. BUG-048: a refresh with no HTTP response (offline), 5xx, 408 or 429 keeps the session and retries with backoff (1 s doubling to 30 s, at once on `online`); the promise stays pending meanwhile. Only a 401/403/other 4xx refusal or the refresh token `exp` (30-day session cap) passing calls `forceLogout`.
 - Backend envelope: `{success, data, message}`; show `response.data.message` for errors.
-- Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`.
+- Server data is fetched with `useAsync` (no cache/abort). Chat: STOMP over SockJS at `${VITE_API_BASE_URL}/ws`, always created with `createChatClient` (`src/api/stompAuth.ts`, US-6): `beforeConnect` uses the current session token; on ERROR frame (code in `message` header, e.g. `TOKEN_EXPIRED`) or socket close it runs the shared `refreshAccessToken()` (`api/client.ts`) then reconnects with backoff, capped at 5 consecutive failures; `ACCOUNT_BANNED`/`ACCOUNT_DISABLED` -> `forceLogout()` (no retry).
+- Chat sends go through `createChatOutbox` (`src/api/chatOutbox.ts`, BUG-046): a SEND is tracked until its own echo on `/topic/channel/{id}`; after ERROR `TOKEN_EXPIRED` it is resent once when the client reconnects (flushed after the topic re-subscribe); otherwise it is put back into the input with a visible error (`role="alert"`).
 - Contract: `../openapi.yaml` is the source of truth. Never edit `../openapi.yaml`; request changes via Blocked + note. Contract missing a field/endpoint -> subtask `Blocked`, note `needs X in METHOD /path -> BE`.
+
+## Server timestamps, email, build notes
+- Parse server date-times with `parseServerDate` (`data/serverDate.ts`), never `new Date(iso)`: a value without offset is UTC (BUG-017/032). Date-only values (`dueDate`, `signDate`, any `format: date`) are calendar days: use `parseCalendarDate`/`formatCalendarDate`, never `new Date(value)`; overdue compares with `businessToday()` (Asia/Ho_Chi_Minh).
+- Every email a user enters as data (register, project entity email, contract signer) is checked with `isValidEmail` (`data/authRules.ts`): `a@b` is invalid. Sign-in does not check it.
+- Contract view hides the PDF frame below `sm` and offers open/download instead (BUG-031).
+- `vite.config.ts` rewrites sockjs-client's `unload` listener to `pagehide` (BUG-071, `config/sockjsPagehide.ts`; production build only).
+- The admin edit form offers only fields of the update request; `contractType`/`nda` cannot be cleared.
 
 ## Stage/step model (epic-3 Contract Signing)
 Implemented (US-19): stages `REQUIREMENTS`/`CONFIRM`/`BUILD`/`HANDOVER` and `step`. Price UI gating lives in `src/data/projectStep.ts` (reuse it): confirm/re-estimate only at `CONFIRM_PRICE_WAITING_CONFIRMATION`; admin sets price only at estimating/waiting/re-estimate; locked from `CONFIRM_PRICE_CONFIRMED`; the advance-stage button shows only at `REQUIREMENTS` and `BUILD`. Step labels are `step.<VALUE>` in i18n, unknown values shown raw (`stepLabel`).
@@ -53,6 +65,12 @@ Contract lock (US-40): admin sets price with `developmentDays` (`components/Pric
 Currency (US-32): VND/USD is chosen only at project creation. Show project and invoice amounts with `formatMoney(amount, currency)` from `data/money.ts` (null = VND) and never add different currencies (`sumByCurrency`); `formatVND` is only for VND-only aggregates. Server totals (admin dashboard, clients, invoice stats) come from `byCurrency` via `currencyRows` + `components/MoneyTotals`; the scalar amount fields are deprecated (VND only). PayOS action only for VND invoices; backend currency messages are mapped in `data/currencyErrors.ts`.
 Implemented (US-38): contract view `projects/:id/contract` under `/app` and `/admin` (`app/screens/ContractView`, PDF as authenticated blob via `hooks/useContractPdf`) with the owner's `components/SignerInfoPanel` at the customer-sign step; rules and `isSignerInfoReady` (form equals the contract's signer snapshot; US-21 gates signing on the panel's `children(ready)` slot) in `data/signerInfo.ts`. The ID number is sensitive: never log it.
 Implemented (US-21): customer signing (`components/SigningControls` + `SignaturePad` in that slot, rules in `data/signature.ts`). The slot is inside the signer `<form>`: no nested form, buttons `type="button"`.
+Input limits (US-9): `data/authRules.ts` mirrors the server (register password 8-72, text 255, phone pattern; login has no min) and `fieldErrorsOf` maps 400 `data.fieldErrors` under the fields on Register and Settings profile. Account phone uses `isValidAccountPhone` (= server `^\+?[0-9 .-]{8,20}$`; `utils.isValidPhone` 9-12 digits is only for project entity phones). Auth screens never show raw backend text (BUG-056): `authErrorMessage(code, t)` (`authErrors.code.*`, generic fallback) and `localizeFieldErrors` (`authErrors.field.*`). Register keeps client and server errors per field (`aria-invalid` + `aria-describedby`), cleared when that field changes.
+Admin lead assignment (US-14, BUG-065): both lead inputs (admin Projects popover, admin ProjectDetail) show `leadErrorMessage(err, t)` from `data/leadErrors.ts` (`leadErrors.code.*` for INVALID_LEAD, USER_NOT_FOUND, PROJECT_NOT_FOUND, VALIDATION_ERROR, MALFORMED_REQUEST_BODY, INVALID_REQUEST_PARAMETER; `leadErrors.generic` fallback), never the backend message.
+Input limits (US-10): `data/projectLimits.ts` mirrors SD §9 (project fields `maxLengthOf`, chat `CHAT_MAX` 5000, features ≤ 50, budget ≤ 9999999999.99); wizard shows server `fieldErrors` localized under each field (`localizeProjectFieldErrors`, `projectErrors.field.*`, keys normalized `features[2]`->`features`) with `aria-invalid` + `aria-describedby`, a summary `role="alert"`, cleared on edit, and returns to the step of the first failing field (BUG-062); every wizard input has a `<label htmlFor>`. Chat panel is `left-4 right-4` below `sm`, 380px from `sm` (BUG-061).
+Lead assignment (US-14): there is no admin user list in the contract; both lead inputs (`admin/Projects` popover, `admin/ProjectDetail`) take a user id. The backend enforces lead role ADMIN (400 `INVALID_LEAD`); the UI shows the server message.
+Account status (US-4): `apiClient` 403 with `code` `ACCOUNT_BANNED`/`ACCOUNT_DISABLED` calls `forceLogout(code)` (no refresh); the sign-in page shows the matching message (`signin.accountBanned|accountDisabled`). Other 403s are left to the caller (backend `message`). STOMP uses the same path via `stompAuth.ts`.
+Avatars (BUG-049): `useAvatar(userId, avatarUrl)`; pass `profile.avatarUrl` (GET /api/users/me) so `null` skips GET /api/users/{id}/avatar (initials fallback). Chat senders have no `avatarUrl` in `ChatMessageResponse`, so their avatar is still fetched once per user per page load (404 when none).
 Not yet implemented: FIS signing, identity verification and signed PDF download (later epic-3 stories).
 - Field `step` is nullable (null for `BUILD`/`HANDOVER`, except `CONFIRM_CONTRACT_SIGNED` kept after the FIS signature). The UI drives from `step`.
 - A new application starts at step `REQUIREMENT_ANALYSIS`. Steps of other stages are defined later.
@@ -82,7 +100,8 @@ Add Vitest + RTL tests (co-located `*.test.ts(x)`) for new logic and components;
 |---|---|
 | `VITE_API_BASE_URL` | axios baseURL and SockJS host |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth sign-in URL |
-`.env` is tracked in git; never put secrets in `VITE_*` vars (they ship to the browser). Do not edit `.env` values without a request.
+`.env` is git-ignored (local only): set up with `cp .env.example .env` and fill in values; `.env.example` is the tracked template. Never put secrets in `VITE_*` vars (they ship to the browser).
+Both vars are required (BUG-070): `vite build` throws `[env-check] Missing or empty required env var(s): ...` when one is missing/empty/`<placeholder>`; `vite` dev only warns; vitest (own `vitest.config.ts`) is unaffected. Logic in `src/config/envCheck.ts` (unit-tested), called from `vite.config.ts` with `loadEnv` (process env / Docker build args override `.env`). Add new required vars to `REQUIRED_ENV_VARS`.
 
 ## Boundaries
 Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md`). Never enter `/OS` or `/test`. Design links: `../CLAUDE.md` ("Claude Design links"). Git: branch `feat|hotfix/{ticket}`, commit `feat|hotfix: {message}`, PR via `gh`, never merge, never commit to main/develop.
@@ -91,8 +110,8 @@ Work only in `fis-ui/` (plus own subtask rows in `../boards/sprint-{n}/US-{k}.md
 1. Test coverage is minimal (stage/step helpers, activity labels, contract components).
    `npm run lint` has pre-existing errors; do not add new ones.
 2. Inline-style dominance vs Tailwind; large files (screens up to ~600 lines, `i18n.ts` ~1560).
-3. Tokens in `localStorage`; WebSocket token not refreshed; PayOS routes unguarded.
-4. Unused code: `ScreenProposal`, `proposalsApi`, `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
+3. Tokens in `localStorage`. `InvoiceResponse` has no PayOS `orderCode`, so the success page can only poll invoices whose link was created in this browser.
+4. Unused code: `authApi.refresh`; `data/mock.ts` still feeds `STAGES` in production screens.
 5. `useAsync` has no abort/dedupe/cache; `PayOsModal` polls full `GET /api/invoices`.
 6. Admin actions (advance stage, assign lead, mark notification read) lack catch; no error boundary or toast system.
 7. Theme and language are not persisted; accessibility not audited (clickable `div` rows).

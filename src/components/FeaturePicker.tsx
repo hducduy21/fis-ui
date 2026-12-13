@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { TFn } from '../data/i18n'
+import { FEATURES_MAX_COUNT, FEATURE_MAX } from '../data/projectLimits'
 import { FEATURE_GROUPS, presetFeatureValue, isPresetFeature } from '../data/projectOptions'
 
-const MAX_FEATURE_LENGTH = 100
+const MAX_FEATURE_LENGTH = Math.min(100, FEATURE_MAX)
 
 interface Props {
   value: string[]
@@ -10,10 +11,14 @@ interface Props {
   t: TFn
   /** Flat, smaller chips without group headings (admin edit form). */
   compact?: boolean
+  /** id of the free-text input, so a `<label htmlFor>` can name it. */
+  inputId?: string
+  /** id of an error message for the list; marks the input invalid and links it (BUG-062). */
+  errorId?: string
 }
 
 /** Toggle preset features and add free-text ones. Emits the list of feature strings the API stores. */
-export function FeaturePicker({ value, onChange, t, compact = false }: Props) {
+export function FeaturePicker({ value, onChange, t, compact = false, inputId, errorId }: Props) {
   const [custom, setCustom] = useState('')
 
   const has = (feat: string) => value.some((x) => x.toLowerCase() === feat.toLowerCase())
@@ -27,7 +32,7 @@ export function FeaturePicker({ value, onChange, t, compact = false }: Props) {
     const preset = FEATURE_GROUPS.flatMap((g) => g.keys).find((k) =>
       [presetFeatureValue(k), t(`newp.featuresList.${k}`)].some((l) => l.toLowerCase() === text.toLowerCase()))
     const feat = preset ? presetFeatureValue(preset) : text
-    if (!has(feat)) onChange([...value, feat])
+    if (!has(feat) && value.length < FEATURES_MAX_COUNT) onChange([...value, feat])
     setCustom('')
   }
 
@@ -61,7 +66,8 @@ export function FeaturePicker({ value, onChange, t, compact = false }: Props) {
         </div>
       )}
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={custom} maxLength={MAX_FEATURE_LENGTH} placeholder={t('newp_extra.customFeaturePh')}
+        <input id={inputId} value={custom} maxLength={MAX_FEATURE_LENGTH} placeholder={t('newp_extra.customFeaturePh')}
+          aria-invalid={errorId ? true : undefined} aria-describedby={errorId}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
           style={{ flex: 1, minWidth: 0, padding: compact ? '6px 10px' : '8px 12px', borderRadius: 7, border: '1px solid var(--app-border)', background: 'var(--app-surface)', color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13 }} />

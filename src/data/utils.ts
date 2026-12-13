@@ -1,5 +1,6 @@
 import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse } from '../api/types'
 import { STAGES } from './mock'
+import { businessToday, parseCalendarDate, parseServerDate } from './serverDate'
 import type { TFn } from './i18n'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -35,7 +36,7 @@ export function nameHue(name: string): number {
 }
 
 export function relativeTime(iso: string, t?: TFn): string {
-  const diff = Date.now() - new Date(iso).getTime()
+  const diff = Date.now() - parseServerDate(iso).getTime()
   const m = Math.floor(diff / 60000)
   if (m < 1) return t ? t('time.justNow') : 'Just now'
   if (m < 60) return t ? t('time.minAgo', { n: m }) : `${m} min ago`
@@ -44,7 +45,7 @@ export function relativeTime(iso: string, t?: TFn): string {
   const d = Math.floor(h / 24)
   if (d === 1) return t ? t('time.yesterday') : 'Yesterday'
   if (d < 7) return t ? t('time.daysAgo', { n: d }) : `${d} days ago`
-  return new Date(iso).toLocaleDateString()
+  return parseServerDate(iso).toLocaleDateString()
 }
 
 export function getTypeLabel(type: ProjectType, t: TFn): string {
@@ -73,18 +74,16 @@ export function formatVND(amount: number): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const date = parseCalendarDate(iso) ?? parseServerDate(iso)
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 /** For date-only values (`YYYY-MM-DD`): includes the year and never shifts with the time zone. */
 export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
+  const day = parseCalendarDate(date)
+  if (!day) return date
+  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
@@ -113,7 +112,7 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 /** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   if (p.price == null) return 'unpriced'
-  if (p.dueDate && new Date(p.dueDate) < new Date() && p.stage !== 'HANDOVER') return 'overdue'
+  if (p.dueDate && p.dueDate < businessToday() && p.stage !== 'HANDOVER') return 'overdue'
   if (p.paid < p.price) return 'unpaid'
   return null
 }

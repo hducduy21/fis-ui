@@ -54,7 +54,15 @@ export function invalidateAvatar(userId: string): void {
   load(userId)
 }
 
-export function useAvatar(userId: string | null | undefined): { src: string | null; refetch: () => void } {
+/**
+ * Avatar image of a user as an object URL (fallback: `null`, the caller shows initials).
+ * Pass `avatarUrl` when known (e.g. from GET /api/users/me): `null` means the user has no avatar,
+ * so no request is made (BUG-049). `undefined` = unknown, the avatar is fetched once per user.
+ */
+export function useAvatar(
+  userId: string | null | undefined,
+  avatarUrl?: string | null,
+): { src: string | null; refetch: () => void } {
   const [src, setSrc] = useState<string | null>(userId ? (cache.get(userId)?.src ?? null) : null)
 
   useEffect(() => {
@@ -66,11 +74,13 @@ export function useAvatar(userId: string | null | undefined): { src: string | nu
     const listener: Listener = setSrc
     entry.listeners.add(listener)
     setSrc(entry.src)
+    // Known to have no avatar: record it so other consumers of this user skip the request too.
+    if (avatarUrl === null && !entry.loading) entry.fetched = true
     if (!entry.fetched && !entry.loading) load(userId)
     return () => {
       entry.listeners.delete(listener)
     }
-  }, [userId])
+  }, [userId, avatarUrl])
 
   const refetch = useCallback(() => {
     if (userId) invalidateAvatar(userId)

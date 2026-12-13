@@ -3,11 +3,14 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
+import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
+import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
+import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
@@ -17,7 +20,10 @@ import { GenerateContractAction } from '../../../components/GenerateContractActi
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
+import { AccessDenied } from '../../../components/AccessDenied'
+import { isAccessDenied } from '../../../data/accessDenied'
 import { adminApi } from '../../../api/admin'
+import { leadErrorMessage } from '../../../data/leadErrors'
 import { projectsApi } from '../../../api/projects'
 import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
@@ -25,15 +31,12 @@ import type { TFn } from '../../../data/i18n'
 /** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
 type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks
 type FieldKey = keyof Draft
-type FieldKind = 'text' | 'textarea' | 'url' | 'email' | 'date' | 'money' | 'select' | 'bool' | 'features' | 'list'
+type FieldKind = 'text' | 'textarea' | 'url' | 'email' | 'date' | 'money' | 'select' | 'bool' | 'features'
 type Option = { value: string; label: string }
 interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean }
 interface Section { titleKey: string; fields: Field[] }
 
 const PROJECT_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
-const DOMAINS = ['HEALTHCARE', 'FINANCE', 'EDUCATION', 'RETAIL', 'TECHNOLOGY', 'REAL_ESTATE', 'FOOD_BEVERAGE', 'ENTERTAINMENT', 'LOGISTICS', 'OTHER']
-const MARKETS = ['B2B', 'B2C', 'B2B2C', 'D2C', 'INTERNAL']
-const COMPLEXITIES = ['SIMPLE', 'MODERATE', 'COMPLEX', 'ENTERPRISE']
 const STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED']
 
 function buildSections(t: TFn): Section[] {
@@ -47,12 +50,6 @@ function buildSections(t: TFn): Section[] {
         { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
         { key: 'description', kind: 'textarea', wide: true },
-        { key: 'domain', kind: 'select', options: opts(DOMAINS, (v) => t(`newp_extra.domains.${v}`)) },
-        { key: 'market', kind: 'select', options: opts(MARKETS, (v) => t(`newp_extra.markets.${v}`)) },
-        { key: 'complexity', kind: 'select', options: opts(COMPLEXITIES, (v) => t(`newp_extra.complexities.${v}`)) },
-        { key: 'targetLaunch', kind: 'date' },
-        { key: 'audience', kind: 'text', wide: true },
-        { key: 'targetCountries', kind: 'list', wide: true },
       ],
     },
     {
@@ -75,7 +72,6 @@ function buildSections(t: TFn): Section[] {
         { key: 'expectedUsers', kind: 'text' },
         { key: 'features', kind: 'features', wide: true },
         { key: 'currentWebsiteUrl', kind: 'url' },
-        { key: 'inspirationUrl', kind: 'url' },
         { key: 'styleDescription', kind: 'textarea', wide: true },
         { key: 'styleReferenceUrl', kind: 'url', wide: true },
       ],
@@ -129,6 +125,7 @@ function pickDraft(p: ProjectDetailResponse, keys: FieldKey[]): Draft {
 function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectRequest {
   const rest: Record<string, unknown> = { ...changes }
   for (const k of CLEARABLE_KEYS) if (rest[k] === null) rest[k] = ''
+  if (Array.isArray(rest.features)) rest.features = cleanFeatures(rest.features as string[])
   for (const k of LINK_KEYS) delete rest[k]
   if (!LINK_KEYS.some((k) => k in changes)) return rest
   const links: ProjectLinks = {}
@@ -138,18 +135,20 @@ function toUpdateRequest(changes: Draft, draft: Draft): AdminUpdateProjectReques
 
 /** Trims strings, turns blanks into `null` and dates into `YYYY-MM-DD`, so an untouched field never looks changed. */
 function normalize(value: unknown, kind: FieldKind): unknown {
-  if (value == null) return kind === 'features' || kind === 'list' ? [] : null
+  if (value == null) return kind === 'features' ? [] : null
   if (kind === 'date') return String(value).slice(0, 10) || null
   if (typeof value === 'string') return value.trim() || null
   return value
 }
 
 function fullDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return (parseCalendarDate(iso) ?? parseServerDate(iso)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
+  const details = fieldErrorsText(projectFieldErrors(err))
+  if (details) return `${message ?? fallback}\n${details}`
   return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
@@ -174,7 +173,7 @@ function SectionCard({ title, children }: { title: string; children: ReactNode }
 export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data: project, loading, error, refetch } = useAsync(() => projectsApi.get(id), [id])
+  const { data: project, loading, error, errorCause, refetch } = useAsync(() => projectsApi.get(id), [id])
   const { data: activity, refetch: refetchActivity } = useAsync(() => projectsApi.activity(id), [id])
 
   const sections = buildSections(t)
@@ -186,6 +185,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [positionError, setPositionError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({})
 
   const [busy, setBusy] = useState(false)
   const [leadValue, setLeadValue] = useState('')
@@ -194,6 +194,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   if (loading && !project) {
     return <div style={{ padding: 80, textAlign: 'center', color: 'var(--app-ink3)' }}>{t('common.loading')}</div>
   }
+  if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
   if (!project) {
     return (
       <div className="rsp-page">
@@ -219,6 +220,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   function setField(key: FieldKey, value: unknown) {
     if (key === 'entityUserPosition') setPositionError('')
     setDraft((d) => ({ ...d, [key]: value }))
+    setFieldErrors((prev) => ({ ...prev, [key]: undefined }))
   }
 
   function changedFields(): Draft {
@@ -237,6 +239,14 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     if (Object.keys(changes).length === 0) {
       setEditing(false)
       setMessage({ ok: true, text: t('admin.projectDetail.noChanges') })
+      return
+    }
+    const invalid: Partial<Record<FieldKey, string>> = {}
+    if ('name' in changes && changes.name == null) invalid.name = t('projectErrors.field.name')
+    if (changes.entityEmail && !isValidEmail(changes.entityEmail)) invalid.entityEmail = t('projectErrors.field.entityEmail')
+    setFieldErrors(invalid)
+    if (Object.keys(invalid).length > 0) {
+      setMessage({ ok: false, text: t('projectErrors.summary') })
       return
     }
     const missing = fields.find((f) => f.required && f.key in changes && changes[f.key] == null)
@@ -266,6 +276,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       refreshAll()
     } catch (err) {
       setPositionError(entityPositionServerError(err) ?? '')
+      const localized = localizeProjectFieldErrors(projectFieldErrors(err), t)
+      setFieldErrors({ name: localized.name, entityEmail: localized.entityEmail })
       setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
       // Confirmed elsewhere in the meantime: reload so the fields turn read-only.
       if (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE) refreshAll()
@@ -274,7 +286,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     }
   }
 
-  async function runAction(action: () => Promise<unknown>, onDone?: () => void) {
+  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string) {
     setBusy(true)
     setMessage(null)
     try {
@@ -282,7 +294,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       onDone?.()
       refreshAll()
     } catch (err) {
-      setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      setMessage({ ok: false, text: toErrorText ? toErrorText(err) : errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
     } finally {
       setBusy(false)
     }
@@ -313,7 +325,6 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
       case 'money': return formatMoney(v as number, currency)
       case 'date': return fullDate(v as string)
-      case 'list': return (v as string[]).join(', ')
       case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
       case 'features':
         return (
@@ -326,6 +337,10 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       default: return <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{String(v)}</span>
     }
   }
+
+  /** BUG-034: the server cannot clear `contractType` or `nda`, so a stored value has no empty option. */
+  const offersEmpty = (key: FieldKey) =>
+    (key !== 'contractType' && key !== 'nda') || flatProject(p)[key] == null
 
   function renderInput(f: Field): ReactNode {
     const v = draft[f.key]
@@ -341,18 +356,18 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
     }
     switch (f.kind) {
       case 'textarea':
-        return <textarea id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
+        return <textarea id={id} value={(v as string) ?? ''} maxLength={maxLengthOf(f.key)} onChange={(e) => setField(f.key, e.target.value)} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
       case 'select':
         return (
           <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
-            {!f.required && <option value="">—</option>}
+            {!f.required && offersEmpty(f.key) && <option value="">—</option>}
             {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )
       case 'bool':
         return (
           <select id={id} value={v == null ? '' : v ? 'yes' : 'no'} onChange={(e) => setField(f.key, e.target.value === '' ? null : e.target.value === 'yes')} style={{ ...inputStyle, appearance: 'auto' }}>
-            <option value="">—</option>
+            {offersEmpty(f.key) && <option value="">—</option>}
             <option value="yes">{t('admin.projectDetail.yes')}</option>
             <option value="no">{t('admin.projectDetail.no')}</option>
           </select>
@@ -367,15 +382,18 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         )
       case 'date':
         return <input id={id} type="date" value={v ? String(v).slice(0, 10) : ''} onChange={(e) => setField(f.key, e.target.value || null)} style={inputStyle} />
-      case 'list':
-        return (
-          <input id={id} value={((v as string[] | null) ?? []).join(', ')} placeholder={t('admin.projectDetail.listHint')}
-            onChange={(e) => setField(f.key, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} style={inputStyle} />
-        )
       case 'features':
         return <FeaturePicker value={(v as string[] | null) ?? []} onChange={(next) => setField(f.key, next)} t={t} compact />
-      default:
-        return <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle} />
+      default: {
+        const invalid = fieldErrors[f.key]
+        return (
+          <>
+            <input id={id} type={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : 'text'} value={(v as string) ?? ''} maxLength={maxLengthOf(f.key)} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
+              aria-invalid={invalid ? true : undefined} aria-describedby={invalid ? `${id}-error` : undefined} />
+            {invalid && <div id={`${id}-error`} className="mt-1 text-[12.5px] text-red-600">{invalid}</div>}
+          </>
+        )
+      }
     }
   }
 
@@ -407,13 +425,13 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError('') }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
       </div>
 
       {message && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, whiteSpace: 'pre-line', background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
           {message.text}
         </div>
       )}
@@ -482,7 +500,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input value={leadValue} onChange={(e) => setLeadValue(e.target.value)} placeholder={t('admin.projects.assignLeadPlaceholder')} style={inputStyle} />
                   <button disabled={busy || !leadValue.trim()} style={{ ...primaryBtn, opacity: busy || !leadValue.trim() ? 0.6 : 1, whiteSpace: 'nowrap' }}
-                    onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''))}>
+                    onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''), (err) => leadErrorMessage(err, t))}>
                     {t('admin.projects.assignLead')}
                   </button>
                 </div>
@@ -548,7 +566,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                         <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
                       </div>
                       <ActivityChanges changes={a.changes} currency={currency} t={t} />
-                      <div title={new Date(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
+                      <div title={parseServerDate(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}
                 </div>

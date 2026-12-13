@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FisMark, Ico, LangSwitch } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
+import { authErrorMessage } from '../../data/authRules'
 
 function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
   return (
@@ -31,24 +32,41 @@ function buildGoogleAuthUrl(): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
 }
 
-export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionExpired }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string; sessionExpired?: boolean }) {
+export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionExpired, accountNotice }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string; sessionExpired?: boolean; accountNotice?: 'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED' }) {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(googleError ?? '')
   const [loading, setLoading] = useState(false)
+  const emailRef = useRef<HTMLInputElement>(null)
+
+  // BUG-068: after a redirect to /login, focus starts on the first field (not on body).
+  useEffect(() => {
+    emailRef.current?.focus()
+  }, [])
+  // BUG-043: a banned/disabled login shows only the localized notice, never the raw backend text.
+  const [loginAccountCode, setLoginAccountCode] = useState<'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED' | undefined>()
+  const notice = loginAccountCode ?? accountNotice
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!email || !password) return
     setError('')
+    setLoginAccountCode(undefined)
     setLoading(true)
     const result = await login(email, password)
     setLoading(false)
     if (result.success) {
       onSignIn()
+    } else if (result.accountCode) {
+      // The 403 interceptor stored the code for the next /login render; it is shown here instead.
+      sessionStorage.removeItem('fis_session_expired')
+      setLoginAccountCode(result.accountCode)
     } else {
-      setError(result.message)
+      setError(
+        // BUG-056: never show raw backend text; known codes are localized, others get a generic message.
+        result.throttledMinutes != null ? t('signin.tooManyAttempts', { n: result.throttledMinutes }) : authErrorMessage(result.code, t),
+      )
     }
   }
 
@@ -67,9 +85,9 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
 
-          {sessionExpired && (
-            <div style={{ padding: '10px 14px', marginBottom: 16, background: 'rgba(234,179,8,.1)', border: '1px solid rgba(234,179,8,.35)', borderRadius: 8, fontSize: 13, color: '#92400E' }}>
-              {t('signin.sessionExpired')}
+          {(sessionExpired || notice) && (
+            <div role="alert" style={{ padding: '10px 14px', marginBottom: 16, background: 'rgba(234,179,8,.1)', border: '1px solid rgba(234,179,8,.35)', borderRadius: 8, fontSize: 13, color: '#92400E' }}>
+              {notice === 'ACCOUNT_BANNED' ? t('signin.accountBanned') : notice === 'ACCOUNT_DISABLED' ? t('signin.accountDisabled') : t('signin.sessionExpired')}
             </div>
           )}
 
@@ -91,26 +109,33 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <label htmlFor="signin-email" className="sr-only">{t('signin.lbl_email')}</label>
             <input
+              id="signin-email"
+              ref={emailRef}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              maxLength={255}
               placeholder={t('signin.ph_email')}
               autoComplete="email"
               required
               style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
             />
+            <label htmlFor="signin-password" className="sr-only">{t('signin.lbl_password')}</label>
             <input
+              id="signin-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              maxLength={72}
               placeholder={t('signin.ph_password')}
               autoComplete="current-password"
               required
               style={{ padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)', border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
             />
             {error && (
-              <div style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
+              <div role="alert" style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
                 {error}
               </div>
             )}

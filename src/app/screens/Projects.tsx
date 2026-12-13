@@ -4,6 +4,8 @@ import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
+import { AccessDenied } from '../../components/AccessDenied'
+import { isAccessDenied } from '../../data/accessDenied'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
@@ -121,7 +123,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const { id } = useParams<{ id: string }>()
   const projectId = id ?? ''
 
-  const { data: project, loading, error, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
+  const { data: project, loading, error, errorCause, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
   const { data: refList, loading: refsLoading, refetch: refetchRefs } = useAsync(() => projectsApi.references(projectId), [projectId])
   const { openProjectChat } = useChatWidget()
 
@@ -177,6 +179,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   }, [projectId, refetchRefs, t])
 
   if (loading) return <Spinner t={t} />
+  if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
   if (error || !project) return <Navigate to="/app/projects" replace />
 
   const p = project

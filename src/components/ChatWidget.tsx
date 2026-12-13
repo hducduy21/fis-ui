@@ -1,18 +1,23 @@
+import { CHAT_MAX } from '../data/projectLimits'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Client } from '@stomp/stompjs'
-import SockJS from 'sockjs-client'
+import type { Client } from '@stomp/stompjs'
+import { createChatClient } from '../api/stompAuth'
+import { createChatOutbox, restoreFailedInput } from '../api/chatOutbox'
+import type { ChatOutbox } from '../api/chatOutbox'
 import { chatApi } from '../api/chat'
 import type { ChatChannelResponse, ChatChannelsGrouped, ChatMessageResponse, UnreadCountResponse } from '../api/chat'
 import { getSession } from '../auth/session'
 import { Avatar, Ico } from './shared'
 import { useAvatar } from '../hooks/useAvatar'
 import { nameHue } from '../data/utils'
+import { parseServerDate } from '../data/serverDate'
 import { useChatWidget } from './ChatWidgetContext'
 
 const SOCKJS_URL = `${import.meta.env.VITE_API_BASE_URL}/ws`
+const SEND_FAILED = 'Message not sent. It is back in the box, press send to try again.'
 
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return parseServerDate(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 function SenderAvatar({ senderId, name, size = 26 }: { senderId: string; name: string; size?: number }) {
@@ -112,7 +117,7 @@ function ChannelRow({ ch, unreadCount, onClick }: { ch: ChatChannelResponse; unr
         </div>
         {ch.lastMessageAt && (
           <div style={{ fontSize: 11, color: 'var(--app-ink3)', marginTop: 2 }}>
-            {new Date(ch.lastMessageAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            {parseServerDate(ch.lastMessageAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </div>
         )}
       </div>
@@ -131,10 +136,12 @@ export function ChatWidget() {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const [input, setInput] = useState('')
   const [connected, setConnected] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const [projectsCollapsed, setProjectsCollapsed] = useState(false)
   const [supportCollapsed, setSupportCollapsed] = useState(false)
 
   const stompRef = useRef<Client | null>(null)
+  const outboxRef = useRef<ChatOutbox | null>(null)
   const subRef = useRef<{ unsubscribe: () => void } | null>(null)
   const unreadSubRef = useRef<{ unsubscribe: () => void } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -158,24 +165,33 @@ export function ChatWidget() {
   // Connect / disconnect STOMP with popup lifecycle
   useEffect(() => {
     if (!open) return
-    const session = getSession()
-    if (!session) return
+    if (!getSession()) return
 
     let destroyed = false
 
-    const client = new Client({
-      webSocketFactory: () => new SockJS(SOCKJS_URL) as unknown as WebSocket,
-      connectHeaders: { Authorization: `Bearer ${session.token}` },
-      reconnectDelay: 0,
+    const outbox = createChatOutbox({
+      publish: (channelId, content) =>
+        client.publish({ destination: `/app/chat/${channelId}`, body: JSON.stringify({ content }) }),
+      onFailed: ({ content }) => {
+        if (destroyed) return
+        setInput((prev) => restoreFailedInput(prev, content))
+        setSendError(SEND_FAILED)
+      },
+    })
+    const client = createChatClient(SOCKJS_URL, {
       onConnect: () => { if (!destroyed) setConnected(true) },
       onDisconnect: () => { if (!destroyed) setConnected(false) },
-      onStompError: () => { if (!destroyed) setConnected(false) },
+      onError: outbox.handleError,
+      onSocketClose: outbox.handleClose,
+      onStopped: outbox.handleStopped,
     })
     client.activate()
     stompRef.current = client
+    outboxRef.current = outbox
 
     return () => {
       destroyed = true
+      outboxRef.current = null
       subRef.current?.unsubscribe()
       subRef.current = null
       unreadSubRef.current?.unsubscribe()
@@ -221,6 +237,7 @@ export function ChatWidget() {
     subRef.current?.unsubscribe()
     subRef.current = client.subscribe(`/topic/channel/${activeId}`, (frame) => {
       const msg: ChatMessageResponse = JSON.parse(frame.body)
+      if (msg.senderId === getSession()?.userId) outboxRef.current?.confirm(msg.channelId, msg.content)
       setMessages((prev) => {
         const list = prev[msg.channelId] ?? []
         if (list.some((m) => m.id === msg.id)) return prev
@@ -231,6 +248,11 @@ export function ChatWidget() {
       subRef.current?.unsubscribe()
       subRef.current = null
     }
+  }, [connected, activeId])
+
+  // Resend messages dropped by a TOKEN_EXPIRED rejection, after the topic is re-subscribed
+  useEffect(() => {
+    if (connected && stompRef.current?.connected) outboxRef.current?.flush()
   }, [connected, activeId])
 
   // Scroll to bottom on new messages
@@ -255,11 +277,9 @@ export function ChatWidget() {
 
   const sendMessage = useCallback(() => {
     const text = input.trim()
-    if (!text || activeId === null || !stompRef.current?.connected) return
-    stompRef.current.publish({
-      destination: `/app/chat/${activeId}`,
-      body: JSON.stringify({ content: text }),
-    })
+    if (!text || activeId === null || !stompRef.current?.connected || !outboxRef.current) return
+    outboxRef.current.send(activeId, text)
+    setSendError(null)
     setInput('')
     if (inputRef.current) inputRef.current.style.height = 'auto'
     inputRef.current?.focus()
@@ -293,6 +313,7 @@ export function ChatWidget() {
       <button
         onClick={() => (open ? handleClose() : openWidget())}
         title="Chat with FIS team"
+        aria-label="Chat with FIS team"
         style={{
           position: 'fixed', bottom: 28, right: 28, zIndex: 1000,
           width: 56, height: 56, borderRadius: 28,
@@ -325,9 +346,11 @@ export function ChatWidget() {
 
       {/* Chat popup */}
       {open && (
-        <div style={{
-          position: 'fixed', bottom: 96, right: 28, zIndex: 1000,
-          width: 380, height: 520,
+        // BUG-061: full width minus a 16px gutter on phones (375px), fixed 380px from `sm` up.
+        <div
+          data-testid="chat-panel"
+          className="fixed bottom-24 left-4 right-4 z-[1000] h-[min(520px,calc(100dvh-112px))] sm:left-auto sm:right-7 sm:w-[380px]"
+          style={{
           background: 'var(--app-surface)',
           border: '1px solid var(--app-border)',
           borderRadius: 16,
@@ -346,6 +369,7 @@ export function ChatWidget() {
             {inChat ? (
               <button
                 onClick={handleBack}
+                aria-label="Back to channels"
                 style={{
                   width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                   background: 'rgba(255,255,255,.15)', border: 'none',
@@ -369,6 +393,7 @@ export function ChatWidget() {
             </div>
             <button
               onClick={handleClose}
+              aria-label="Close chat"
               style={{
                 width: 28, height: 28, borderRadius: 8, flexShrink: 0,
                 background: 'rgba(255,255,255,.15)', border: 'none',
@@ -485,6 +510,15 @@ export function ChatWidget() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {sendError && (
+                <div
+                  role="alert"
+                  style={{ padding: '6px 12px', fontSize: 12, color: 'var(--accent-red, #dc2626)', borderTop: '1px solid var(--app-border)' }}
+                >
+                  {sendError}
+                </div>
+              )}
+
               {/* Input row */}
               <div style={{
                 padding: '8px 10px',
@@ -495,9 +529,11 @@ export function ChatWidget() {
                 <textarea
                   ref={inputRef}
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => { setInput(e.target.value); setSendError(null) }}
                   onKeyDown={handleKeyDown}
+                  maxLength={CHAT_MAX}
                   placeholder="Message…"
+                  aria-label="Message"
                   disabled={!connected}
                   rows={1}
                   style={{
@@ -517,6 +553,7 @@ export function ChatWidget() {
                 <button
                   onClick={sendMessage}
                   disabled={!canSend}
+                  aria-label="Send message"
                   style={{
                     width: 34, height: 34, borderRadius: 10, flexShrink: 0,
                     background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)',

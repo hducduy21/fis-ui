@@ -5,7 +5,9 @@ import { invoicesApi } from '../api/invoices'
 import type { PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
+import { parseServerDate } from '../data/serverDate'
 import { currencyErrorText } from '../data/currencyErrors'
+import { rememberPayOsOrder } from '../data/payosOrders'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -40,6 +42,7 @@ export function PayOsModal({
     try {
       const result = await invoicesApi.payos(invoiceId)
       if (result.success && result.data) {
+        rememberPayOsOrder(result.data.orderCode, invoiceId)
         setData(result.data)
       } else {
         setError(currencyErrorText(result.message, t) ?? result.message)
@@ -99,7 +102,7 @@ export function PayOsModal({
     if (invoice?.status === 'PAID') setPaid(true)
   }
 
-  const expiresInMs = data?.expiredAt ? new Date(data.expiredAt).getTime() - now : null
+  const expiresInMs = data?.expiredAt ? parseServerDate(data.expiredAt).getTime() - now : null
   const isExpired = expiresInMs !== null && expiresInMs <= 0
 
   return (
