@@ -82,18 +82,29 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
           )}
           {pdf.status === 'ready' && (
             <>
+              {/* BUG-031: phone browsers cannot show a PDF usably in a frame, so below `sm` it opens in the native viewer. */}
+              <p className="mt-0 mb-3 text-sm text-(--app-ink2) sm:hidden">
+                {t('contractView.mobileHint')}
+              </p>
               <a
                 href={pdf.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mb-2 inline-block text-[13px] font-semibold text-(--blue-600)"
+                className="mb-2 block rounded-xl bg-(--blue-600) px-4 py-3 text-center text-sm font-semibold text-white no-underline sm:inline-block sm:bg-transparent sm:p-0 sm:text-[13px] sm:text-(--blue-600)"
               >
                 {t('contractView.openNewTab')}
+              </a>
+              <a
+                href={pdf.url}
+                download="contract.pdf"
+                className="mb-2 block py-2 text-center text-sm font-semibold text-(--blue-600) sm:hidden"
+              >
+                {t('contractView.download')}
               </a>
               <iframe
                 src={pdf.url}
                 title={t('contractView.title')}
-                className="box-border block h-[75vh] w-full rounded-xl border border-(--app-border) bg-(--app-surface)"
+                className="box-border hidden h-[75vh] w-full sm:block rounded-xl border border-(--app-border) bg-(--app-surface)"
               />
             </>
           )}
