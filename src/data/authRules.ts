@@ -42,7 +42,7 @@ export function errorCodeOf(err: unknown): string | undefined {
 }
 
 /** Server codes with a localized message under `authErrors.code.*`; others use `authErrors.generic` (BUG-056). */
-const KNOWN_AUTH_CODES = ['INVALID_CREDENTIALS', 'VALIDATION_ERROR', 'EMAIL_ALREADY_EXISTS', 'TOO_MANY_LOGIN_ATTEMPTS'] as const
+const KNOWN_AUTH_CODES = ['INVALID_CREDENTIALS', 'VALIDATION_ERROR', 'EMAIL_ALREADY_EXISTS', 'TOO_MANY_LOGIN_ATTEMPTS', 'PRIVACY_POLICY_NOT_ACCEPTED'] as const
 
 export function authErrorMessage(code: string | undefined, t: TFn): string {
   return code && (KNOWN_AUTH_CODES as readonly string[]).includes(code)

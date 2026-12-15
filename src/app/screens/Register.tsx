@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FisMark, LangSwitch, Ico } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
+import { ConsentCheckbox } from '../../components/ConsentCheckbox'
 import type { TFn, AppLang } from '../../data/i18n'
 import {
   PASSWORD_MAX,
@@ -59,6 +60,8 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
   const [companyName, setCompanyName] = useState('')
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [consent, setConsent] = useState(false)
+  const [consentError, setConsentError] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const selectedType = ACCOUNT_TYPES.find((t) => t.key === accountType)!
@@ -74,7 +77,8 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
     else if (password !== confirmPassword) clientErrors.confirmPassword = t('register.errorPwdMismatch')
     if (phone && !isValidAccountPhone(phone)) clientErrors.phone = t('common.invalidAccountPhone')
     setFieldErrors(clientErrors)
-    if (Object.keys(clientErrors).length > 0) return
+    setConsentError(!consent)
+    if (Object.keys(clientErrors).length > 0 || !consent) return
     setLoading(true)
     const result = await register({
       fullName,
@@ -82,6 +86,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
       password,
       ...(phone ? { phone } : {}),
       ...(companyName ? { companyName } : {}),
+      privacyPolicyAccepted: true,
     })
     setLoading(false)
     if (result.success) {
@@ -259,6 +264,14 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
               {fieldError('companyName')}
               </>
             )}
+
+            <ConsentCheckbox
+              id="register-consent"
+              t={t}
+              checked={consent}
+              onChange={(v) => { setConsent(v); if (v) setConsentError(false) }}
+              error={consentError ? t('consent.required') : undefined}
+            />
 
             {error && (
               <div role="alert" style={{ padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>

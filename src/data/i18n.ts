@@ -30,6 +30,13 @@ const APP_I18N = {
         generic: 'This value is invalid.',
       },
     },
+    consent: {
+      agree: 'I agree to the',
+      policy: 'Privacy Policy',
+      helper: 'Required if this is your first time.',
+      required: 'Accept the Privacy Policy to create your account.',
+      close: 'Close',
+    },
     authErrors: {
       generic: 'Something went wrong. Please try again.',
       code: {
@@ -37,6 +44,7 @@ const APP_I18N = {
         VALIDATION_ERROR: 'Please check the highlighted fields.',
         EMAIL_ALREADY_EXISTS: 'This email is already in use.',
         TOO_MANY_LOGIN_ATTEMPTS: 'Too many failed attempts. Please try again later.',
+        PRIVACY_POLICY_NOT_ACCEPTED: 'Accept the Privacy Policy to create your account.',
       },
       field: {
         fullName: 'Enter your full name (up to 255 characters).',
@@ -1073,6 +1081,13 @@ const APP_I18N = {
         generic: 'Giá trị không hợp lệ.',
       },
     },
+    consent: {
+      agree: 'Tôi đồng ý với',
+      policy: 'Chính sách bảo mật',
+      helper: 'Bắt buộc nếu đây là lần đầu bạn đăng nhập.',
+      required: 'Hãy đồng ý Chính sách bảo mật để tạo tài khoản.',
+      close: 'Đóng',
+    },
     authErrors: {
       generic: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
       code: {
@@ -1080,6 +1095,7 @@ const APP_I18N = {
         VALIDATION_ERROR: 'Vui lòng kiểm tra các trường được đánh dấu.',
         EMAIL_ALREADY_EXISTS: 'Email này đã được sử dụng.',
         TOO_MANY_LOGIN_ATTEMPTS: 'Bạn đã thử sai quá nhiều lần. Vui lòng thử lại sau.',
+        PRIVACY_POLICY_NOT_ACCEPTED: 'Hãy đồng ý Chính sách bảo mật để tạo tài khoản.',
       },
       field: {
         fullName: 'Nhập họ tên (tối đa 255 ký tự).',

@@ -4,6 +4,8 @@ import { FisMark, Ico, LangSwitch } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
 import { authErrorMessage } from '../../data/authRules'
+import { ConsentCheckbox } from '../../components/ConsentCheckbox'
+import { PRIVACY_POLICY_NOT_ACCEPTED, saveGoogleConsent } from '../../auth/googleConsent'
 
 function FloatCard({ children, top, left, rotate, w }: { children: React.ReactNode; top: string; left: string; rotate: string; w: number }) {
   return (
@@ -36,7 +38,9 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState(googleError ?? '')
+  const consentRefused = googleError === PRIVACY_POLICY_NOT_ACCEPTED
+  const [error, setError] = useState(consentRefused ? '' : (googleError ?? ''))
+  const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
   const emailRef = useRef<HTMLInputElement>(null)
 
@@ -91,7 +95,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
             </div>
           )}
 
-          <a href={buildGoogleAuthUrl()} style={{
+          <a href={buildGoogleAuthUrl()} onClick={() => saveGoogleConsent(consent)} style={{
             width: '100%', padding: '14px 18px',
             background: 'var(--app-surface)', color: 'var(--app-ink)',
             border: '1px solid var(--app-border)', borderRadius: 12,
@@ -101,6 +105,17 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           }}>
             <Ico.google style={{ fontSize: 20 }} /> {t('signin.google')}
           </a>
+
+          <div style={{ marginTop: 12 }}>
+            <ConsentCheckbox
+              id="signin-consent"
+              t={t}
+              checked={consent}
+              onChange={setConsent}
+              error={consentRefused && !consent ? t('authErrors.code.PRIVACY_POLICY_NOT_ACCEPTED') : undefined}
+              helper={t('consent.helper')}
+            />
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0', color: 'var(--app-ink3)', fontSize: 12 }}>
             <div style={{ flex: 1, height: 1, background: 'var(--app-border)' }} />

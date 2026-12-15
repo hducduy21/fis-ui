@@ -16,7 +16,7 @@ function httpError(status: number, data: unknown) {
   return new AxiosError('fail', String(status), config, null, { status, statusText: '', data, headers: {}, config })
 }
 
-function setup() {
+function setup(opts: { consent?: boolean } = {}) {
   const onRegister = vi.fn()
   render(
     <MemoryRouter>
@@ -29,13 +29,15 @@ function setup() {
   const type = (ph: string, value: string) => fireEvent.change(field(ph), { target: { value } })
   type('ph_name', 'Nguyen Van A')
   type('ph_email', 'a@b.co')
+  const consent = () => screen.getByRole('checkbox') as HTMLInputElement
+  if (opts.consent !== false) fireEvent.click(consent())
   const fillPassword = (pw: string) => {
     type('ph_password', pw)
     type('ph_confirm', pw)
   }
   // fireEvent.submit bypasses native constraint validation (pattern), like a browser that skips it.
   const submit = () => fireEvent.submit(field('ph_name').form as HTMLFormElement)
-  return { onRegister, field, type, fillPassword, submit }
+  return { onRegister, field, type, fillPassword, submit, consent }
 }
 
 afterEach(() => {
@@ -135,5 +137,45 @@ describe('register email rule (TC-US9-006)', () => {
     expect(authApi.register).not.toHaveBeenCalled()
     expect(field('ph_email').getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText(tVi('authErrors.field.email'))).toBeTruthy()
+  })
+})
+
+describe('register consent (US-13)', () => {
+  it('blocks submit without consent and shows the inline error', async () => {
+    const { fillPassword, submit, consent } = setup({ consent: false })
+    fillPassword('Abcdefg1')
+    expect(consent().checked).toBe(false)
+    submit()
+    expect((await screen.findByRole('alert')).textContent).toBe(tVi('consent.required'))
+    expect(consent().getAttribute('aria-invalid')).toBe('true')
+    expect(authApi.register).not.toHaveBeenCalled()
+  })
+
+  it('sends privacyPolicyAccepted true once checked and clears the error', async () => {
+    vi.mocked(authApi.register).mockResolvedValue({ success: true, message: '', data: null })
+    const { fillPassword, submit, consent } = setup({ consent: false })
+    fillPassword('Abcdefg1')
+    submit()
+    await screen.findByText(tVi('consent.required'))
+    fireEvent.click(consent())
+    expect(screen.queryByText(tVi('consent.required'))).toBeNull()
+    submit()
+    await vi.waitFor(() => expect(authApi.register).toHaveBeenCalled())
+    expect(vi.mocked(authApi.register).mock.calls[0][0].privacyPolicyAccepted).toBe(true)
+  })
+
+  it('shows the localized message for a server PRIVACY_POLICY_NOT_ACCEPTED', async () => {
+    vi.mocked(authApi.register).mockRejectedValue(httpError(400, { message: 'x', code: 'PRIVACY_POLICY_NOT_ACCEPTED' }))
+    const { fillPassword, submit } = setup()
+    fillPassword('Abcdefg1')
+    submit()
+    expect(await screen.findByText(tVi('authErrors.code.PRIVACY_POLICY_NOT_ACCEPTED'))).toBeTruthy()
+  })
+
+  it('opening the policy link does not toggle the checkbox', () => {
+    const { consent } = setup({ consent: false })
+    fireEvent.click(screen.getByRole('button', { name: tVi('consent.policy') }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(consent().checked).toBe(false)
   })
 })
