@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
+import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -7,9 +7,12 @@ export const adminApi = {
       .get<ApiResult<AdminDashboardResponse>>('/api/admin/dashboard')
       .then((r) => r.data),
 
-  projects: () =>
+  /** `stage` omitted = every stage (US-31). */
+  projects: (stage?: ProjectStage) =>
     apiClient
-      .get<ApiResult<ProjectSummaryResponse[]>>('/api/admin/projects')
+      .get<ApiResult<ProjectSummaryResponse[]>>('/api/admin/projects', {
+        params: stage ? { stage } : undefined,
+      })
       .then((r) => r.data),
 
   clients: () =>

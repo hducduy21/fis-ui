@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../data/utils'
@@ -8,6 +8,7 @@ import { canAdvanceStage } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
+import { STAGE_FILTERS, parseStageFilter } from '../../../data/stageFilter'
 import type { ProjectSummaryResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
@@ -27,7 +28,9 @@ const FLAG_COLOR: Record<string, string> = {
 
 export function ScreenAdminProjects({ t }: { t: TFn }) {
   const navigate = useNavigate()
-  const { data: projects, loading, refetch } = useAsync(adminApi.projects)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const stage = parseStageFilter(searchParams.get('stage'))
+  const { data: projects, loading, error, refetch } = useAsync(() => adminApi.projects(stage), [stage])
   const [filter, setFilter] = useState('all')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [leadPopover, setLeadPopover] = useState<string | null>(null)
@@ -100,13 +103,25 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
     }
   }
 
-  if (loading) return <Spinner t={t} />
+  function changeStage(value: string) {
+    const next = parseStageFilter(value)
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        if (next) params.set('stage', next)
+        else params.delete('stage')
+        return params
+      },
+      { replace: true },
+    )
+  }
 
   return (
     <div className="rsp-page">
       <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--app-ink2)' }}>{t('admin.projects.sub')}</p>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 18, padding: 4, background: 'var(--ink-100)', borderRadius: 10, width: 'fit-content', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 6, padding: 4, background: 'var(--ink-100)', borderRadius: 10, width: 'fit-content', flexWrap: 'wrap' }}>
         {filters.map((f) => (
           <button key={f.k} onClick={() => setFilter(f.k)} style={{
             padding: '7px 14px', background: filter === f.k ? 'var(--app-surface)' : 'transparent',
@@ -117,9 +132,29 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
           }}>{f.l}<span style={{ fontSize: 11, color: 'var(--app-ink3)', fontVariantNumeric: 'tabular-nums' }}>{f.n}</span></button>
         ))}
       </div>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--app-ink2)' }}>
+        {t('admin.projects.stageFilter.label')}
+        <select
+          value={stage ?? ''}
+          onChange={(e) => changeStage(e.target.value)}
+          style={{ padding: '7px 10px', border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', background: 'var(--app-surface)', cursor: 'pointer' }}
+        >
+          <option value="">{t('admin.projects.stageFilter.all')}</option>
+          {STAGE_FILTERS.map((s) => (
+            <option key={s} value={s}>{t(`admin.projects.stageFilter.${s}`)}</option>
+          ))}
+        </select>
+      </label>
+      </div>
 
       {advanceError && <div role="alert" className="mb-3 text-[13px] text-red-600">{advanceError}</div>}
 
+      {loading ? <Spinner t={t} /> : error ? (
+        <div role="alert" style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink2)' }}>
+          <div style={{ marginBottom: 12 }}>{t('admin.projects.stageFilter.error')}</div>
+          <button onClick={refetch} style={{ padding: '6px 14px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', cursor: 'pointer' }}>{t('admin.projects.stageFilter.retry')}</button>
+        </div>
+      ) : (
       <Card pad={0}>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ minWidth: 880 }}>
@@ -132,7 +167,14 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
           <div>{t('admin.projects.col_actions')}</div>
         </div>
         {shown.length === 0 && (
-          <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>{t('admin.projects.noProjects')}</div>
+          <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>
+            {stage ? t('admin.projects.stageFilter.empty') : t('admin.projects.noProjects')}
+            {stage && (
+              <div style={{ marginTop: 10 }}>
+                <button onClick={() => changeStage('')} style={{ padding: '6px 14px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', cursor: 'pointer' }}>{t('admin.projects.stageFilter.clear')}</button>
+              </div>
+            )}
+          </div>
         )}
         {shown.map((p) => {
           const idx = stageIndex(p.stage)
@@ -201,6 +243,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
         </div>
         </div>
       </Card>
+      )}
     </div>
   )
 }
