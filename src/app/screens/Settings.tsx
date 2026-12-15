@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type JSX } from 'react'
+import { useState, useRef, type JSX } from 'react'
 import axios from 'axios'
 import { Card, Button, Ico, Avatar } from '../../components/shared'
 import { useAsync } from '../../hooks/useAsync'
@@ -58,14 +58,15 @@ export function ScreenSettings({ t }: { t: TFn }) {
     { k: 'notifications', label: t('set.tab_notif'), icon: <Ico.bell /> },
   ]
 
-  useEffect(() => {
-    if (profile) {
-      setName(profile.fullName)
-      setPhone(profile.phone ?? '')
-      setCompany(profile.companyName ?? '')
-      setDisplayTitle(profile.displayTitle ?? '')
-    }
-  }, [profile])
+  // Fill the form whenever a (new) profile object arrives (adjust state during render).
+  const [syncedProfile, setSyncedProfile] = useState<typeof profile>(null)
+  if (profile && profile !== syncedProfile) {
+    setSyncedProfile(profile)
+    setName(profile.fullName)
+    setPhone(profile.phone ?? '')
+    setCompany(profile.companyName ?? '')
+    setDisplayTitle(profile.displayTitle ?? '')
+  }
 
   async function handleSaveProfile() {
     if (phone && !isValidAccountPhone(phone)) {

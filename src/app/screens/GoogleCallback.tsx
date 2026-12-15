@@ -31,7 +31,7 @@ export function GoogleCallback() {
         navigate(`/login?error=${encodeURIComponent(result.message)}`, { replace: true })
       }
     })
-  }, [])
+  }, [searchParams, loginWithGoogle, navigate])
 
   return (
     <div style={{

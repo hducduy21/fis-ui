@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { QRCodeSVG } from 'qrcode.react'
 import { invoicesApi } from '../api/invoices'
@@ -33,12 +33,9 @@ export function PayOsModal({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [paid, setPaid] = useState(false)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
 
-  async function createLink() {
-    setLoading(true)
-    setError(null)
-    setPaid(false)
+  async function fetchLink() {
     try {
       const result = await invoicesApi.payos(invoiceId)
       if (result.success && result.data) {
@@ -61,9 +58,26 @@ export function PayOsModal({
     }
   }
 
+  function createLink() {
+    setLoading(true)
+    setError(null)
+    setPaid(false)
+    void fetchLink()
+  }
+
+  // A different invoice restarts the flow (adjust state during render).
+  const [linkInvoiceId, setLinkInvoiceId] = useState(invoiceId)
+  if (linkInvoiceId !== invoiceId) {
+    setLinkInvoiceId(invoiceId)
+    setLoading(true)
+    setError(null)
+    setPaid(false)
+  }
+
   useEffect(() => {
-    createLink()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch: state is only set after the awaited request (initial state is already loading)
+    void fetchLink()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchLink only reads invoiceId and t; re-run per invoice, not per render
   }, [invoiceId])
 
   useEffect(() => {
@@ -77,20 +91,19 @@ export function PayOsModal({
     return () => window.clearInterval(interval)
   }, [data, paid, invoiceId])
 
-  const expiredAtRef = useRef<string | null>(null)
-  expiredAtRef.current = data?.expiredAt ?? null
+  const expiredAt = data?.expiredAt ?? null
   useEffect(() => {
-    if (!expiredAtRef.current || paid) return
+    if (!expiredAt || paid) return
     const interval = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(interval)
-  }, [data?.expiredAt, paid])
+  }, [expiredAt, paid])
 
   useEffect(() => {
     if (!paid) return
     onPaid()
     const timeout = window.setTimeout(onClose, 2000)
     return () => window.clearTimeout(timeout)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when paid flips; onPaid/onClose identities change every render
   }, [paid])
 
   async function handleIvePaid() {

@@ -114,17 +114,13 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const unread = notifications?.filter((n) => !n.read).length ?? 0
 
   const { profile, loading: profileLoading, refetch: refetchProfile } = useUserProfile()
-  const [showConsentModal, setShowConsentModal] = useState(false)
-
-  useEffect(() => {
-    if (!profileLoading && profile !== null && profile.privacyPolicyAccepted !== true) {
-      setShowConsentModal(true)
-    }
-  }, [profile, profileLoading])
+  const [consentAccepted, setConsentAccepted] = useState(false)
+  const showConsentModal =
+    !consentAccepted && !profileLoading && profile !== null && profile.privacyPolicyAccepted !== true
 
   async function handleConsentAccept() {
     await userApi.consentPrivacyPolicy(true)
-    setShowConsentModal(false)
+    setConsentAccepted(true)
     refetchProfile()
   }
 
