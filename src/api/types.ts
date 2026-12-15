@@ -231,8 +231,8 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   contractAvailable?: boolean
   /** Null until a contract record exists (first generation attempt). */
   contract?: ContractInfo | null
-  /** When the owner requested identity verification (UTC); null when not requested (US-22). */
-  identityVerificationRequestedAt?: string | null
+  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). Verifier is not exposed. */
+  identityVerifiedAt?: string | null
 }
 
 /**

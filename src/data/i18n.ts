@@ -938,13 +938,13 @@ const APP_I18N = {
     contractView: {
       fisSign: {
         title: 'Sign as FIS',
-        waiting: 'Waiting for the customer to request identity verification.',
+        waiting: "Verify the customer's identity first",
         submit: 'Sign as FIS',
         submitting: 'Signing…',
         done: 'The contract was signed by FIS.',
         errors: {
           INVALID_SIGNATURE: 'The signature is not valid. Clear it and draw it again.',
-          IDENTITY_VERIFICATION_NOT_REQUESTED: 'The customer has not requested identity verification yet.',
+          IDENTITY_NOT_VERIFIED: "The customer's identity has not been verified yet.",
           INVALID_STEP: 'The contract can no longer be signed at this step. Reload the page.',
           PROJECT_NOT_ACTIVE: 'This project is no longer active.',
           CONTRACT_NOT_FOUND: 'The contract file was not found.',
@@ -964,17 +964,15 @@ const APP_I18N = {
       },
       identity: {
         button: 'Verify identity',
-        helper: 'FIS will contact you directly to verify your identity.',
-        submitting: 'Sending...',
-        requested: 'Verification requested',
-        requestedAt: 'Verification requested at {time}',
-        badgeRequested: 'Identity verification requested · {time}',
-        badgeNotRequested: 'Identity verification: not requested',
+        helper: 'Verify the customer\'s identity outside the system, then confirm.',
+        submitting: 'Verifying...',
+        verifiedAt: 'Identity verified · {time}',
         errors: {
           INVALID_STEP: 'This project changed. Reload the page.',
           PROJECT_NOT_ACTIVE: 'This project is no longer active.',
-          FORBIDDEN_ACCESS: 'You cannot request verification for this project.',
-          generic: 'Could not send the request. Please try again.',
+          FORBIDDEN_ACCESS: 'You cannot verify identity for this project.',
+          PROJECT_NOT_FOUND: 'The project was not found.',
+          generic: 'Could not verify the identity. Please try again.',
         },
       },
       sign: {
@@ -1278,7 +1276,7 @@ const APP_I18N = {
       CONFIRM_PRICE_RE_ESTIMATE: 'Yêu cầu ước tính lại',
       CONFIRM_CONTRACT_GENERATING: 'Đang tạo hợp đồng',
       CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN: 'Chờ khách hàng ký',
-      CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION: 'Chờ xác minh danh tính',
+      CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION: 'Đang chờ xác minh danh tính',
       CONFIRM_CONTRACT_AWAITING_FIS_SIGN: 'Chờ FIS ký',
       CONFIRM_CONTRACT_SIGNED: 'Đã ký hợp đồng',
     },
@@ -1983,13 +1981,13 @@ const APP_I18N = {
     contractView: {
       fisSign: {
         title: 'Ký thay mặt FIS',
-        waiting: 'Đang chờ khách hàng yêu cầu xác minh danh tính.',
+        waiting: 'Vui lòng xác minh danh tính khách hàng trước',
         submit: 'Ký thay mặt FIS',
         submitting: 'Đang ký…',
         done: 'FIS đã ký hợp đồng.',
         errors: {
           INVALID_SIGNATURE: 'Chữ ký không hợp lệ. Hãy xóa và vẽ lại.',
-          IDENTITY_VERIFICATION_NOT_REQUESTED: 'Khách hàng chưa yêu cầu xác minh danh tính.',
+          IDENTITY_NOT_VERIFIED: 'Danh tính khách hàng chưa được xác minh.',
           INVALID_STEP: 'Hợp đồng không còn ở bước có thể ký. Hãy tải lại trang.',
           PROJECT_NOT_ACTIVE: 'Dự án không còn hoạt động.',
           CONTRACT_NOT_FOUND: 'Không tìm thấy tệp hợp đồng.',
@@ -2009,17 +2007,15 @@ const APP_I18N = {
       },
       identity: {
         button: 'Xác minh danh tính',
-        helper: 'FIS sẽ liên hệ trực tiếp với bạn để xác minh danh tính.',
-        submitting: 'Đang gửi...',
-        requested: 'Đã yêu cầu xác minh',
-        requestedAt: 'Đã yêu cầu xác minh lúc {time}',
-        badgeRequested: 'Đã yêu cầu xác minh danh tính · {time}',
-        badgeNotRequested: 'Xác minh danh tính: chưa yêu cầu',
+        helper: 'Xác minh danh tính khách hàng ngoài hệ thống, sau đó xác nhận.',
+        submitting: 'Đang xác minh...',
+        verifiedAt: 'Đã xác minh danh tính · {time}',
         errors: {
           INVALID_STEP: 'Dự án đã thay đổi. Hãy tải lại trang.',
           PROJECT_NOT_ACTIVE: 'Dự án không còn hoạt động.',
-          FORBIDDEN_ACCESS: 'Bạn không thể yêu cầu xác minh cho dự án này.',
-          generic: 'Không thể gửi yêu cầu. Vui lòng thử lại.',
+          FORBIDDEN_ACCESS: 'Bạn không thể xác minh danh tính cho dự án này.',
+          PROJECT_NOT_FOUND: 'Không tìm thấy dự án.',
+          generic: 'Không thể xác minh danh tính. Vui lòng thử lại.',
         },
       },
       sign: {

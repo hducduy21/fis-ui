@@ -20,6 +20,11 @@ export const adminApi = {
       .get<ApiResult<ClientSummaryResponse[]>>('/api/admin/clients')
       .then((r) => r.data),
 
+  verifyIdentity: (id: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/identity-verification`)
+      .then((r) => r.data),
+
   fisSign: (id: string, data: FisSignRequest) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/fis-sign`, data)

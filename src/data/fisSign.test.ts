@@ -13,12 +13,12 @@ describe('fis sign gating', () => {
   })
   it('enables signing only after the request exists', () => {
     expect(fisSignEnabled(base)).toBe(false)
-    expect(fisSignEnabled({ ...base, identityVerificationRequestedAt: '2026-12-15T03:00:00Z' })).toBe(true)
+    expect(fisSignEnabled({ ...base, identityVerifiedAt: '2026-12-15T03:00:00Z' })).toBe(true)
   })
   it('maps codes to localized text, generic otherwise', () => {
     const t = makeT('vi')
-    expect(fisSignErrorText('IDENTITY_VERIFICATION_NOT_REQUESTED', t)).toBe(
-      t('contractView.fisSign.errors.IDENTITY_VERIFICATION_NOT_REQUESTED'),
+    expect(fisSignErrorText('IDENTITY_NOT_VERIFIED', t)).toBe(
+      t('contractView.fisSign.errors.IDENTITY_NOT_VERIFIED'),
     )
     expect(fisSignErrorText('WHATEVER', t)).toBe(t('contractView.fisSign.errors.generic'))
   })

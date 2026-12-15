@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import axios from 'axios'
-import { projectsApi } from '../api/projects'
+import { adminApi } from '../api/admin'
 import type { ProjectDetailResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import {
-  formatRequestTime,
+  formatVerifiedTime,
   identityErrorText,
   isAwaitingIdentityVerification,
 } from '../data/identityVerification'
@@ -16,32 +16,26 @@ interface Props {
   onUpdated: (project?: ProjectDetailResponse) => void
 }
 
-/** Customer (owner) action: asks FIS to verify the identity after signing. */
-export function VerifyIdentityAction({ project, t, onUpdated }: Props) {
+/** Admin block (US-22): confirm that the customer's identity was verified outside the system. */
+export function VerifyIdentityBlock({ project, t, onUpdated }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const inFlight = useRef(false)
-  const [requestedAt, setRequestedAt] = useState<string | null>(null)
 
   const awaiting = isAwaitingIdentityVerification(project)
-  // BUG-075: after a stale-page failure the refetched project is no longer awaiting; keep the error visible.
+  // BUG-075 lesson: after a stale-page failure the refetched project is no longer awaiting; keep the error visible.
   if (!awaiting) return error ? <ErrorAlert text={error} /> : null
-  const at = project.identityVerificationRequestedAt ?? requestedAt
+  const verifiedAt = project.identityVerifiedAt
 
-  async function request() {
+  async function verify() {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
     setError('')
     try {
-      const response = await projectsApi.requestIdentityVerification(project.id)
-      const time = response.data?.identityVerificationRequestedAt
-      if (response.success && time) {
-        setRequestedAt(time)
-        onUpdated(response.data ?? undefined)
-      } else {
-        setError(identityErrorText(undefined, t))
-      }
+      const response = await adminApi.verifyIdentity(project.id)
+      if (response.success && response.data?.identityVerifiedAt) onUpdated(response.data)
+      else setError(identityErrorText(undefined, t))
     } catch (err) {
       const code = axios.isAxiosError<{ code?: string }>(err) ? err.response?.data?.code : undefined
       setError(identityErrorText(code, t))
@@ -52,31 +46,29 @@ export function VerifyIdentityAction({ project, t, onUpdated }: Props) {
     }
   }
 
-  if (at) {
+  if (verifiedAt) {
     return (
       <div
         role="status"
-        className="mb-4 rounded-lg border border-(--app-border) bg-(--app-bg) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+        className="self-start rounded-full border border-emerald-600 px-3 py-1 text-[12.5px] font-semibold text-emerald-700"
       >
-        {t('contractView.identity.requestedAt', { time: formatRequestTime(at) })}
+        {t('contractView.identity.verifiedAt', { time: formatVerifiedTime(verifiedAt) })}
       </div>
     )
   }
 
   return (
-    <div className="mb-4">
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-[12.5px] text-(--app-ink2)">{t('contractView.identity.helper')}</p>
       <button
         type="button"
-        onClick={request}
+        onClick={() => void verify()}
         disabled={busy}
         aria-busy={busy}
-        className="cursor-pointer rounded-lg bg-(--blue-600) px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600) disabled:cursor-default disabled:opacity-60"
+        className="cursor-pointer self-start rounded-[7px] border-0 bg-(--blue-600) px-3 py-2 text-[13px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600) disabled:cursor-default disabled:opacity-60"
       >
         {busy ? t('contractView.identity.submitting') : t('contractView.identity.button')}
       </button>
-      <p className="m-0 mt-2 text-[12.5px] text-(--app-ink2)">
-        {t('contractView.identity.helper')}
-      </p>
       {error && <ErrorAlert text={error} />}
     </div>
   )
@@ -84,7 +76,7 @@ export function VerifyIdentityAction({ project, t, onUpdated }: Props) {
 
 function ErrorAlert({ text }: { text: string }) {
   return (
-    <div role="alert" className="mb-4 mt-2 text-[12.5px] text-red-600">
+    <div role="alert" className="text-[12.5px] text-red-600">
       {text}
     </div>
   )

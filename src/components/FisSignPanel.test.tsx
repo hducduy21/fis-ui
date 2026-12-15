@@ -40,7 +40,7 @@ function draw() {
   fireEvent.pointerUp(canvas(), { pointerId: 1 })
 }
 
-function renderPanel(p = project({ identityVerificationRequestedAt: AT })) {
+function renderPanel(p = project({ identityVerifiedAt: AT })) {
   return render(<FisSignPanel project={p} t={t} onUpdated={onUpdated} />)
 }
 
@@ -66,11 +66,13 @@ describe('FisSignPanel', () => {
   it('renders nothing outside the identity step or for a non-active project', () => {
     const { container, rerender } = renderPanel(project({ step: 'CONFIRM_CONTRACT_SIGNED' }))
     expect(container.innerHTML).toBe('')
-    rerender(<FisSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />)
+    rerender(
+      <FisSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />,
+    )
     expect(container.innerHTML).toBe('')
   })
 
-  it('is disabled with a hint until the customer requested verification', () => {
+  it('is disabled with a hint until the identity is verified', () => {
     renderPanel(project())
     expect(screen.getByText(t('contractView.fisSign.waiting'))).toBeTruthy()
     draw()
@@ -116,5 +118,44 @@ describe('FisSignPanel', () => {
       t('contractView.fisSign.errors.generic'),
     )
     expect(onUpdated).not.toHaveBeenCalled()
+  })
+})
+
+describe('FisSignPanel gate (US-23-FE-3)', () => {
+  afterEach(() => cleanup())
+
+  it('enables without reload once the project arrives verified', () => {
+    const { rerender } = renderPanel(project())
+    expect(screen.getByText(t('contractView.fisSign.waiting')).textContent).toBe(
+      "Verify the customer's identity first",
+    )
+    rerender(
+      <FisSignPanel project={project({ identityVerifiedAt: AT })} t={t} onUpdated={onUpdated} />,
+    )
+    expect(screen.queryByText(t('contractView.fisSign.waiting'))).toBeNull()
+  })
+
+  it('maps IDENTITY_NOT_VERIFIED and reloads the project', async () => {
+    vi.stubGlobal('PointerEvent', TestPointerEvent)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      clearRect: vi.fn(),
+    } as unknown as ReturnType<HTMLCanvasElement['getContext']>)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAA')
+    sign.mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { code: 'IDENTITY_NOT_VERIFIED', message: 'raw' } },
+    })
+    onUpdated.mockClear()
+    renderPanel()
+    draw()
+    fireEvent.click(button())
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      t('contractView.fisSign.errors.IDENTITY_NOT_VERIFIED'),
+    )
+    expect(onUpdated).toHaveBeenCalledWith()
   })
 })

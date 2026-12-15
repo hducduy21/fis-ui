@@ -20,7 +20,7 @@ import { GenerateContractAction } from '../../../components/GenerateContractActi
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { FisSignPanel } from '../../../components/FisSignPanel'
 import { DownloadContractButton } from '../../../components/DownloadContractButton'
-import { IdentityVerificationBadge } from '../../../components/IdentityVerificationBadge'
+import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { AccessDenied } from '../../../components/AccessDenied'
@@ -489,7 +489,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
               <ContractSummary contract={p.contract} t={t} />
 
-              <IdentityVerificationBadge project={p} t={t} />
+              <VerifyIdentityBlock key={p.id} project={p} t={t} onUpdated={refreshAll} />
 
               <FisSignPanel key={p.id} project={p} t={t} onUpdated={refreshAll} />
 

@@ -7,7 +7,6 @@ import { AccessDenied } from '../../components/AccessDenied'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
 import { SignerInfoPanel } from '../../components/SignerInfoPanel'
-import { VerifyIdentityAction } from '../../components/VerifyIdentityAction'
 import { SigningControls } from '../../components/SigningControls'
 import { isAccessDenied } from '../../data/accessDenied'
 import type { TFn } from '../../data/i18n'
@@ -54,9 +53,6 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
         <div role="alert" className="mb-4 text-[13px] text-red-600">
           {stale}
         </div>
-      )}
-      {session?.role === 'CUSTOMER' && p && (
-        <VerifyIdentityAction project={p} t={t} onUpdated={() => project.refetch()} />
       )}
       {session?.role === 'CUSTOMER' &&
         p?.status === 'ACTIVE' &&
