@@ -769,6 +769,18 @@ const APP_I18N = {
         assignLeadPlaceholder: 'Admin user ID',
         pending: 'Pending price',
         noProjects: 'No projects found',
+        stageFilter: {
+          label: 'Stage',
+          all: 'All stages',
+          REQUIREMENTS: 'Requirements',
+          CONFIRM: 'Confirm',
+          BUILD: 'Build',
+          HANDOVER: 'Handover',
+          empty: 'No projects at this stage',
+          clear: 'Clear stage filter',
+          error: 'Could not load projects. Please try again.',
+          retry: 'Retry',
+        },
         save: 'Save',
         cancel: 'Cancel',
       },
@@ -924,6 +936,21 @@ const APP_I18N = {
       home: 'Back to home',
     },
     contractView: {
+      identity: {
+        button: 'Verify identity',
+        helper: 'FIS will contact you directly to verify your identity.',
+        submitting: 'Sending...',
+        requested: 'Verification requested',
+        requestedAt: 'Verification requested at {time}',
+        badgeRequested: 'Identity verification requested · {time}',
+        badgeNotRequested: 'Identity verification: not requested',
+        errors: {
+          INVALID_STEP: 'This project changed. Reload the page.',
+          PROJECT_NOT_ACTIVE: 'This project is no longer active.',
+          FORBIDDEN_ACCESS: 'You cannot request verification for this project.',
+          generic: 'Could not send the request. Please try again.',
+        },
+      },
       sign: {
         title: 'Sign the contract',
         locked: 'Complete your signer information and regenerate the contract to enable signing.',
@@ -1916,6 +1943,21 @@ const APP_I18N = {
       home: 'Về trang chủ',
     },
     contractView: {
+      identity: {
+        button: 'Xác minh danh tính',
+        helper: 'FIS sẽ liên hệ trực tiếp với bạn để xác minh danh tính.',
+        submitting: 'Đang gửi...',
+        requested: 'Đã yêu cầu xác minh',
+        requestedAt: 'Đã yêu cầu xác minh lúc {time}',
+        badgeRequested: 'Đã yêu cầu xác minh danh tính · {time}',
+        badgeNotRequested: 'Xác minh danh tính: chưa yêu cầu',
+        errors: {
+          INVALID_STEP: 'Dự án đã thay đổi. Hãy tải lại trang.',
+          PROJECT_NOT_ACTIVE: 'Dự án không còn hoạt động.',
+          FORBIDDEN_ACCESS: 'Bạn không thể yêu cầu xác minh cho dự án này.',
+          generic: 'Không thể gửi yêu cầu. Vui lòng thử lại.',
+        },
+      },
       sign: {
         title: 'Ký hợp đồng',
         locked: 'Hoàn tất thông tin người ký và tạo lại hợp đồng để có thể ký.',

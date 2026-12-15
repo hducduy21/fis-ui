@@ -18,6 +18,7 @@ import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
+import { IdentityVerificationBadge } from '../../../components/IdentityVerificationBadge'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { AccessDenied } from '../../../components/AccessDenied'
@@ -485,6 +486,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
               </div>
 
               <ContractSummary contract={p.contract} t={t} />
+
+              <IdentityVerificationBadge project={p} t={t} />
 
               {p.contractAvailable && (
                 <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">

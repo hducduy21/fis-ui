@@ -68,6 +68,11 @@ export const projectsApi = {
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/customer-sign`, data)
       .then((r) => r.data),
 
+  requestIdentityVerification: (id: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/identity-verification-request`)
+      .then((r) => r.data),
+
   submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, { status } satisfies PriceConfirmationRequest)
