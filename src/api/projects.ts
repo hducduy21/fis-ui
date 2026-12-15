@@ -58,6 +58,15 @@ export const projectsApi = {
       .get<Blob>(`/api/projects/${id}/contract`, { responseType: 'blob' })
       .then((r) => r.data),
 
+  /** Attachment download (US-23): raw PDF bytes plus the `Content-Disposition` header. */
+  downloadContract: (id: string) =>
+    apiClient
+      .get<Blob>(`/api/projects/${id}/contract`, { params: { download: true }, responseType: 'blob' })
+      .then((r) => ({
+        blob: r.data,
+        disposition: (r.headers?.['content-disposition'] as string | undefined) ?? null,
+      })),
+
   regenerateContract: (id: string, data: SignerInfoRequest) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/regenerate`, data)

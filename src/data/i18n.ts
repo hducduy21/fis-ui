@@ -936,6 +936,32 @@ const APP_I18N = {
       home: 'Back to home',
     },
     contractView: {
+      fisSign: {
+        title: 'Sign as FIS',
+        waiting: 'Waiting for the customer to request identity verification.',
+        submit: 'Sign as FIS',
+        submitting: 'Signing…',
+        done: 'The contract was signed by FIS.',
+        errors: {
+          INVALID_SIGNATURE: 'The signature is not valid. Clear it and draw it again.',
+          IDENTITY_VERIFICATION_NOT_REQUESTED: 'The customer has not requested identity verification yet.',
+          INVALID_STEP: 'The contract can no longer be signed at this step. Reload the page.',
+          PROJECT_NOT_ACTIVE: 'This project is no longer active.',
+          CONTRACT_NOT_FOUND: 'The contract file was not found.',
+          SIGN_PLACEHOLDER_NOT_FOUND: 'A signing placeholder is missing in the contract PDF.',
+          CONTRACT_SIGNING_FAILED: 'Failed to apply the signature to the contract. Please try again.',
+          generic: 'Could not sign the contract. Please try again.',
+        },
+      },
+      downloadFile: {
+        button: 'Download contract',
+        loading: 'Downloading…',
+        errors: {
+          CONTRACT_NOT_FOUND: 'The contract file was not found.',
+          FORBIDDEN_ACCESS: 'You cannot download this contract.',
+          generic: 'Could not download the contract. Please try again.',
+        },
+      },
       identity: {
         button: 'Verify identity',
         helper: 'FIS will contact you directly to verify your identity.',
@@ -1955,6 +1981,32 @@ const APP_I18N = {
       home: 'Về trang chủ',
     },
     contractView: {
+      fisSign: {
+        title: 'Ký thay mặt FIS',
+        waiting: 'Đang chờ khách hàng yêu cầu xác minh danh tính.',
+        submit: 'Ký thay mặt FIS',
+        submitting: 'Đang ký…',
+        done: 'FIS đã ký hợp đồng.',
+        errors: {
+          INVALID_SIGNATURE: 'Chữ ký không hợp lệ. Hãy xóa và vẽ lại.',
+          IDENTITY_VERIFICATION_NOT_REQUESTED: 'Khách hàng chưa yêu cầu xác minh danh tính.',
+          INVALID_STEP: 'Hợp đồng không còn ở bước có thể ký. Hãy tải lại trang.',
+          PROJECT_NOT_ACTIVE: 'Dự án không còn hoạt động.',
+          CONTRACT_NOT_FOUND: 'Không tìm thấy tệp hợp đồng.',
+          SIGN_PLACEHOLDER_NOT_FOUND: 'Thiếu vị trí ký trong PDF hợp đồng.',
+          CONTRACT_SIGNING_FAILED: 'Không thể áp chữ ký vào hợp đồng. Vui lòng thử lại.',
+          generic: 'Không thể ký hợp đồng. Vui lòng thử lại.',
+        },
+      },
+      downloadFile: {
+        button: 'Tải hợp đồng',
+        loading: 'Đang tải…',
+        errors: {
+          CONTRACT_NOT_FOUND: 'Không tìm thấy tệp hợp đồng.',
+          FORBIDDEN_ACCESS: 'Bạn không thể tải hợp đồng này.',
+          generic: 'Không thể tải hợp đồng. Vui lòng thử lại.',
+        },
+      },
       identity: {
         button: 'Xác minh danh tính',
         helper: 'FIS sẽ liên hệ trực tiếp với bạn để xác minh danh tính.',

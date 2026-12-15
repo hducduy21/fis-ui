@@ -10,6 +10,7 @@ import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
+import { DownloadContractButton } from '../../components/DownloadContractButton'
 import { ContractSummary } from '../../components/ContractSummary'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
@@ -271,6 +272,9 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           >
             {t('contractView.link')}
           </Link>
+        )}
+        {p.contractAvailable && (
+          <DownloadContractButton projectId={p.id} contractNumber={p.contract?.number} t={t} className="mt-3" />
         )}
       </Card>
 

@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
+import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, FisSignRequest } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -18,6 +18,11 @@ export const adminApi = {
   clients: () =>
     apiClient
       .get<ApiResult<ClientSummaryResponse[]>>('/api/admin/clients')
+      .then((r) => r.data),
+
+  fisSign: (id: string, data: FisSignRequest) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/fis-sign`, data)
       .then((r) => r.data),
 
   advanceStage: (id: string) =>

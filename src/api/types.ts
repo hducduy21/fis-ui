@@ -148,6 +148,12 @@ export interface CustomerSignRequest {
   signPlace: string
 }
 
+/** Body of `POST /api/admin/projects/{id}/contract/fis-sign`. */
+export interface FisSignRequest {
+  /** Base64 PNG without the data URL prefix. */
+  signatureImage: string
+}
+
 /** Signer info saved on the caller's own profile. */
 export interface SignerInfo {
   name?: string | null
