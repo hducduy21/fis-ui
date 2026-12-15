@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { invoicesApi } from '../../api/invoices'
 import type { InvoiceResponse, InvoiceStatus } from '../../api/types'
 import { makeT } from '../../data/i18n'
-import { rememberPayOsOrder } from '../../data/payosOrders'
 import { PAYOS_POLL_INTERVAL_MS, PAYOS_POLL_TIMEOUT_MS } from '../../hooks/usePayOsInvoiceStatus'
 import { PayOsCancel } from './PayOsCancel'
 import { PayOsSuccess } from './PayOsSuccess'
@@ -22,6 +21,7 @@ function invoice(status: InvoiceStatus): InvoiceResponse {
     amount: 1000,
     currency: 'VND',
     status,
+    orderCode: 900102,
     paymentMethod: null,
     paidAt: null,
     dueAt: null,
@@ -54,7 +54,6 @@ describe('PayOsSuccess (BUG-067)', () => {
     vi.useFakeTimers()
     localStorage.clear()
     list.mockReset()
-    rememberPayOsOrder(900102, 'inv-1')
   })
   afterEach(() => {
     cleanup()
@@ -111,12 +110,43 @@ describe('PayOsSuccess (BUG-067)', () => {
     expect(screen.getByText('Payment successful')).toBeTruthy()
   })
 
-  it('unknown order code: no paid claim, fallback with invoice link', async () => {
+  it('unknown order code: no paid claim, fallback', async () => {
+    list.mockResolvedValue(respond('PAID') as never)
     renderSuccess('en', '/app/payos/success?orderCode=1')
     await advance(0)
-    expect(list).not.toHaveBeenCalled()
     expect(screen.getByText('We could not check this payment')).toBeTruthy()
     expect(screen.queryByText(/marked as paid/)).toBeNull()
+  })
+
+  it('finds the invoice by orderCode with empty storage (fresh browser)', async () => {
+    expect(localStorage.length).toBe(0)
+    list.mockResolvedValue(respond('PAID') as never)
+    renderSuccess()
+    await advance(0)
+    expect(screen.getByText('Invoice INV-0001 has been marked as paid.')).toBeTruthy()
+  })
+
+  it('replaced code (invoice now has another orderCode): fallback, never paid', async () => {
+    list.mockResolvedValue({
+      success: true,
+      message: '',
+      data: [{ ...invoice('PAID'), orderCode: 900200 }],
+    } as never)
+    renderSuccess()
+    await advance(0)
+    expect(screen.getByText('We could not check this payment')).toBeTruthy()
+    expect(screen.queryByText(/marked as paid/)).toBeNull()
+  })
+
+  it('invoices without orderCode never match', async () => {
+    list.mockResolvedValue({
+      success: true,
+      message: '',
+      data: [{ ...invoice('PAID'), orderCode: null }],
+    } as never)
+    renderSuccess()
+    await advance(0)
+    expect(screen.getByText('We could not check this payment')).toBeTruthy()
   })
 
   it('is localized in Vietnamese (BUG-069)', async () => {

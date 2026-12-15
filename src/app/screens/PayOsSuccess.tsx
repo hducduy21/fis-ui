@@ -1,6 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import type { TFn } from '../../data/i18n'
-import { invoiceIdForOrder } from '../../data/payosOrders'
 import { usePayOsInvoiceStatus } from '../../hooks/usePayOsInvoiceStatus'
 import { PayOsReturnLayout, payOsBodyClass, payOsButtonClass } from './PayOsReturnLayout'
 
@@ -11,8 +10,7 @@ import { PayOsReturnLayout, payOsBodyClass, payOsButtonClass } from './PayOsRetu
 export function PayOsSuccess({ t }: { t: TFn }) {
   const [params] = useSearchParams()
   const orderCode = params.get('orderCode')
-  const invoiceId = invoiceIdForOrder(orderCode)
-  const { state, invoice } = usePayOsInvoiceStatus(invoiceId)
+  const { state, invoice } = usePayOsInvoiceStatus(orderCode)
   const orderLine = orderCode ? t('pay.return_order', { n: orderCode }) : null
 
   if (state === 'paid') {

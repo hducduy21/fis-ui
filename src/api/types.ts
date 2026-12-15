@@ -283,6 +283,8 @@ export interface InvoiceResponse {
   amount: number
   currency?: string | null
   status: InvoiceStatus
+  /** Current PayOS order code (US-42); null/absent if no link was ever created. */
+  orderCode?: number | null
   paymentMethod: string | null
   paidAt: string | null
   dueAt: string | null
