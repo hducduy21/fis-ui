@@ -23,7 +23,9 @@ export function VerifyIdentityAction({ project, t, onUpdated }: Props) {
   const inFlight = useRef(false)
   const [requestedAt, setRequestedAt] = useState<string | null>(null)
 
-  if (!isAwaitingIdentityVerification(project)) return null
+  const awaiting = isAwaitingIdentityVerification(project)
+  // BUG-075: after a stale-page failure the refetched project is no longer awaiting; keep the error visible.
+  if (!awaiting) return error ? <ErrorAlert text={error} /> : null
   const at = project.identityVerificationRequestedAt ?? requestedAt
 
   async function request() {
@@ -75,11 +77,15 @@ export function VerifyIdentityAction({ project, t, onUpdated }: Props) {
       <p className="m-0 mt-2 text-[12.5px] text-(--app-ink2)">
         {t('contractView.identity.helper')}
       </p>
-      {error && (
-        <div role="alert" className="mt-2 text-[12.5px] text-red-600">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert text={error} />}
+    </div>
+  )
+}
+
+function ErrorAlert({ text }: { text: string }) {
+  return (
+    <div role="alert" className="mb-4 mt-2 text-[12.5px] text-red-600">
+      {text}
     </div>
   )
 }

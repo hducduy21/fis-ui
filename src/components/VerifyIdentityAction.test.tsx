@@ -93,6 +93,27 @@ describe('VerifyIdentityAction', () => {
     )
   })
 
+  it('BUG-075: keeps a localized PROJECT_NOT_ACTIVE error after the refetched project is cancelled', async () => {
+    request.mockRejectedValue(httpError('PROJECT_NOT_ACTIVE'))
+    const onUpdated = vi.fn()
+    const { rerender } = render(
+      <VerifyIdentityAction project={project()} t={t} onUpdated={onUpdated} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Verify identity' }))
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith())
+    rerender(
+      <VerifyIdentityAction
+        project={project(undefined, { status: 'CANCELLED' })}
+        t={t}
+        onUpdated={onUpdated}
+      />,
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).not.toContain('raw backend text')
+    expect(alert.textContent).toBe(t('contractView.identity.errors.PROJECT_NOT_ACTIVE'))
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('falls back to a generic error for unknown codes', async () => {
     request.mockRejectedValue(httpError('SOMETHING'))
     render(<VerifyIdentityAction project={project()} t={t} onUpdated={vi.fn()} />)
