@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { refreshAccessToken } from '../api/client'
+import { forceLogout, refreshAccessToken } from '../api/client'
 import { AccessDenied } from '../components/AccessDenied'
 import type { TFn } from '../data/i18n'
 import { useAuth } from './AuthContext'
-import { hasUsableAccessToken, type AuthSession } from './session'
+import { getSession, hasUsableAccessToken, type AuthSession } from './session'
 
 type Gate = 'ready' | 'refreshing' | 'login'
 
@@ -13,10 +13,14 @@ type Gate = 'ready' | 'refreshing' | 'login'
  * successful refresh when the token is missing/expired. A malformed stored value (e.g.
  * `{"role":"ADMIN"}`) is dropped by `getSession`, so the guard sees no session and redirects.
  * A refused refresh ends the session (`forceLogout`), which also leads to one redirect.
+ *
+ * TC-US48-027: the storage is re-read on every render (the guards re-render on each navigation),
+ * so a session removed mid-way (devtools, another tab) ends here before the next screen mounts.
  */
 function useSessionGate(): Gate {
   const { session } = useAuth()
-  const needsRefresh = session !== null && !hasUsableAccessToken(session)
+  const lost = session !== null && getSession() === null
+  const needsRefresh = session !== null && !lost && !hasUsableAccessToken(session)
   const [result, setResult] = useState<{ session: AuthSession; ok: boolean } | null>(null)
 
   useEffect(() => {
@@ -35,7 +39,12 @@ function useSessionGate(): Gate {
     }
   }, [session, needsRefresh])
 
+  useEffect(() => {
+    if (lost) forceLogout() // clears the context state too, which leads to the redirect
+  }, [lost])
+
   if (!session) return 'login'
+  if (lost) return 'refreshing'
   if (!needsRefresh) return 'ready'
   if (result?.session === session) return result.ok ? 'ready' : 'login'
   return 'refreshing'

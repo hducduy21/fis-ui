@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AxiosAdapter, AxiosError, InternalAxiosRequestConfig } from 'axios'
+import { AxiosError } from 'axios'
+import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
 import { apiClient } from './client'
 import { clearSession, setSession } from '../auth/session'
 
@@ -53,5 +54,38 @@ describe('apiClient 403 handling (US-4)', () => {
     expect(calls).toEqual(['/api/x'])
     expect(localStorage.getItem('fis_session')).not.toBeNull()
     expect(onLogout).not.toHaveBeenCalled()
+  })
+})
+
+describe('apiClient 401 without a stored session (TC-US48-027)', () => {
+  const unauthorized: AxiosAdapter = (config) =>
+    Promise.reject(
+      new AxiosError('401', undefined, config, undefined, {
+        status: 401,
+        statusText: '',
+        headers: {},
+        config,
+        data: {},
+      }),
+    )
+  const listener = vi.fn()
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    listener.mockReset()
+    window.addEventListener('auth:logout', listener)
+    apiClient.defaults.adapter = unauthorized
+  })
+  afterEach(() => window.removeEventListener('auth:logout', listener))
+
+  it('ends the session when a protected call is refused', async () => {
+    await expect(apiClient.get('/api/projects/p1')).rejects.toBeTruthy()
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves auth endpoints to their callers', async () => {
+    await expect(apiClient.post('/api/auth/login', {})).rejects.toBeTruthy()
+    expect(listener).not.toHaveBeenCalled()
   })
 })

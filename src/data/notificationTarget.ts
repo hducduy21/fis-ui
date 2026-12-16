@@ -1,0 +1,40 @@
+import type { NotificationResponse, NotificationType } from '../api/types'
+
+type Destination = 'customerProject' | 'customerPayments' | 'adminProject' | 'adminPayments'
+
+const DESTINATION: Record<NotificationType, Destination> = {
+  PRICE_ESTIMATED: 'customerProject',
+  CONTRACT_READY: 'customerProject',
+  CONTRACT_SIGNED: 'customerProject',
+  STAGE_ADVANCED: 'customerProject',
+  PROJECT_STATUS_CHANGED: 'customerProject',
+  INVOICE_CREATED: 'customerPayments',
+  PAYMENT_RECEIVED: 'customerPayments',
+  INVOICE_DUE_SOON: 'customerPayments',
+  INVOICE_OVERDUE: 'customerPayments',
+  ADMIN_PROJECT_CREATED: 'adminProject',
+  ADMIN_PRICE_CONFIRMED: 'adminProject',
+  ADMIN_RE_ESTIMATE_REQUESTED: 'adminProject',
+  ADMIN_CUSTOMER_SIGNED: 'adminProject',
+  ADMIN_PAYMENT_RECEIVED: 'adminPayments',
+}
+
+/**
+ * Portal path a notification opens (SD-epic-5 §3), or null. `area` is where the list is shown; it
+ * only decides older rows and types this client does not know.
+ */
+export function notificationTarget(n: NotificationResponse, area: 'app' | 'admin'): string | null {
+  const project = (zone: string) => (n.projectId ? `/${zone}/projects/${n.projectId}` : null)
+  switch (n.type ? DESTINATION[n.type] : undefined) {
+    case 'customerProject':
+      return project('app')
+    case 'customerPayments':
+      return '/app/payments'
+    case 'adminProject':
+      return project('admin')
+    case 'adminPayments':
+      return '/admin/payments'
+    default:
+      return project(area) ?? (n.kind === 'PAYMENT' ? `/${area}/payments` : null)
+  }
+}

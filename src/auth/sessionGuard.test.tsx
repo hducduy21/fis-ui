@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './AuthContext'
 import { AdminRoute, ProtectedRoute } from './ProtectedRoute'
 import { fromLocationState } from './postLogin'
@@ -141,5 +141,49 @@ describe('session helpers', () => {
     expect(hasUsableAccessToken({ ...base, token: '' })).toBe(false)
     expect(hasUsableAccessToken({ ...base, token: jwt({ exp: past() }) })).toBe(false)
     expect(hasUsableAccessToken({ ...base, token: 'opaque' })).toBe(true)
+  })
+})
+
+describe('session removed while signed in (TC-US48-027)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    client.refresh.mockReset()
+  })
+  afterEach(cleanup)
+
+  it.each([
+    ['app', 'CUSTOMER'],
+    ['admin', 'ADMIN'],
+  ])('a click in /%s goes to /login without mounting the target', async (zone, role) => {
+    store({ token: jwt({ exp: future() }), refreshToken: 'r', role })
+    const mounted = vi.fn()
+    function Target() {
+      mounted()
+      return <div>detail</div>
+    }
+    const shell = (
+      <Routes>
+        <Route path="projects" element={<Link to={`/${zone}/projects/p1`}>row</Link>} />
+        <Route path="projects/:id" element={<Target />} />
+      </Routes>
+    )
+    render(
+      <MemoryRouter initialEntries={[`/${zone}/projects`]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginProbe />} />
+            <Route path="/app/*" element={<ProtectedRoute>{shell}</ProtectedRoute>} />
+            <Route path="/admin/*" element={<AdminRoute t={makeT('en')}>{shell}</AdminRoute>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    localStorage.removeItem('fis_session')
+    fireEvent.click(screen.getByRole('link', { name: 'row' }))
+
+    expect(await screen.findByText(`login:/${zone}/projects/p1`)).toBeTruthy()
+    expect(mounted).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('fis_session_expired')).toBe('1')
   })
 })

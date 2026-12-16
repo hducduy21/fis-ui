@@ -4,6 +4,7 @@ import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
+import { notificationText } from '../../data/notificationContent'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, projectColor } from '../../data/utils'
 import { formatMoney, formatTotals, sumByCurrency } from '../../data/money'
 import { useAuth } from '../../auth/AuthContext'
@@ -230,8 +231,8 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                   {n.kind === 'BUILD' ? <Ico.doc style={{ fontSize: 15 }} /> : n.kind === 'PAYMENT' ? <Ico.card style={{ fontSize: 15 }} /> : n.kind === 'UPLOAD' ? <Ico.upload style={{ fontSize: 15 }} /> : <Ico.spark style={{ fontSize: 15 }} />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em' }}>{n.title}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--app-ink2)', marginTop: 2, lineHeight: 1.45 }}>{n.body}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em' }}>{notificationText(n, t).title}</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--app-ink2)', marginTop: 2, lineHeight: 1.45 }}>{notificationText(n, t).body}</div>
                 </div>
                 <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', flexShrink: 0 }}>{relativeTime(n.createdAt, t)}</div>
               </div>

@@ -37,6 +37,22 @@ export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
+export type EmailLanguage = 'vi' | 'en'
+export type NotificationType =
+  | 'PRICE_ESTIMATED'
+  | 'CONTRACT_READY'
+  | 'CONTRACT_SIGNED'
+  | 'STAGE_ADVANCED'
+  | 'PROJECT_STATUS_CHANGED'
+  | 'INVOICE_CREATED'
+  | 'PAYMENT_RECEIVED'
+  | 'INVOICE_DUE_SOON'
+  | 'INVOICE_OVERDUE'
+  | 'ADMIN_PROJECT_CREATED'
+  | 'ADMIN_PRICE_CONFIRMED'
+  | 'ADMIN_RE_ESTIMATE_REQUESTED'
+  | 'ADMIN_CUSTOMER_SIGNED'
+  | 'ADMIN_PAYMENT_RECEIVED'
 
 export interface ApiResult<T> {
   success: boolean
@@ -68,6 +84,8 @@ export interface NotificationPreferenceResponse {
   teamMessages: boolean
   productUpdates: boolean
   productUpdatesEmail: boolean
+  /** Always sent by the server; optional for older responses. */
+  emailLanguage?: EmailLanguage
 }
 
 export interface ProjectSummaryResponse {
@@ -333,8 +351,18 @@ export interface NotificationResponse {
   kind: NotificationKind
   projectName: string | null
   projectId: string | null
+  /** Null on rows created before epic-5; an unknown value is treated like null. */
+  type?: NotificationType | null
+  params?: Record<string, string> | null
+  invoiceId?: string | null
+  projectCode?: string | null
+  customerName?: string | null
   read: boolean
   createdAt: string
+}
+
+export interface NotificationUnreadCountResponse {
+  count: number
 }
 
 export interface CreateProjectRequest {
@@ -453,4 +481,6 @@ export interface NotificationPreferenceRequest {
   teamMessages?: boolean
   productUpdates?: boolean
   productUpdatesEmail?: boolean
+  /** Omitted keeps the stored value. */
+  emailLanguage?: EmailLanguage
 }

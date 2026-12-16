@@ -19,6 +19,9 @@ import { ScreenAdminProjectDetail } from './app/screens/admin/ProjectDetail'
 import { ScreenAdminClients } from './app/screens/admin/Clients'
 import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
+import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
+import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { MarkReadNotice } from './components/notifications/MarkReadNotice'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -30,7 +33,7 @@ import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
-import { notificationsApi } from './api/notifications'
+import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
@@ -63,13 +66,15 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments'
+type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
   if (pathname.startsWith('/admin/clients')) return 'clients'
   if (pathname.startsWith('/admin/messages')) return 'messages'
   if (pathname.startsWith('/admin/payments')) return 'payments'
+  if (pathname.startsWith('/admin/notifications')) return 'notifications'
+  if (pathname.startsWith('/admin/settings')) return 'settings'
   return 'dashboard'
 }
 
@@ -110,8 +115,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const t = makeT(lang)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const { data: notifications, refetch: refetchNotifs } = useAsync(notificationsApi.list)
-  const unread = notifications?.filter((n) => !n.read).length ?? 0
+  const { count: unread, refetch: refetchNotifs } = useUnreadCount()
 
   const { profile, loading: profileLoading, refetch: refetchProfile } = useUserProfile()
   const [consentAccepted, setConsentAccepted] = useState(false)
@@ -164,6 +168,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
           lang={lang}
           setLang={setLang}
           onBell={() => navigate('/app/notifications')}
+          bellLabel={t('nav.notifications')}
           onMenuOpen={() => setMobileMenuOpen(true)}
           actions={
             routeKey === 'dashboard' ? (
@@ -195,6 +200,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
         <PrivacyPolicyModal t={t} onAccept={handleConsentAccept} onDecline={handleConsentDecline} />
       )}
       <ChatWidget />
+      <MarkReadNotice t={t} />
     </div>
     </ChatWidgetProvider>
   )
@@ -210,6 +216,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const { data: dashboard } = useAsync(adminApi.dashboard)
+  const { count: unread, refetch: refetchUnread } = useUnreadCount()
 
   async function handleLogout() {
     await logout()
@@ -234,6 +241,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
         activeProjectCount={dashboard?.activeProjectCount ?? 0}
         totalClientCount={dashboard?.clientCount ?? 0}
         overdueInvoiceCount={0}
+        unreadCount={unread}
       />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <AdminTopbar
@@ -265,10 +273,13 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
+            <Route path="notifications" element={<ScreenAdminNotifications t={t} onMarkRead={refetchUnread} />} />
+            <Route path="settings" element={<ScreenAdminSettings t={t} />} />
             <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>
       </div>
+      <MarkReadNotice t={t} />
     </div>
   )
 }
