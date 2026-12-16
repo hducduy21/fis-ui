@@ -7,7 +7,7 @@ import { makeT } from '../../data/i18n'
 import { ScreenChangeRequestDetail } from './ChangeRequestDetail'
 
 vi.mock('../../api/changeRequests', () => ({
-  changeRequestsApi: { get: vi.fn(), startAnalysis: vi.fn(), reject: vi.fn() },
+  changeRequestsApi: { get: vi.fn(), startAnalysis: vi.fn(), reject: vi.fn(), withdraw: vi.fn() },
 }))
 
 const t = makeT('en')
@@ -162,5 +162,71 @@ describe('admin start analysis and reject (US-25)', () => {
     click('cr.actions.rejectConfirm')
     expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.actions.errors.${key}`))
     expect(changeRequestsApi.get).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('owner withdraw (US-25)', () => {
+  it.each<[ProjectStep, boolean]>([
+    ['REQUIREMENT_ANALYSIS', true],
+    ['CONFIRM_PRICE_ESTIMATING', true],
+    ['CONFIRM_PRICE_WAITING_CONFIRMATION', true],
+    ['CONFIRM_PRICE_RE_ESTIMATE', true],
+    ['CONFIRM_CONTRACT_GENERATING', true],
+    ['CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN', true],
+    ['CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION', true],
+    ['CONFIRM_CONTRACT_SIGNED', false],
+  ])('at step %s is offered: %s', async (step, offered) => {
+    load({ step })
+    await renderAs('app')
+    expect(!!button('cr.actions.withdraw')).toBe(offered)
+  })
+
+  it('is not offered to an admin', async () => {
+    load()
+    await renderAs('admin')
+    expect(button('cr.actions.withdraw')).toBeNull()
+  })
+
+  it('does nothing when the dialog is dismissed', async () => {
+    load()
+    await renderAs('app')
+    click('cr.actions.withdraw')
+    expect(screen.getByRole('dialog').textContent).toContain(t('cr.actions.withdrawBody'))
+    click('cr.actions.dismiss')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(changeRequestsApi.withdraw).not.toHaveBeenCalled()
+  })
+
+  it('withdraws after confirmation and becomes read-only', async () => {
+    load()
+    vi.mocked(changeRequestsApi.withdraw).mockResolvedValue(
+      ok({ status: 'CANCELLED', cancelReason: 'Withdrawn by customer' }),
+    )
+    await renderAs('app')
+    click('cr.actions.withdraw')
+    click('cr.actions.withdrawConfirm')
+    expect(await screen.findByText(t('cr.detail.withdrawn'))).toBeTruthy()
+    expect(changeRequestsApi.withdraw).toHaveBeenCalledWith('c1')
+    expect(screen.queryByTestId('cr-actions')).toBeNull()
+    const link = screen.getByRole('link', { name: t('cr.actions.createNew') })
+    expect(link.getAttribute('href')).toBe('/app/projects/p1')
+  })
+
+  it('has no create link for a closed CR of a cancelled project', async () => {
+    load({ status: 'REJECTED', projectCancelled: true })
+    await renderAs('app')
+    expect(screen.queryByRole('link', { name: t('cr.actions.createNew') })).toBeNull()
+  })
+
+  it('reports a refusal and reloads', async () => {
+    load()
+    vi.mocked(changeRequestsApi.withdraw).mockRejectedValue(failure('CHANGE_REQUEST_CLOSED'))
+    await renderAs('app')
+    click('cr.actions.withdraw')
+    click('cr.actions.withdrawConfirm')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      t('cr.actions.errors.CHANGE_REQUEST_CLOSED'),
+    )
+    await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
   })
 })

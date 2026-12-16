@@ -40,6 +40,11 @@ export const changeRequestsApi = {
       .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/reject`, { reason })
       .then((r) => r.data),
 
+  withdraw: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}/withdraw`)
+      .then((r) => r.data),
+
   /** Raw file bytes (not wrapped in ApiResponse). */
   attachment: (crId: string, attachmentId: string) =>
     apiClient

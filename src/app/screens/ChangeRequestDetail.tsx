@@ -7,6 +7,7 @@ import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
+import { WithdrawAction } from '../../components/changeRequests/WithdrawAction'
 import { LoadError } from '../../components/LoadError'
 import { Card } from '../../components/shared'
 import { isAccessDenied } from '../../data/accessDenied'
@@ -119,6 +120,14 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
         />
       )}
 
+      {area === 'app' && cr.status !== 'ACTIVE' && !cr.projectCancelled && (
+        <p className="mt-0 mb-4">
+          <Link to={project} className="text-[13px] font-semibold text-(--blue-600)">
+            {t('cr.actions.createNew')}
+          </Link>
+        </p>
+      )}
+
       <div className="flex flex-col gap-4">
         {/* Action panels of US-25..30 go here; `refetch` reloads the CR after an action. */}
         {failure?.crId === crId && (
@@ -132,6 +141,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
         {actionsAllowed && (
           <div data-testid="cr-actions" className="flex flex-col gap-4 empty:hidden">
             {area === 'admin' && <AdminWorkflowActions key={cr.id} cr={cr} {...actions} />}
+            {area === 'app' && <WithdrawAction key={cr.id} cr={cr} {...actions} />}
           </div>
         )}
 

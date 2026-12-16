@@ -14,6 +14,11 @@ export function canReject({ step }: Pick<ChangeRequestDetail, 'step'>): boolean 
   return step === 'REQUIREMENT_ANALYSIS' || step === 'CONFIRM_PRICE_ESTIMATING'
 }
 
+/** Until the appendix is signed by both parties; the status guard is applied by the caller. */
+export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step !== 'CONFIRM_CONTRACT_SIGNED'
+}
+
 const ACTION_CODES = [
   'VALIDATION_ERROR',
   'INVALID_STEP',

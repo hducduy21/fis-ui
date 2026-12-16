@@ -1014,6 +1014,11 @@ const APP_I18N = {
         reasonTooLong: 'The reason can have at most 1000 characters.',
         rejectConfirm: 'Reject request',
         dismiss: 'Keep it',
+        withdraw: 'Withdraw',
+        withdrawTitle: 'Withdraw this change request?',
+        withdrawBody: 'The request will be cancelled. This cannot be undone.',
+        withdrawConfirm: 'Withdraw request',
+        createNew: 'Create a new change request',
         working: 'Working…',
         errors: {
           VALIDATION_ERROR: 'Check the values you entered.',
@@ -2215,6 +2220,11 @@ const APP_I18N = {
         reasonTooLong: 'Lý do tối đa 1000 ký tự.',
         rejectConfirm: 'Từ chối yêu cầu',
         dismiss: 'Giữ lại',
+        withdraw: 'Rút yêu cầu',
+        withdrawTitle: 'Rút yêu cầu thay đổi này?',
+        withdrawBody: 'Yêu cầu sẽ bị huỷ. Không thể hoàn tác.',
+        withdrawConfirm: 'Xác nhận rút',
+        createNew: 'Tạo yêu cầu thay đổi mới',
         working: 'Đang xử lý…',
         errors: {
           VALIDATION_ERROR: 'Kiểm tra lại giá trị đã nhập.',
