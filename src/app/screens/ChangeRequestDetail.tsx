@@ -6,9 +6,11 @@ import type { ChangeRequestDetail } from '../../api/types'
 import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
+import { AppendixFisSign } from '../../components/changeRequests/AppendixFisSign'
 import { AppendixGeneration } from '../../components/changeRequests/AppendixGeneration'
 import { AppendixIdentity } from '../../components/changeRequests/AppendixIdentity'
 import { AppendixSection } from '../../components/changeRequests/AppendixSection'
+import { AppendixSignedInfo } from '../../components/changeRequests/AppendixSignedInfo'
 import { AppendixSigning } from '../../components/changeRequests/AppendixSigning'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
@@ -167,6 +169,8 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
         )}
 
         {area === 'admin' && <AppendixIdentity key={cr.id} cr={cr} {...actions} />}
+        {area === 'admin' && <AppendixFisSign key={`fis-${cr.id}`} cr={cr} {...actions} />}
+        <AppendixSignedInfo cr={cr} t={t} area={area} />
 
         {area === 'app' &&
           actionsAllowed &&

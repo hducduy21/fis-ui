@@ -4,6 +4,7 @@ import type {
   ChangeRequestDetail,
   ChangeRequestSummary,
   CustomerSignRequest,
+  FisSignRequest,
   PriceDecision,
 } from './types'
 
@@ -90,10 +91,29 @@ export const changeRequestsApi = {
 
   verifyIdentity: (crId: string) =>
     apiClient
-      .post<ApiResult<ChangeRequestDetail>>(
-        `/api/admin/change-requests/${crId}/appendix/identity-verification`,
-      )
+      .post<
+        ApiResult<ChangeRequestDetail>
+      >(`/api/admin/change-requests/${crId}/appendix/identity-verification`)
       .then((r) => r.data),
+
+  fisSign: (crId: string, data: FisSignRequest) =>
+    apiClient
+      .post<
+        ApiResult<ChangeRequestDetail>
+      >(`/api/admin/change-requests/${crId}/appendix/fis-sign`, data)
+      .then((r) => r.data),
+
+  /** Attachment download (US-30): raw PDF bytes plus the `Content-Disposition` header. */
+  downloadAppendix: (crId: string) =>
+    apiClient
+      .get<Blob>(`/api/change-requests/${crId}/appendix`, {
+        params: { download: true },
+        responseType: 'blob',
+      })
+      .then((r) => ({
+        blob: r.data,
+        disposition: (r.headers?.['content-disposition'] as string | undefined) ?? null,
+      })),
 
   /** Raw file bytes (not wrapped in ApiResponse). */
   attachment: (crId: string, attachmentId: string) =>

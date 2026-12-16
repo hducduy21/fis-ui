@@ -518,6 +518,15 @@ export interface ChangeRequestAttachment {
 }
 
 /** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
+/** Deposit invoice issued when FIS signs the appendix (US-30). */
+export interface ChangeRequestDepositInvoice {
+  id: string
+  invoiceNumber: string
+  amount: number
+  status: InvoiceStatus
+  dueAt: string | null
+}
+
 export interface ChangeRequestDetail extends ChangeRequestSummary {
   projectCode: string
   projectName: string
@@ -528,6 +537,7 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
   fisSignedAt?: string | null
+  depositInvoice?: ChangeRequestDepositInvoice | null
   rejectionReason?: string | null
   rejectedAt?: string | null
   cancelReason?: string | null
