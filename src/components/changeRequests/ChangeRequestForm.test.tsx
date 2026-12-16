@@ -54,6 +54,21 @@ describe('ChangeRequestForm', () => {
     expect(screen.queryByText('shot.png')).toBeNull()
   })
 
+  it('blocks sending after a rejected pick until it is dismissed (BUG-088)', async () => {
+    fill()
+    pick(
+      ...Array.from({ length: 11 }, (_, i) => new File(['x'], `${i}.png`, { type: 'image/png' })),
+    )
+    submit()
+    submit()
+    expect(apiClient.post).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe(t('cr.errors.TOO_MANY_FILES'))
+    fireEvent.click(screen.getByRole('button', { name: t('cr.form.dismissPick') }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    submit()
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+  })
+
   it('posts the multipart parts and reports the new id', async () => {
     fill()
     pick(png)

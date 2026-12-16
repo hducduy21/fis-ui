@@ -31,7 +31,11 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
   const [files, setFiles] = useState<File[]>([])
   const [errors, setErrors] = useState<ChangeRequestSubmitErrors>({})
   const [busy, setBusy] = useState(false)
+  // A rejected pick blocks sending until it is resolved, so files are never dropped unnoticed (BUG-088).
+  const [pickError, setPickError] = useState<string | null>(null)
   const inFlight = useRef(false)
+  const filesInput = useRef<HTMLInputElement>(null)
+  const filesError = pickError ?? errors.files
 
   function addFiles(list: FileList | null) {
     if (!list?.length) return
@@ -39,7 +43,8 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
     // A rejected pick leaves the files already chosen as they are.
     const problem = changeRequestFilesError([...files, ...incoming], t)
     if (!problem) setFiles([...files, ...incoming])
-    setErrors((prev) => ({ ...prev, files: problem ?? undefined }))
+    setPickError(problem)
+    setErrors((prev) => ({ ...prev, files: undefined }))
   }
 
   async function submit(event: FormEvent) {
@@ -48,6 +53,10 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
     const invalid = validateChangeRequestText(title, description, t)
     setErrors(invalid)
     if (invalid.title || invalid.description) return
+    if (pickError) {
+      filesInput.current?.focus()
+      return
+    }
     inFlight.current = true
     setBusy(true)
     try {
@@ -127,6 +136,7 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
           </label>
           <input
             id="cr-files"
+            ref={filesInput}
             type="file"
             multiple
             accept={CR_FILE_ACCEPT}
@@ -135,15 +145,29 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
               addFiles(e.target.files)
               e.target.value = ''
             }}
-            aria-describedby="cr-files-hint"
+            aria-invalid={filesError ? true : undefined}
+            aria-describedby={filesError ? 'cr-files-hint cr-files-error' : 'cr-files-hint'}
             className="block max-w-full text-[13px] text-(--app-ink2)"
           />
           <div id="cr-files-hint" className="mt-1 text-[11.5px] text-(--app-ink3)">
             {t('cr.form.filesHint')}
           </div>
-          {errors.files && (
-            <div role="alert" className={ERROR}>
-              {errors.files}
+          {filesError && (
+            <div id="cr-files-error" role="alert" className={ERROR}>
+              {filesError}
+            </div>
+          )}
+          {pickError && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-(--app-ink2)">
+              <span>{t('cr.form.pickRejected')}</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPickError(null)}
+                className="cursor-pointer border-none bg-transparent p-0 font-[inherit] text-[12.5px] font-semibold text-(--blue-600)"
+              >
+                {t('cr.form.dismissPick')}
+              </button>
             </div>
           )}
           {files.length > 0 && (
@@ -159,6 +183,7 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
                     disabled={busy}
                     onClick={() => {
                       setFiles(files.filter((_, i) => i !== index))
+                      setPickError(null)
                       setErrors((prev) => ({ ...prev, files: undefined }))
                     }}
                     aria-label={t('cr.form.removeFile', { name: file.name })}
