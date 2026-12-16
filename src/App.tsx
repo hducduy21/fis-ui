@@ -20,6 +20,7 @@ import { ScreenAdminClients } from './app/screens/admin/Clients'
 import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
+import { ScreenAdminSettings } from './app/screens/admin/Settings'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -64,7 +65,7 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications'
+type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
@@ -72,6 +73,7 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/messages')) return 'messages'
   if (pathname.startsWith('/admin/payments')) return 'payments'
   if (pathname.startsWith('/admin/notifications')) return 'notifications'
+  if (pathname.startsWith('/admin/settings')) return 'settings'
   return 'dashboard'
 }
 
@@ -270,6 +272,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
             <Route path="notifications" element={<ScreenAdminNotifications t={t} onMarkRead={refetchUnread} />} />
+            <Route path="settings" element={<ScreenAdminSettings t={t} />} />
             <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>

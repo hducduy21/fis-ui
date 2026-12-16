@@ -782,7 +782,7 @@ const APP_I18N = {
       fixErrors: 'Please fix the highlighted fields.',
     },
     admin: {
-      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications' },
+      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications', settings: 'Settings' },
       roleLabel: 'Administrator',
       topbar: {
         search: 'Search projects, clients…',
@@ -792,6 +792,7 @@ const APP_I18N = {
         messages: { title: 'Messages', sub: 'Reply to customers across projects and support' },
         payments: { title: 'Payments', sub: 'Invoices, balances and collection history' },
         notifications: { title: 'Notifications', sub: 'Customer actions on your projects' },
+        settings: { title: 'Settings', sub: 'Your notifications and email language' },
       },
       dash: {
         greeting: 'Hi',
@@ -1891,7 +1892,7 @@ const APP_I18N = {
       fixErrors: 'Vui lòng sửa các trường được đánh dấu.',
     },
     admin: {
-      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo' },
+      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo', settings: 'Cài đặt' },
       roleLabel: 'Quản trị viên',
       topbar: {
         search: 'Tìm dự án, khách hàng…',
@@ -1901,6 +1902,7 @@ const APP_I18N = {
         messages: { title: 'Tin nhắn', sub: 'Trả lời khách hàng theo dự án và hỗ trợ' },
         payments: { title: 'Thanh toán', sub: 'Hoá đơn, công nợ và lịch sử thu' },
         notifications: { title: 'Thông báo', sub: 'Thao tác của khách hàng trên các dự án' },
+        settings: { title: 'Cài đặt', sub: 'Thông báo và ngôn ngữ email của bạn' },
       },
       dash: {
         greeting: 'Chào',
