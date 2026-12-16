@@ -35,6 +35,7 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_CR_CREATED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_REJECTED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_APPENDIX_READY: { crCode: 'CR-01', changeRequestId: 'c1' },
+  ADMIN_CR_CUSTOMER_SIGNED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_PRICE_ESTIMATED: {
     ...amount,
     crCode: 'CR-01',
@@ -118,6 +119,7 @@ describe('notificationTarget', () => {
     CR_REJECTED: '/app/projects/p1/change-requests/c1',
     CR_PRICE_ESTIMATED: '/app/projects/p1/change-requests/c1',
     CR_APPENDIX_READY: '/app/projects/p1/change-requests/c1',
+    ADMIN_CR_CUSTOMER_SIGNED: '/admin/projects/p1/change-requests/c1',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {

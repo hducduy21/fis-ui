@@ -1,5 +1,11 @@
 import { apiClient } from './client'
-import type { ApiResult, ChangeRequestDetail, ChangeRequestSummary, PriceDecision } from './types'
+import type {
+  ApiResult,
+  ChangeRequestDetail,
+  ChangeRequestSummary,
+  CustomerSignRequest,
+  PriceDecision,
+} from './types'
 
 export interface NewChangeRequest {
   title: string
@@ -73,6 +79,13 @@ export const changeRequestsApi = {
   appendix: (crId: string) =>
     apiClient
       .get<Blob>(`/api/change-requests/${crId}/appendix`, { responseType: 'blob' })
+      .then((r) => r.data),
+
+  customerSign: (crId: string, data: CustomerSignRequest) =>
+    apiClient
+      .post<
+        ApiResult<ChangeRequestDetail>
+      >(`/api/change-requests/${crId}/appendix/customer-sign`, data)
       .then((r) => r.data),
 
   /** Raw file bytes (not wrapped in ApiResponse). */

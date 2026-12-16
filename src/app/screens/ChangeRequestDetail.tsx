@@ -8,6 +8,7 @@ import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkf
 import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
 import { AppendixGeneration } from '../../components/changeRequests/AppendixGeneration'
 import { AppendixSection } from '../../components/changeRequests/AppendixSection'
+import { AppendixSigning } from '../../components/changeRequests/AppendixSigning'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
 import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
@@ -164,7 +165,31 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
           </div>
         )}
 
-        {cr.appendixAvailable && <AppendixSection key={appendixVersion(cr)} cr={cr} t={t} />}
+        {area === 'app' &&
+          actionsAllowed &&
+          cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
+            <div
+              role="status"
+              className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+            >
+              {t(`step.${cr.step}`)}
+            </div>
+          )}
+
+        {cr.appendixAvailable && (
+          <AppendixSection
+            key={appendixVersion(cr)}
+            cr={cr}
+            t={t}
+            aside={
+              area === 'app' &&
+              actionsAllowed &&
+              cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+                ? (viewable) => <AppendixSigning viewable={viewable} cr={cr} {...actions} />
+                : undefined
+            }
+          />
+        )}
 
         <Card pad={20}>
           <h2 className="mt-0 mb-2 text-sm font-semibold text-(--app-ink)">

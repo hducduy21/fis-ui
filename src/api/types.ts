@@ -57,6 +57,7 @@ export type NotificationType =
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
   | 'CR_APPENDIX_READY'
+  | 'ADMIN_CR_CUSTOMER_SIGNED'
 
 export interface ApiResult<T> {
   success: boolean
