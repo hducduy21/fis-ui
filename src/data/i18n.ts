@@ -56,6 +56,22 @@ const APP_I18N = {
         generic: 'This value is invalid.',
       },
     },
+    uploadErrors: {
+      avatar: {
+        generic: 'Could not upload the photo. Please try again.',
+        INVALID_AVATAR_FILE_TYPE: 'Please upload a PNG or JPG image. The file was not accepted.',
+        AVATAR_TOO_LARGE: 'Image must be smaller than 5 MB.',
+        NO_FILES_PROVIDED: 'No file was selected. Choose an image and try again.',
+        FILE_UPLOAD_FAILED: 'The upload failed. Please try again later.',
+      },
+      reference: {
+        generic: 'Could not upload the file. Please try again.',
+        INVALID_FILE_TYPE: 'Only genuine PNG, JPG or PDF files are accepted. The file was not uploaded.',
+        FILE_TOO_LARGE: 'Each file must be under 20 MB. The file was not uploaded.',
+        NO_FILES_PROVIDED: 'No file was selected. Choose a file and try again.',
+        FILE_UPLOAD_FAILED: 'The upload failed. Please try again later.',
+      },
+    },
     leadErrors: {
       generic: 'Could not assign the project lead. Please try again.',
       code: {
@@ -1105,6 +1121,22 @@ const APP_I18N = {
         companyName: 'Tên công ty tối đa 255 ký tự.',
         displayTitle: 'Chức danh tối đa 255 ký tự.',
         generic: 'Giá trị không hợp lệ.',
+      },
+    },
+    uploadErrors: {
+      avatar: {
+        generic: 'Không thể tải ảnh lên. Vui lòng thử lại.',
+        INVALID_AVATAR_FILE_TYPE: 'Vui lòng chọn ảnh PNG hoặc JPG. Tệp không được chấp nhận.',
+        AVATAR_TOO_LARGE: 'Ảnh phải nhỏ hơn 5 MB.',
+        NO_FILES_PROVIDED: 'Chưa chọn tệp nào. Hãy chọn ảnh và thử lại.',
+        FILE_UPLOAD_FAILED: 'Tải lên thất bại. Vui lòng thử lại sau.',
+      },
+      reference: {
+        generic: 'Không thể tải tệp lên. Vui lòng thử lại.',
+        INVALID_FILE_TYPE: 'Chỉ chấp nhận tệp PNG, JPG hoặc PDF hợp lệ. Tệp chưa được tải lên.',
+        FILE_TOO_LARGE: 'Mỗi tệp phải dưới 20 MB. Tệp chưa được tải lên.',
+        NO_FILES_PROVIDED: 'Chưa chọn tệp nào. Hãy chọn tệp và thử lại.',
+        FILE_UPLOAD_FAILED: 'Tải lên thất bại. Vui lòng thử lại sau.',
       },
     },
     leadErrors: {

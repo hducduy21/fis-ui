@@ -14,6 +14,7 @@ import { DownloadContractButton } from '../../components/DownloadContractButton'
 import { ContractSummary } from '../../components/ContractSummary'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
+import { referenceUploadErrorMessage } from '../../data/uploadErrors'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
 import { depositOf, formatMoney } from '../../data/money'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
@@ -170,10 +171,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       if (result.success) {
         refetchRefs()
       } else {
-        setUploadError(result.message ?? t('common.saveFailed'))
+        setUploadError(t('uploadErrors.reference.generic'))
       }
-    } catch {
-      setUploadError(t('common.saveFailed'))
+    } catch (err) {
+      setUploadError(referenceUploadErrorMessage(err, t))
     } finally {
       setUploadingRefs(false)
     }
@@ -379,7 +380,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </button>
             </div>
             {uploadError && (
-              <div style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
+              <div role="alert" style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
             )}
             <div style={{ padding: '8px 0' }}>
               {refsLoading ? (

@@ -1,7 +1,7 @@
 import { useState, useRef, type JSX } from 'react'
-import axios from 'axios'
 import { Card, Button, Ico, Avatar } from '../../components/shared'
 import { useAsync } from '../../hooks/useAsync'
+import { avatarUploadErrorMessage } from '../../data/uploadErrors'
 import { useAvatar } from '../../hooks/useAvatar'
 import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
@@ -109,10 +109,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
       refetchProfile()
       refetchAvatar()
     } catch (err) {
-      const message = axios.isAxiosError(err)
-        ? (err.response?.data as { message?: string })?.message
-        : undefined
-      setAvatarMsg(message ?? t('common.saveFailed'))
+      setAvatarMsg(avatarUploadErrorMessage(err, t))
     } finally {
       setUploadingAvatar(false)
     }
@@ -194,7 +191,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
                   >
                     {uploadingAvatar ? t('set.uploadingPhoto') : t('set.changePhoto')}
                   </button>
-                  {avatarMsg && <div style={{ fontSize: 12, color: '#EF4444', marginTop: 8 }}>{avatarMsg}</div>}
+                  {avatarMsg && <div role="alert" style={{ fontSize: 12, color: '#EF4444', marginTop: 8 }}>{avatarMsg}</div>}
                 </div>
               </div>
               {/* Fields */}
