@@ -33,6 +33,7 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_CUSTOMER_SIGNED: { contractNumber: 'C-1' },
   ADMIN_PAYMENT_RECEIVED: invoice,
   ADMIN_CR_CREATED: { crCode: 'CR-01', changeRequestId: 'c1' },
+  CR_REJECTED: { crCode: 'CR-01', changeRequestId: 'c1' },
 }
 const TYPES = Object.keys(PARAMS) as NotificationType[]
 
@@ -96,6 +97,7 @@ describe('notificationTarget', () => {
     ADMIN_CUSTOMER_SIGNED: '/admin/projects/p1',
     ADMIN_PAYMENT_RECEIVED: '/admin/payments',
     ADMIN_CR_CREATED: '/admin/projects/p1/change-requests/c1',
+    CR_REJECTED: '/app/projects/p1/change-requests/c1',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {

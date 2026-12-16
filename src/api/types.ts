@@ -54,6 +54,7 @@ export type NotificationType =
   | 'ADMIN_CUSTOMER_SIGNED'
   | 'ADMIN_PAYMENT_RECEIVED'
   | 'ADMIN_CR_CREATED'
+  | 'CR_REJECTED'
 
 export interface ApiResult<T> {
   success: boolean

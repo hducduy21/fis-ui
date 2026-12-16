@@ -1,12 +1,16 @@
 import axios from 'axios'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
+import type { ChangeRequestDetail } from '../../api/types'
 import { AccessDenied } from '../../components/AccessDenied'
+import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
 import { LoadError } from '../../components/LoadError'
 import { Card } from '../../components/shared'
 import { isAccessDenied } from '../../data/accessDenied'
+import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
 import { parseServerDate } from '../../data/serverDate'
@@ -19,8 +23,16 @@ const WITHDRAWN = 'Withdrawn by customer'
 export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | 'admin' }) {
   const { projectId = '', crId = '' } = useParams()
   const { data, loading, errorCause, refetch } = useAsync(() => changeRequestsApi.get(crId), [crId])
+  // An action response replaces the loaded CR until the next load.
+  const [updated, setUpdated] = useState<{
+    base: ChangeRequestDetail | null
+    cr: ChangeRequestDetail
+  } | null>(null)
+  // Kept above the action slot: a reload after the error may remove the panel that failed.
+  const [failure, setFailure] = useState<{ crId: string; text: string } | null>(null)
   // `useAsync` keeps the previous result while loading: never show another CR's data.
-  const cr = data?.id === crId ? data : null
+  const latest = updated && updated.base === data ? updated.cr : data
+  const cr = latest?.id === crId ? latest : null
   const project = `/${area}/projects/${projectId}`
   const back = (
     <Link to={project} className="text-[13px] font-semibold text-(--blue-600) no-underline">
@@ -55,6 +67,17 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
 
   const date = (iso: string) => formatUiDate(parseServerDate(iso), t)
   const actionsAllowed = cr.status === 'ACTIVE' && !cr.projectCancelled
+
+  const actions = {
+    t,
+    reloading: loading,
+    onStart: () => setFailure(null),
+    onUpdated: (next: ChangeRequestDetail) => setUpdated({ base: data, cr: next }),
+    onError: (err: unknown) => {
+      setFailure({ crId, text: crActionError(err, t) })
+      if (isStaleCrError(err)) refetch()
+    },
+  }
 
   return (
     <div className="rsp-page">
@@ -98,8 +121,18 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
 
       <div className="flex flex-col gap-4">
         {/* Action panels of US-25..30 go here; `refetch` reloads the CR after an action. */}
+        {failure?.crId === crId && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-600 bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-red-600"
+          >
+            {failure.text}
+          </div>
+        )}
         {actionsAllowed && (
-          <div data-testid="cr-actions" className="flex flex-col gap-4 empty:hidden" />
+          <div data-testid="cr-actions" className="flex flex-col gap-4 empty:hidden">
+            {area === 'admin' && <AdminWorkflowActions key={cr.id} cr={cr} {...actions} />}
+          </div>
         )}
 
         <Card pad={20}>

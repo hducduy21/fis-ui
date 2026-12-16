@@ -30,6 +30,16 @@ export const changeRequestsApi = {
       .get<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}`)
       .then((r) => r.data),
 
+  startAnalysis: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/start-analysis`)
+      .then((r) => r.data),
+
+  reject: (crId: string, reason: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/reject`, { reason })
+      .then((r) => r.data),
+
   /** Raw file bytes (not wrapped in ApiResponse). */
   attachment: (crId: string, attachmentId: string) =>
     apiClient
