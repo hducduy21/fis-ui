@@ -8,7 +8,10 @@ export const secondaryButton =
 export const dangerButton =
   'cursor-pointer rounded-[7px] border-0 bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60'
 
-/** Modal confirmation: Escape dismisses, focus starts inside and returns to the opener. */
+const FOCUSABLE =
+  'button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]'
+
+/** Modal confirmation: Escape dismisses, focus stays inside and returns to the opener. */
 export function ActionDialog({
   title,
   onDismiss,
@@ -21,19 +24,40 @@ export function ActionDialog({
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
 
+  const dismiss = useRef(onDismiss)
+
+  useEffect(() => {
+    dismiss.current = onDismiss
+  })
+
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     panel.current?.querySelector<HTMLElement>('textarea, button')?.focus()
-    return () => opener?.focus()
+
+    // On the document: focus can fall to the body (a click on the backdrop, a disabled button).
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') dismiss.current()
+      if (event.key !== 'Tab' || !panel.current) return
+      // Filtered from '*' so the order is always the document order.
+      const items = [...panel.current.querySelectorAll<HTMLElement>('*')].filter((el) =>
+        el.matches(FOCUSABLE),
+      )
+      const index = items.indexOf(document.activeElement as HTMLElement)
+      const edge = event.shiftKey ? 0 : items.length - 1
+      if (index !== -1 && index !== edge) return
+      event.preventDefault()
+      items.at(event.shiftKey ? -1 : 0)?.focus()
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      opener?.focus()
+    }
   }, [])
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onDismiss()
-      }}
-    >
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4">
       <div
         ref={panel}
         role="dialog"
