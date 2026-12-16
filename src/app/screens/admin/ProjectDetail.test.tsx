@@ -6,6 +6,7 @@ import { projectsApi } from '../../../api/projects'
 import type { ProjectDetailResponse } from '../../../api/types'
 import { CONTRACT_LOCKED_MESSAGE } from '../../../data/contractLock'
 import { makeT } from '../../../data/i18n'
+import { formatMoney } from '../../../data/money'
 import { ScreenAdminProjectDetail } from './ProjectDetail'
 
 vi.mock('../../../api/changeRequests', () => ({
@@ -257,6 +258,42 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
     expect(await screen.findByText(t('contractLock.errorLocked'))).toBeTruthy()
     // The reload runs in an effect, which can flush after the message is on screen.
     await waitFor(() => expect(projectsApi.get).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('ScreenAdminProjectDetail balance with CR deposits (US-30)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  it('computes paid and outstanding without crPaid', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: {
+        ...project,
+        currency: 'USD',
+        stage: 'BUILD',
+        step: null,
+        price: 1000,
+        paid: 700,
+        crPaid: 200,
+      },
+    })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const value = async (key: string) =>
+      (await screen.findByText(t(key))).nextElementSibling?.textContent
+    expect(await value('admin.projectDetail.f_paid')).toBe(formatMoney(500, 'USD'))
+    expect(await value('admin.projectDetail.f_outstanding')).toBe(formatMoney(500, 'USD'))
+    expect(await value('cr.paidTotal')).toBe(formatMoney(200, 'USD'))
   })
 })
 

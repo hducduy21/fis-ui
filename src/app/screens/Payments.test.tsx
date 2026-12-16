@@ -48,6 +48,22 @@ describe('ScreenPayments PayOS action', () => {
   })
 })
 
+describe('ScreenPayments CR invoices (US-30)', () => {
+  it('shows the CR code on a Change Request deposit', async () => {
+    vi.mocked(invoicesApi.list).mockResolvedValue({
+      success: true,
+      message: '',
+      data: [{ ...invoice('VND'), changeRequestCode: 'CR-01' }],
+    })
+    vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
+    render(<ScreenPayments t={t} />)
+    // Invoice table row and upcoming payment card.
+    expect(await screen.findAllByText(new RegExp(`${t('pay.typeCrDeposit')} · CR-01`))).toHaveLength(
+      2,
+    )
+  })
+})
+
 describe('ScreenPayments totals per currency', () => {
   async function showStats(byCurrency: InvoiceStatsResponse['byCurrency'], currencies: string[]) {
     vi.mocked(invoicesApi.list).mockResolvedValue({

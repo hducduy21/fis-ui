@@ -108,7 +108,10 @@ export interface ProjectSummaryResponse {
   currency?: string | null
   price: number | null
   step?: ProjectStep | null
+  /** Total paid, including CR deposits; use `ownPaid` to compare with `price`. */
   paid: number
+  /** Share of `paid` from Change Request deposit invoices (US-30). */
+  crPaid?: number
   dueDate: string | null
   leadName: string | null
   customerName: string
@@ -314,6 +317,10 @@ export interface InvoiceResponse {
   amount: number
   currency?: string | null
   status: InvoiceStatus
+  /** Change Request of a CR deposit invoice (US-30); null/absent for project invoices. */
+  changeRequestId?: string | null
+  /** Display code of that Change Request (`CR-01`). */
+  changeRequestCode?: string | null
   /** Current PayOS order code (US-42); null/absent if no link was ever created. */
   orderCode?: number | null
   paymentMethod: string | null

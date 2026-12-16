@@ -364,6 +364,7 @@ const APP_I18N = {
       col_type: 'Type',
       col_status: 'Status',
       typeDeposit: 'Deposit (50%)',
+      typeCrDeposit: 'Deposit',
       typeFinal: 'Final balance',
       upcomingPayments: 'Upcoming payments',
       noUpcoming: 'No upcoming payments',
@@ -1130,6 +1131,7 @@ const APP_I18N = {
       empty: 'No change requests yet.',
       loadError: 'Could not load the change requests.',
       notPriced: 'Not priced yet',
+      paidTotal: 'Change requests paid',
       deposit: 'Deposit',
       status: {
         ACTIVE: 'In progress',
@@ -1644,6 +1646,7 @@ const APP_I18N = {
       col_type: 'Loại',
       col_status: 'Trạng thái',
       typeDeposit: 'Đặt cọc (50%)',
+      typeCrDeposit: 'Đặt cọc',
       typeFinal: 'Số dư cuối',
       upcomingPayments: 'Thanh toán sắp tới',
       noUpcoming: 'Không có thanh toán sắp tới',
@@ -2407,6 +2410,7 @@ const APP_I18N = {
       empty: 'Chưa có yêu cầu thay đổi nào.',
       loadError: 'Không tải được danh sách yêu cầu thay đổi.',
       notPriced: 'Chưa báo giá',
+      paidTotal: 'Đã thanh toán cho yêu cầu thay đổi',
       deposit: 'Tiền đặt cọc',
       status: {
         ACTIVE: 'Đang xử lý',

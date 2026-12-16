@@ -2,6 +2,7 @@ import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse }
 import { STAGES } from './mock'
 import { businessToday, parseCalendarDate, parseServerDate } from './serverDate'
 import type { TFn } from './i18n'
+import { ownPaid } from './projectBalance'
 
 export const STAGE_ORDER: ProjectStage[] = [
   'REQUIREMENTS', 'CONFIRM', 'BUILD', 'HANDOVER',
@@ -121,7 +122,7 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   if (p.price == null) return 'unpriced'
   if (p.dueDate && p.dueDate < businessToday() && p.stage !== 'HANDOVER') return 'overdue'
-  if (p.paid < p.price) return 'unpaid'
+  if (ownPaid(p) < p.price) return 'unpaid'
   return null
 }
 

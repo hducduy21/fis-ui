@@ -5,6 +5,7 @@ import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
 import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
+import { ownPaid } from '../../../data/projectBalance'
 import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
@@ -402,7 +403,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   }
 
   const idx = stageIndex(p.stage)
-  const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
+  const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
   const canEstimate = !locked && canSetPrice(p)
 
@@ -533,8 +534,13 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                   <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
                   {p.price != null && priceConfirmed && (
                     <>
-                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                    </>
+                  )}
+                  {!!p.crPaid && (
+                    <>
+                      <span className="text-(--app-ink2)">{t('cr.paidTotal')}</span><span className="text-right">{formatMoney(p.crPaid, currency)}</span>
                     </>
                   )}
                 </div>
