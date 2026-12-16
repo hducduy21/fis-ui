@@ -1,11 +1,10 @@
 import { useState, useRef, type JSX } from 'react'
 import { Card, Button, Ico, Avatar } from '../../components/shared'
-import { useAsync } from '../../hooks/useAsync'
 import { avatarUploadErrorMessage } from '../../data/uploadErrors'
 import { useAvatar } from '../../hooks/useAvatar'
 import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
-import type { NotificationPreferenceResponse } from '../../api/types'
+import { NotificationPreferences } from '../../components/settings/NotificationPreferences'
 import type { TFn } from '../../data/i18n'
 import { TEXT_MAX, fieldErrorsOf, isValidAccountPhone, localizeFieldErrors } from '../../data/authRules'
 
@@ -14,27 +13,10 @@ const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
 
 type Tab = 'profile' | 'security' | 'notifications'
 
-function Toggle({ on, onToggle, label, disabled = false }: { on: boolean; onToggle: () => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} style={{
-      width: 44, height: 24, borderRadius: 12, border: 'none', cursor: disabled ? 'not-allowed' : 'pointer',
-      background: on ? 'var(--blue-600)' : 'var(--app-border)', position: 'relative', flexShrink: 0,
-      transition: 'background .15s', opacity: disabled ? 0.5 : 1,
-    }}>
-      <div aria-hidden="true" style={{ width: 18, height: 18, borderRadius: 9, background: '#fff', position: 'absolute', top: 3, left: on ? 23 : 3, transition: 'left .15s', boxShadow: '0 1px 3px rgba(0,0,0,.25)' }} />
-    </button>
-  )
-}
-
 export function ScreenSettings({ t }: { t: TFn }) {
   const [tab, setTab] = useState<Tab>('profile')
   const { profile, refetch: refetchProfile } = useUserProfile()
   const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id, profile?.avatarUrl)
-
-  const { data: prefs, loading: prefsLoading, error: prefsError, refetch: refetchPrefs } = useAsync(userApi.notificationPreferences)
-  // Toggles and save stay disabled until the stored preferences have loaded,
-  // so unloaded defaults can never be PUT over the user's real settings.
-  const prefsLoaded = prefs !== null
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -46,11 +28,6 @@ export function ScreenSettings({ t }: { t: TFn }) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [avatarMsg, setAvatarMsg] = useState('')
   const avatarInputRef = useRef<HTMLInputElement>(null)
-
-  // Local edits only; null until the user toggles something. The values shown
-  // and saved are derived from the loaded preferences, never from defaults.
-  const [editedNotifs, setEditedNotifs] = useState<NotificationPreferenceResponse | null>(null)
-  const notifs: NotificationPreferenceResponse | null = editedNotifs ?? prefs
 
   const TABS: { k: Tab; label: string; icon: JSX.Element }[] = [
     { k: 'profile', label: t('set.tab_profile'), icon: <Ico.cog /> },
@@ -115,37 +92,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
     }
   }
 
-  async function handleSaveNotifs() {
-    if (!prefsLoaded || !notifs) return
-    setSaving(true)
-    setSaveMsg('')
-    try {
-      await userApi.updateNotificationPreferences(notifs)
-      refetchPrefs()
-      setSaveMsg(t('common.saved'))
-    } catch {
-      setSaveMsg(t('common.saveFailed'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  function toggleNotif(k: keyof NotificationPreferenceResponse) {
-    if (!notifs) return
-    setEditedNotifs({ ...notifs, [k]: !notifs[k] })
-  }
-
   const passwordFields = [t('set.f_currentPwd'), t('set.f_newPwd'), t('set.f_confirmPwd')]
-
-  const notifItems: { k: keyof NotificationPreferenceResponse; labelKey: string; descKey: string }[] = [
-    { k: 'stageChanges', labelKey: 'set.np.stageChanges.l', descKey: 'set.np.stageChanges.d' },
-    { k: 'stageChangesEmail', labelKey: 'set.np.stageChangesEmail.l', descKey: 'set.np.stageChangesEmail.d' },
-    { k: 'paymentReceipts', labelKey: 'set.np.paymentReceipts.l', descKey: 'set.np.paymentReceipts.d' },
-    { k: 'paymentReceiptsEmail', labelKey: 'set.np.paymentReceiptsEmail.l', descKey: 'set.np.paymentReceiptsEmail.d' },
-    { k: 'teamMessages', labelKey: 'set.np.teamMessages.l', descKey: 'set.np.teamMessages.d' },
-    { k: 'productUpdates', labelKey: 'set.np.productUpdates.l', descKey: 'set.np.productUpdates.d' },
-    { k: 'productUpdatesEmail', labelKey: 'set.np.productUpdatesEmail.l', descKey: 'set.np.productUpdatesEmail.d' },
-  ]
 
   return (
     <div className="rsp-page-sm">
@@ -257,33 +204,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
           )}
 
           {tab === 'notifications' && (
-            <Card pad={24}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 22 }}>{t('set.notifPrefs')}</div>
-              {!prefsLoaded && prefsError && !prefsLoading && (
-                <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, fontSize: 13, color: '#EF4444' }}>
-                  <span>{t('set.notifLoadFailed')}</span>
-                  <Button kind="secondary" size="sm" onClick={refetchPrefs}>{t('common.retry')}</Button>
-                </div>
-              )}
-              {!prefsLoaded && prefsLoading && (
-                <div role="status" style={{ marginBottom: 12, fontSize: 13, color: 'var(--app-ink2)' }}>{t('set.notifLoading')}</div>
-              )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                {notifItems.map((item, i) => (
-                  <div key={item.k} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 0', borderBottom: i < notifItems.length - 1 ? '1px solid var(--app-border)' : 'none' }}>
-                    <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)' }}>{t(item.labelKey)}</div>
-                      <div style={{ fontSize: 12.5, color: 'var(--app-ink2)', marginTop: 2 }}>{t(item.descKey)}</div>
-                    </div>
-                    <Toggle on={notifs?.[item.k] ?? false} onToggle={() => toggleNotif(item.k)} label={t(item.labelKey)} disabled={!prefsLoaded} />
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Button onClick={handleSaveNotifs} disabled={saving || !prefsLoaded}>{saving ? '…' : t('set.savePrefs')}</Button>
-                {saveMsg && <span style={{ fontSize: 13, color: saveMsg === t('common.saveFailed') ? '#EF4444' : '#10B981' }}>{saveMsg}</span>}
-              </div>
-            </Card>
+            <NotificationPreferences t={t} email={profile?.email ?? ''} />
           )}
         </div>
       </div>

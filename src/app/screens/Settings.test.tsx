@@ -36,7 +36,9 @@ describe('ScreenSettings notification preferences', () => {
     render(<ScreenSettings t={makeT('en')} />)
     fireEvent.click(await screen.findByText('Notifications'))
     expect(screen.queryByText(/proposal/i)).toBeNull()
-    fireEvent.click(await screen.findByText('Save preferences'))
+    await waitFor(() => expect((screen.getAllByRole('switch')[0] as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getAllByRole('switch')[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }))
     await waitFor(() => expect(userApi.updateNotificationPreferences).toHaveBeenCalled())
     const sent = vi.mocked(userApi.updateNotificationPreferences).mock.calls[0][0]
     expect(Object.keys(sent).some((k) => k.toLowerCase().includes('proposal'))).toBe(false)
@@ -59,7 +61,8 @@ describe('ScreenSettings notification preferences', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Save preferences' }) as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() => expect((screen.getAllByRole('switch')[0] as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getAllByRole('switch')[0])
     fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }))
     await waitFor(() => expect(userApi.updateNotificationPreferences).toHaveBeenCalled())
     expect(vi.mocked(userApi.updateNotificationPreferences).mock.calls[0][0].teamMessages).toBe(false)

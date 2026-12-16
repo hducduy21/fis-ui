@@ -37,6 +37,7 @@ export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
+export type EmailLanguage = 'vi' | 'en'
 export type NotificationType =
   | 'PRICE_ESTIMATED'
   | 'CONTRACT_READY'
@@ -83,6 +84,8 @@ export interface NotificationPreferenceResponse {
   teamMessages: boolean
   productUpdates: boolean
   productUpdatesEmail: boolean
+  /** Always sent by the server; optional for older responses. */
+  emailLanguage?: EmailLanguage
 }
 
 export interface ProjectSummaryResponse {
@@ -478,4 +481,6 @@ export interface NotificationPreferenceRequest {
   teamMessages?: boolean
   productUpdates?: boolean
   productUpdatesEmail?: boolean
+  /** Omitted keeps the stored value. */
+  emailLanguage?: EmailLanguage
 }
