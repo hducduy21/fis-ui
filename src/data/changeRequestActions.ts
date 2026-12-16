@@ -34,7 +34,8 @@ export function crPriceError(
   price: number | undefined,
   deposit: number,
   currency: string | null | undefined,
-): CrPriceError | 'PRICE_DECIMALS_NOT_ALLOWED' | null {
+): CrPriceError | 'PRICE_DECIMALS_NOT_ALLOWED' | 'INVALID_AMOUNT' | null {
+  if (Number.isNaN(price) || Number.isNaN(deposit)) return 'INVALID_AMOUNT'
   if (price === undefined) return 'PRICE_NOT_POSITIVE'
   if (hasInvalidDecimals(price, currency) || hasInvalidDecimals(deposit, currency))
     return 'PRICE_DECIMALS_NOT_ALLOWED'

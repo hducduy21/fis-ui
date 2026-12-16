@@ -14,7 +14,10 @@ function decimalsOf(currency: string): number {
 // `de-DE` groups with `.` and uses `,` for decimals, which is the format for every currency here.
 const NUMBER_FORMATS = [0, 2].map(
   (digits) =>
-    new Intl.NumberFormat('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    new Intl.NumberFormat('de-DE', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
 )
 
 /** `50.000.000 VND`, `2.000,00 USD`. */
@@ -67,20 +70,48 @@ export function formatTotals(totals: [string, number][]): string {
 
 const INTEGER_GROUPING = NUMBER_FORMATS[0]
 
+/** Optional `.` thousands groups (or none), then an optional `,` with up to 2 decimals. */
+const MONEY_TEXT = /^(\d*|\d{1,3}(\.\d{3})+)(,\d{0,2})?$/
+
+/** True when the edit only typed or deleted text, so misplaced dots are our own earlier grouping. */
+function isPlainEdit(previous: string, next: string): boolean {
+  if (!previous || !MONEY_TEXT.test(previous)) return false
+  const max = Math.min(previous.length, next.length)
+  let start = 0
+  while (start < max && previous[start] === next[start]) start++
+  let end = 0
+  while (end < max - start && previous.at(-1 - end) === next.at(-1 - end)) end++
+  const removed = previous.slice(start, previous.length - end)
+  const inserted = next.slice(start, next.length - end)
+  return (!removed || !inserted) && /^[\d,]*$/.test(inserted)
+}
+
 /**
  * Formats a money input while typing: `.` groups thousands and `,` starts up to 2 decimals.
  * A freshly typed trailing `.` is read as the decimal separator.
+ *
+ * Text that is not such an amount (`-1`, `100.5`) is returned unchanged so that the field can
+ * report it (`parseMoneyInput` gives NaN); it is never turned into another amount (BUG-090).
+ * Pass `previous`, the text before this edit, when the input is controlled.
  */
-export function formatMoneyInput(raw: string): string {
-  const [integer, ...rest] = raw.replace(/\.$/, ',').replace(/[^\d,]/g, '').split(',')
+export function formatMoneyInput(raw: string, previous = ''): string {
+  const text = raw.trim()
+  const normalized = text.replace(/\.$/, ',')
+  const plainEdit = isPlainEdit(previous, text) || (!!previous && text === `${previous}.`)
+  if (!plainEdit && !MONEY_TEXT.test(normalized)) return text
+  const [integer, ...rest] = normalized.replace(/\./g, '').split(',')
+  // A keystroke that would add a second comma or a third decimal is ignored.
+  if (rest.length > 1 || (rest[0]?.length ?? 0) > 2) return previous
   const grouped = integer ? INTEGER_GROUPING.format(Number(integer)) : ''
   if (rest.length === 0) return grouped
-  return `${grouped || '0'},${rest.join('').slice(0, 2)}`
+  return `${grouped || '0'},${rest[0]}`
 }
 
+/** `undefined` for an empty input, NaN for text that is not an amount. */
 export function parseMoneyInput(value: string): number | undefined {
-  const plain = value.replace(/\./g, '').replace(',', '.')
-  return plain ? Number(plain) : undefined
+  if (!value) return undefined
+  if (!MONEY_TEXT.test(value)) return NaN
+  return Number(value.replace(/\./g, '').replace(',', '.'))
 }
 
 /** The input text for a stored amount, e.g. `2000.5` → `2.000,5`. */

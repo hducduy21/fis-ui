@@ -26,7 +26,13 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
   const days = daysText ?? String(developmentDays ?? '')
   const parsedPrice = parseMoneyInput(priceText)
   const parsedDays = parseDevelopmentDays(days)
-  const priceHasDecimals = hasInvalidDecimals(parsedPrice, currency)
+  const priceUnreadable = Number.isNaN(parsedPrice)
+  const priceHasDecimals = !priceUnreadable && hasInvalidDecimals(parsedPrice, currency)
+  const priceError = priceUnreadable
+    ? 'money.errorInvalidAmount'
+    : priceHasDecimals
+      ? 'money.errorPriceDecimals'
+      : null
   const daysInvalid = days !== '' && parsedDays == null
   const blocked = busy || !parsedPrice || priceHasDecimals || parsedDays == null
 
@@ -49,9 +55,9 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
           type="text"
           inputMode="decimal"
           value={priceText}
-          onChange={(e) => setPriceText(formatMoneyInput(e.target.value))}
+          onChange={(e) => setPriceText(formatMoneyInput(e.target.value, priceText))}
           aria-label={t('admin.projects.setPriceTitle')}
-          aria-invalid={priceHasDecimals}
+          aria-invalid={priceError != null}
           placeholder={
             currency === 'VND' ? t('admin.projects.setPricePlaceholder') : t('money.usdPlaceholder')
           }
@@ -59,9 +65,9 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
         />
         <span className="text-[12.5px] font-semibold text-(--app-ink2)">{currency}</span>
       </div>
-      {priceHasDecimals && (
+      {priceError && (
         <div role="alert" className="text-[12.5px] text-red-600">
-          {t('money.errorPriceDecimals')}
+          {t(priceError)}
         </div>
       )}
       <div>

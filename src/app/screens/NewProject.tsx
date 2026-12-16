@@ -169,7 +169,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
 
   /** VND has no decimals, so they are ignored while typing and dropped when switching to it. */
   function formatBudget(raw: string, code: ProjectCurrency): string {
-    return formatMoneyInput(code === 'VND' ? raw.split(',')[0].replace(/\D/g, '') : raw)
+    return formatMoneyInput(code === 'VND' ? raw.split(',')[0].replace(/\D/g, '') : raw, budget)
   }
 
   async function handleSubmit() {

@@ -36,7 +36,7 @@ export function AdminPricePanel(props: CrActionProps) {
   const deposit = parseMoneyInput(depositValue) ?? 0
   const error = crPriceError(price, deposit, currency)
   // No complaint before the admin has typed anything.
-  const shownError = error && priceValue !== '' ? error : null
+  const shownError = error && (priceValue !== '' || error === 'INVALID_AMOUNT') ? error : null
   const blocked = busy || reloading || error != null
 
   const field = (
@@ -58,7 +58,7 @@ export function AdminPricePanel(props: CrActionProps) {
         type="text"
         inputMode="decimal"
         value={value}
-        onChange={(e) => onChange(formatMoneyInput(e.target.value))}
+        onChange={(e) => onChange(formatMoneyInput(e.target.value, value))}
         aria-invalid={invalid}
         aria-describedby={invalid ? `${id}-error` : undefined}
         className={inputClass}
@@ -89,14 +89,17 @@ export function AdminPricePanel(props: CrActionProps) {
             `${t('cr.actions.price')} (${currency}) *`,
             priceValue,
             setPriceText,
-            shownError != null && shownError !== 'INVALID_DEPOSIT',
+            shownError === 'INVALID_AMOUNT'
+              ? Number.isNaN(price)
+              : shownError != null && shownError !== 'INVALID_DEPOSIT',
           )}
           {field(
             'deposit',
             `${t('cr.deposit')} (${currency})`,
             depositValue,
             setDepositText,
-            shownError === 'INVALID_DEPOSIT',
+            shownError === 'INVALID_DEPOSIT' ||
+              (shownError === 'INVALID_AMOUNT' && Number.isNaN(deposit)),
           )}
         </div>
         {shownError && (

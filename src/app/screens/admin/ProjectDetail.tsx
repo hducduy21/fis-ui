@@ -240,6 +240,11 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   }
 
   async function handleSave() {
+    // NaN would be sent as null and clear the stored amount.
+    if (fields.some((f) => !isLocked(f.key) && Number.isNaN(draft[f.key]))) {
+      setMessage({ ok: false, text: t('money.errorInvalidAmount') })
+      return
+    }
     const changes = changedFields()
     if (Object.keys(changes).length === 0) {
       setEditing(false)
@@ -381,7 +386,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <MoneyInput id={id} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
-              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle} />
+              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle}
+              invalidText={t('money.errorInvalidAmount')} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )

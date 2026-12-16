@@ -8,15 +8,20 @@ export function MoneyInput({
   onChange,
   label,
   style,
+  invalidText,
 }: {
   id?: string
   value: number | null | undefined
   onChange: (amount: number | null) => void
   label: string
   style?: CSSProperties
+  /** Shown while the text is not an amount; `onChange` then gets NaN. */
+  invalidText: string
 }) {
   const [text, setText] = useState(() => amountToInput(value))
+  const invalid = Number.isNaN(parseMoneyInput(text))
   return (
+    <div className="flex-1">
     <input
       id={id}
       type="text"
@@ -24,11 +29,18 @@ export function MoneyInput({
       aria-label={label}
       value={text}
       onChange={(e) => {
-        const next = formatMoneyInput(e.target.value)
+        const next = formatMoneyInput(e.target.value, text)
         setText(next)
         onChange(parseMoneyInput(next) ?? null)
       }}
       style={style}
+      aria-invalid={invalid}
     />
+      {invalid && (
+        <div role="alert" className="mt-1 text-[12.5px] text-red-600">
+          {invalidText}
+        </div>
+      )}
+    </div>
   )
 }
