@@ -7,6 +7,7 @@ import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
 import { AppendixGeneration } from '../../components/changeRequests/AppendixGeneration'
+import { AppendixIdentity } from '../../components/changeRequests/AppendixIdentity'
 import { AppendixSection } from '../../components/changeRequests/AppendixSection'
 import { AppendixSigning } from '../../components/changeRequests/AppendixSigning'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
@@ -164,6 +165,8 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
             )}
           </div>
         )}
+
+        {area === 'admin' && <AppendixIdentity key={cr.id} cr={cr} {...actions} />}
 
         {area === 'app' &&
           actionsAllowed &&

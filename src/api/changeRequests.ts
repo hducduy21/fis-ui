@@ -88,6 +88,13 @@ export const changeRequestsApi = {
       >(`/api/change-requests/${crId}/appendix/customer-sign`, data)
       .then((r) => r.data),
 
+  verifyIdentity: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(
+        `/api/admin/change-requests/${crId}/appendix/identity-verification`,
+      )
+      .then((r) => r.data),
+
   /** Raw file bytes (not wrapped in ApiResponse). */
   attachment: (crId: string, attachmentId: string) =>
     apiClient

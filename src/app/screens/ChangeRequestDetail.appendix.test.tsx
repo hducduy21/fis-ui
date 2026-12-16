@@ -12,6 +12,7 @@ vi.mock('../../api/changeRequests', () => ({
     generateAppendix: vi.fn(),
     appendix: vi.fn(),
     customerSign: vi.fn(),
+    verifyIdentity: vi.fn(),
   },
 }))
 
@@ -238,5 +239,76 @@ describe('owner signs the appendix (US-28)', () => {
     await renderAs('admin')
     await screen.findByTitle(t('cr.appendix.title'))
     expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+})
+
+describe('identity verification (US-29)', () => {
+  const waiting = {
+    step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' as ProjectStep,
+  }
+  const verified = { ...waiting, identityVerifiedAt: '2026-12-17T02:00:00Z' }
+  const verify = () => button('contractView.identity.button')
+  const badge = () => screen.queryByText(/Identity verified/)
+
+  it('gives the owner a read-only status', async () => {
+    load(waiting)
+    await renderAs('app')
+    expect(screen.getByRole('status').textContent).toBe(t(`step.${waiting.step}`))
+    expect(verify()).toBeNull()
+  })
+
+  it('verifies once on a double click and shows the time', async () => {
+    load(waiting)
+    vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(ok(verified))
+    await renderAs('admin')
+    const node = verify()!
+    fireEvent.click(node)
+    fireEvent.click(node)
+    await waitFor(() => expect(badge()).toBeTruthy())
+    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledTimes(1)
+    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledWith('c1')
+    expect(verify()).toBeNull()
+  })
+
+  it.each([
+    { ...verified },
+    { ...verified, step: 'CONFIRM_CONTRACT_SIGNED' as ProjectStep },
+    { ...verified, status: 'CANCELLED' as const },
+  ])('keeps the verified time: %o', async (data) => {
+    load(data)
+    await renderAs('admin')
+    expect(badge()).toBeTruthy()
+    expect(verify()).toBeNull()
+  })
+
+  it.each([
+    { ...waiting, status: 'REJECTED' as const },
+    { ...waiting, projectCancelled: true },
+    { step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' as ProjectStep },
+  ])('offers no button: %o', async (data) => {
+    load(data)
+    await renderAs('admin')
+    expect(verify()).toBeNull()
+  })
+
+  it.each(['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED'])(
+    'reloads after %s',
+    async (code) => {
+      load(waiting)
+      vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure(code))
+      await renderAs('admin')
+      fireEvent.click(verify()!)
+      expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.actions.errors.${code}`))
+      await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
+    },
+  )
+
+  it('shows a generic error and allows another try', async () => {
+    load(waiting)
+    vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure('BOOM', 500))
+    await renderAs('admin')
+    fireEvent.click(verify()!)
+    expect((await screen.findByRole('alert')).textContent).toBe(t('cr.actions.errors.generic'))
+    expect(verify()).toHaveProperty('disabled', false)
   })
 })
