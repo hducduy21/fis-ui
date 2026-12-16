@@ -32,8 +32,8 @@ export function AdminPricePanel(props: CrActionProps) {
   const currency = currencyOf(cr.currency)
   const priceValue = priceText ?? amountToInput(cr.price)
   const depositValue = depositText ?? amountToInput(cr.deposit)
-  const price = parseMoneyInput(priceValue)
-  const deposit = parseMoneyInput(depositValue) ?? 0
+  const price = parseMoneyInput(priceValue, currency)
+  const deposit = parseMoneyInput(depositValue, currency) ?? 0
   const error = crPriceError(price, deposit, currency)
   // No complaint before the admin has typed anything.
   const shownError = error && (priceValue !== '' || error === 'INVALID_AMOUNT') ? error : null
@@ -58,7 +58,7 @@ export function AdminPricePanel(props: CrActionProps) {
         type="text"
         inputMode="decimal"
         value={value}
-        onChange={(e) => onChange(formatMoneyInput(e.target.value, value))}
+        onChange={(e) => onChange(formatMoneyInput(e.target.value, currency, value))}
         aria-invalid={invalid}
         aria-describedby={invalid ? `${id}-error` : undefined}
         className={inputClass}

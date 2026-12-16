@@ -11,6 +11,7 @@ import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
+import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
@@ -242,7 +243,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   async function handleSave() {
     // NaN would be sent as null and clear the stored amount.
     if (fields.some((f) => !isLocked(f.key) && Number.isNaN(draft[f.key]))) {
-      setMessage({ ok: false, text: t('money.errorInvalidAmount') })
+      setMessage({ ok: false, text: t(invalidAmountKey(currency)) })
       return
     }
     const changes = changedFields()
@@ -385,9 +386,9 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'money':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MoneyInput id={id} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
+            <MoneyInput id={id} currency={currency} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
               label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle}
-              invalidText={t('money.errorInvalidAmount')} />
+              invalidText={t(invalidAmountKey(currency))} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )

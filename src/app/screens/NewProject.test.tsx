@@ -142,6 +142,34 @@ describe('ScreenNewProject currency', () => {
     click(t('newp_extra.placeOrder'))
     expect(sent()).toMatchObject({ budget: 2000.5, budgetCurrency: 'USD' })
   })
+  function openBudget() {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    return screen.getByRole<HTMLInputElement>('textbox', { name: t('newp_extra.budgetLabel') })
+  }
+
+  it.each(['25.000.000', '25,000,000'])('sends a budget typed as %s in full', (keys) => {
+    const budget = openBudget()
+    for (const key of keys) type(budget, budget.value + key)
+    click(t('common.continue'))
+    click(t('newp_extra.skipStep'))
+    click(t('newp_extra.contracts.FIXED_PRICE.l'))
+    click(t('newp_extra.placeOrder'))
+    expect(sent()).toMatchObject({ budget: 25000000, budgetCurrency: 'VND' })
+  })
+
+  it.each(['-1', '100.5'])('stays on the step for a budget of %s', (bad) => {
+    const budget = openBudget()
+    for (const key of bad) type(budget, budget.value + key)
+    expect(budget.value).toBe(bad)
+    click(t('common.continue'))
+    expect(screen.getByText(t('money.errorInvalidAmountVnd'))).toBeTruthy()
+    expect(budget.getAttribute('aria-invalid')).toBe('true')
+  })
+
   it('limits the name and description length (SD §9)', () => {
     fillEntity('')
     expect(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio').getAttribute('maxlength')).toBe('255')

@@ -119,7 +119,7 @@ describe('ScreenAdminProjectDetail price', () => {
 
   it('rejects decimals for VND', async () => {
     expect((await typePrice('VND')).disabled).toBe(true)
-    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorInvalidAmountVnd'))
   })
 
   it('accepts decimals for USD', async () => {
@@ -162,7 +162,7 @@ describe('ScreenAdminProjectDetail price', () => {
 
   it('rejects decimals for VND', async () => {
     expect((await typePrice('VND')).disabled).toBe(true)
-    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorInvalidAmountVnd'))
   })
 
   it('accepts decimals for USD', async () => {

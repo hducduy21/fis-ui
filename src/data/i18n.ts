@@ -122,6 +122,7 @@ const APP_I18N = {
       errorCurrencyNotChangeable: 'The project currency cannot be changed.',
       errorPriceDecimals: 'A VND price must be a whole number.',
       errorInvalidAmount: 'Enter a valid amount, e.g. 1.000.000 or 1.000,50.',
+      errorInvalidAmountVnd: 'Enter a whole number, e.g. 1.000.000.',
       errorPaymentCurrency: 'Online payment is only available for VND invoices.',
     },
     common: {
@@ -1408,6 +1409,7 @@ const APP_I18N = {
       errorCurrencyNotChangeable: 'Không thể thay đổi đơn vị tiền tệ của dự án.',
       errorPriceDecimals: 'Giá VND phải là số nguyên.',
       errorInvalidAmount: 'Nhập số tiền hợp lệ, ví dụ 1.000.000 hoặc 1.000,50.',
+      errorInvalidAmountVnd: 'Nhập số nguyên, ví dụ 1.000.000.',
       errorPaymentCurrency: 'Thanh toán trực tuyến chỉ áp dụng cho hoá đơn VND.',
     },
     common: {

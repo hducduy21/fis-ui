@@ -70,55 +70,92 @@ export function formatTotals(totals: [string, number][]): string {
 
 const INTEGER_GROUPING = NUMBER_FORMATS[0]
 
-/** Optional `.` thousands groups (or none), then an optional `,` with up to 2 decimals. */
-const MONEY_TEXT = /^(\d*|\d{1,3}(\.\d{3})+)(,\d{0,2})?$/
+/** `.` thousands groups (or no grouping at all); non-VND also takes `,` with up to 2 decimals. */
+const WHOLE_TEXT = /^(\d*|\d{1,3}(\.\d{3})+)$/
+const DECIMAL_TEXT = /^(\d*|\d{1,3}(\.\d{3})+)(,\d{0,2})?$/
+/** A thousands group that is still being typed: `25.`, `25.00`. */
+const OPEN_GROUP = /^\d{1,3}(\.\d{3})*\.\d{0,2}$/
 
-/** True when the edit only typed or deleted text, so misplaced dots are our own earlier grouping. */
-function isPlainEdit(previous: string, next: string): boolean {
-  if (!previous || !MONEY_TEXT.test(previous)) return false
+function patternOf(currency: string | null | undefined): RegExp {
+  return decimalsOf(currencyOf(currency)) ? DECIMAL_TEXT : WHOLE_TEXT
+}
+
+/** What one edit removed and inserted. */
+function diff(previous: string, next: string): { removed: string; inserted: string } {
   const max = Math.min(previous.length, next.length)
   let start = 0
   while (start < max && previous[start] === next[start]) start++
   let end = 0
   while (end < max - start && previous.at(-1 - end) === next.at(-1 - end)) end++
-  const removed = previous.slice(start, previous.length - end)
-  const inserted = next.slice(start, next.length - end)
-  return (!removed || !inserted) && /^[\d,]*$/.test(inserted)
+  return {
+    removed: previous.slice(start, previous.length - end),
+    inserted: next.slice(start, next.length - end),
+  }
+}
+
+/** Groups the integer part of text that matches `patternOf`. */
+function group(text: string): string {
+  const [integer, decimals] = text.split(',')
+  const digits = integer.replace(/\./g, '')
+  const grouped = digits ? INTEGER_GROUPING.format(Number(digits)) : ''
+  return decimals === undefined ? grouped : `${grouped || '0'},${decimals}`
 }
 
 /**
- * Formats a money input while typing: `.` groups thousands and `,` starts up to 2 decimals.
- * A freshly typed trailing `.` is read as the decimal separator.
+ * Formats a money input while typing. `.` groups thousands (typed by the user or added here);
+ * `,` starts up to 2 decimals, except for VND which has none and reads a typed `,` as `.`.
  *
- * Text that is not such an amount (`-1`, `100.5`) is returned unchanged so that the field can
- * report it (`parseMoneyInput` gives NaN); it is never turned into another amount (BUG-090).
- * Pass `previous`, the text before this edit, when the input is controlled.
+ * Text that is not such an amount (`-1`, `100.5`, a third decimal) is left as typed so that the
+ * field can report it (`parseMoneyInput` gives NaN); it is never turned into another amount
+ * (BUG-090). Pass `previous`, the text before this edit, when the input is controlled.
  */
-export function formatMoneyInput(raw: string, previous = ''): string {
+export function formatMoneyInput(
+  raw: string,
+  currency: string | null | undefined,
+  previous = '',
+): string {
   const text = raw.trim()
-  const normalized = text.replace(/\.$/, ',')
-  const plainEdit = isPlainEdit(previous, text) || (!!previous && text === `${previous}.`)
-  if (!plainEdit && !MONEY_TEXT.test(normalized)) return text
-  const [integer, ...rest] = normalized.replace(/\./g, '').split(',')
-  // A keystroke that would add a second comma or a third decimal is ignored.
-  if (rest.length > 1 || (rest[0]?.length ?? 0) > 2) return previous
-  const grouped = integer ? INTEGER_GROUPING.format(Number(integer)) : ''
-  if (rest.length === 0) return grouped
-  return `${grouped || '0'},${rest[0]}`
+  const pattern = patternOf(currency)
+  // Only VND commas are thousands separators.
+  const candidate = pattern === WHOLE_TEXT ? text.replace(/,/g, '.') : text
+  if (pattern.test(candidate)) return group(candidate)
+
+  const { removed, inserted } = diff(previous, text)
+  const complete = !!previous && pattern.test(previous)
+  const typing =
+    (complete || OPEN_GROUP.test(previous)) && (!removed || !inserted) && /^[\d.,]*$/.test(inserted)
+  if (!typing) return text
+
+  const ungrouped = candidate.replace(/\./g, '')
+  if (OPEN_GROUP.test(candidate)) {
+    // Deleting from a complete amount (`10.000` -> `10.00`) regroups the remaining digits.
+    return complete && !inserted ? group(ungrouped) : candidate
+  }
+  // A digit added to or removed from a complete group moves the separators.
+  return /^\d*$/.test(inserted) && pattern.test(ungrouped) ? group(ungrouped) : text
 }
 
-/** `undefined` for an empty input, NaN for text that is not an amount. */
-export function parseMoneyInput(value: string): number | undefined {
+/** `undefined` for an empty input, NaN for text that is not an amount in this currency. */
+export function parseMoneyInput(
+  value: string,
+  currency: string | null | undefined,
+): number | undefined {
   if (!value) return undefined
-  if (!MONEY_TEXT.test(value)) return NaN
+  if (!patternOf(currency).test(value)) return NaN
   return Number(value.replace(/\./g, '').replace(',', '.'))
 }
 
 /** The input text for a stored amount, e.g. `2000.5` → `2.000,5`. */
 export function amountToInput(amount: number | null | undefined): string {
-  return amount == null ? '' : formatMoneyInput(String(amount).replace('.', ','))
+  if (amount == null) return ''
+  const text = String(amount).replace('.', ',')
+  return DECIMAL_TEXT.test(text) ? group(text) : text
 }
 
 export function hasInvalidDecimals(amount: number | undefined, currency?: string | null): boolean {
   return currencyOf(currency) === 'VND' && amount !== undefined && !Number.isInteger(amount)
+}
+
+export function invalidAmountKey(currency: string | null | undefined): string {
+  return currencyOf(currency) === 'VND' ? 'money.errorInvalidAmountVnd' : 'money.errorInvalidAmount'
 }

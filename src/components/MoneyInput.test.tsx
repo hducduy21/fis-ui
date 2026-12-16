@@ -7,7 +7,7 @@ describe('MoneyInput (BUG-090)', () => {
 
   it('reports NaN and shows an error instead of another amount', () => {
     const onChange = vi.fn()
-    render(<MoneyInput value={1000} onChange={onChange} label="Budget" invalidText="Invalid" />)
+    render(<MoneyInput currency="USD" value={1000} onChange={onChange} label="Budget" invalidText="Invalid" />)
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Budget' })
     fireEvent.change(input, { target: { value: '100.5' } })
     expect(input.value).toBe('100.5')

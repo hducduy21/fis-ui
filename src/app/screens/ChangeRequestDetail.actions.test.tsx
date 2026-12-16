@@ -278,7 +278,7 @@ describe('admin price panel (US-26)', () => {
     type(priceBox(), '10.000.000.000')
     expect(error()).toBe(t('cr.actions.errors.PRICE_OUT_OF_RANGE'))
     type(priceBox(), '1000,5')
-    expect(error()).toBe(t('cr.actions.errors.PRICE_DECIMALS_NOT_ALLOWED'))
+    expect(error()).toBe(t('cr.actions.errors.INVALID_AMOUNT'))
     type(priceBox(), '1000')
     type(depositBox(), '1001')
     expect(error()).toBe(t('cr.actions.errors.INVALID_DEPOSIT'))
