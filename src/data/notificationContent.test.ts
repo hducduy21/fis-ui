@@ -34,6 +34,13 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_PAYMENT_RECEIVED: invoice,
   ADMIN_CR_CREATED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_REJECTED: { crCode: 'CR-01', changeRequestId: 'c1' },
+  CR_PRICE_ESTIMATED: {
+    ...amount,
+    crCode: 'CR-01',
+    changeRequestId: 'c1',
+    deposit: '10000000.00',
+    revision: 'false',
+  },
 }
 const TYPES = Object.keys(PARAMS) as NotificationType[]
 
@@ -69,6 +76,16 @@ describe('notificationText', () => {
     )
   })
 
+  it('shows the CR price with its deposit, and the revised title', () => {
+    const params = PARAMS.CR_PRICE_ESTIMATED
+    expect(render('CR_PRICE_ESTIMATED', params, 'en').body).toBe(
+      'Price 50,000,000 VND, deposit 10,000,000 VND. Waiting for your confirmation.',
+    )
+    expect(render('CR_PRICE_ESTIMATED', { ...params, revision: 'true' }, 'vi').title).toBe(
+      'Báo giá yêu cầu thay đổi CR-01 đã cập nhật',
+    )
+  })
+
   it('keeps the stored text for old rows, unknown types and unusable params', () => {
     const t = makeT('vi')
     const stored = { title: 'Stored title', body: 'Stored body' }
@@ -98,6 +115,7 @@ describe('notificationTarget', () => {
     ADMIN_PAYMENT_RECEIVED: '/admin/payments',
     ADMIN_CR_CREATED: '/admin/projects/p1/change-requests/c1',
     CR_REJECTED: '/app/projects/p1/change-requests/c1',
+    CR_PRICE_ESTIMATED: '/app/projects/p1/change-requests/c1',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {

@@ -25,6 +25,7 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_PAYMENT_RECEIVED: 'adminPayments',
   ADMIN_CR_CREATED: 'adminChangeRequest',
   CR_REJECTED: 'customerChangeRequest',
+  CR_PRICE_ESTIMATED: 'customerChangeRequest',
 }
 
 /**

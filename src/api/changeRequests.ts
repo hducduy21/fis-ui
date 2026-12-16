@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ChangeRequestDetail, ChangeRequestSummary } from './types'
+import type { ApiResult, ChangeRequestDetail, ChangeRequestSummary, PriceDecision } from './types'
 
 export interface NewChangeRequest {
   title: string
@@ -43,6 +43,24 @@ export const changeRequestsApi = {
   withdraw: (crId: string) =>
     apiClient
       .post<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}/withdraw`)
+      .then((r) => r.data),
+
+  setPrice: (crId: string, price: number, deposit: number) =>
+    apiClient
+      .patch<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/price`, {
+        price,
+        deposit,
+      })
+      .then((r) => r.data),
+
+  /** `price` and `deposit` are the values the owner is looking at (stale-price guard). */
+  decidePrice: (crId: string, status: PriceDecision, price: number, deposit: number) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}/price-confirmation`, {
+        status,
+        price,
+        deposit,
+      })
       .then((r) => r.data),
 
   /** Raw file bytes (not wrapped in ApiResponse). */

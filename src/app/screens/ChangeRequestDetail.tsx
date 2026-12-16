@@ -1,12 +1,14 @@
 import axios from 'axios'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../api/types'
 import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
+import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
+import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
 import { WithdrawAction } from '../../components/changeRequests/WithdrawAction'
 import { LoadError } from '../../components/LoadError'
 import { Card } from '../../components/shared'
@@ -140,8 +142,17 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
         )}
         {actionsAllowed && (
           <div data-testid="cr-actions" className="flex flex-col gap-4 empty:hidden">
-            {area === 'admin' && <AdminWorkflowActions key={cr.id} cr={cr} {...actions} />}
-            {area === 'app' && <WithdrawAction key={cr.id} cr={cr} {...actions} />}
+            {area === 'admin' ? (
+              <Fragment key={cr.id}>
+                <AdminPricePanel cr={cr} {...actions} />
+                <AdminWorkflowActions cr={cr} {...actions} />
+              </Fragment>
+            ) : (
+              <Fragment key={cr.id}>
+                <CustomerPriceReview cr={cr} {...actions} />
+                <WithdrawAction cr={cr} {...actions} />
+              </Fragment>
+            )}
           </div>
         )}
 

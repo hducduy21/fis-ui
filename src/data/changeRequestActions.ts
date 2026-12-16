@@ -1,6 +1,7 @@
 import type { ChangeRequestDetail } from '../api/types'
 import { errorCodeOf } from './authRules'
 import type { TFn } from './i18n'
+import { hasInvalidDecimals } from './money'
 
 /** Client mirror of the step guards of the CR actions (SD-epic-4 §3); the server is authoritative. */
 export const CR_REASON_MAX = 1000
@@ -19,7 +20,34 @@ export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolea
   return step !== 'CONFIRM_CONTRACT_SIGNED'
 }
 
+export const CR_PRICE_MAX = 9999999999.99
+
+export type CrPriceError = 'PRICE_NOT_POSITIVE' | 'PRICE_OUT_OF_RANGE' | 'INVALID_DEPOSIT'
+
+/** The first problem with the typed amounts (server order), or null. */
+export function crPriceError(
+  price: number | undefined,
+  deposit: number,
+  currency: string | null | undefined,
+): CrPriceError | 'PRICE_DECIMALS_NOT_ALLOWED' | null {
+  if (price === undefined) return 'PRICE_NOT_POSITIVE'
+  if (hasInvalidDecimals(price, currency) || hasInvalidDecimals(deposit, currency))
+    return 'PRICE_DECIMALS_NOT_ALLOWED'
+  if (price <= 0) return 'PRICE_NOT_POSITIVE'
+  if (price > CR_PRICE_MAX) return 'PRICE_OUT_OF_RANGE'
+  if (deposit < 0 || deposit > price) return 'INVALID_DEPOSIT'
+  return null
+}
+
 const ACTION_CODES = [
+  'PRICE_NOT_POSITIVE',
+  'PRICE_OUT_OF_RANGE',
+  'PRICE_DECIMALS_NOT_ALLOWED',
+  'INVALID_DEPOSIT',
+  'PRICE_ALREADY_CONFIRMED',
+  'PRICE_NOT_AWAITING_CONFIRMATION',
+  'PRICE_CHANGED',
+  'INVALID_PRICE_CONFIRMATION_STATUS',
   'VALIDATION_ERROR',
   'INVALID_STEP',
   'CHANGE_REQUEST_CLOSED',
@@ -27,7 +55,14 @@ const ACTION_CODES = [
 ]
 
 /** These mean the CR changed since it was loaded: reload it. */
-const STALE_CODES = ['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED']
+const STALE_CODES = [
+  'INVALID_STEP',
+  'CHANGE_REQUEST_CLOSED',
+  'PROJECT_CANCELLED',
+  'PRICE_ALREADY_CONFIRMED',
+  'PRICE_NOT_AWAITING_CONFIRMATION',
+  'PRICE_CHANGED',
+]
 
 /** Localized message for a failed CR action, by `code`; the backend text is never shown. */
 export function crActionError(err: unknown, t: TFn): string {

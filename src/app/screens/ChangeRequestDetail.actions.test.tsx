@@ -7,7 +7,14 @@ import { makeT } from '../../data/i18n'
 import { ScreenChangeRequestDetail } from './ChangeRequestDetail'
 
 vi.mock('../../api/changeRequests', () => ({
-  changeRequestsApi: { get: vi.fn(), startAnalysis: vi.fn(), reject: vi.fn(), withdraw: vi.fn() },
+  changeRequestsApi: {
+    get: vi.fn(),
+    startAnalysis: vi.fn(),
+    reject: vi.fn(),
+    withdraw: vi.fn(),
+    setPrice: vi.fn(),
+    decidePrice: vi.fn(),
+  },
 }))
 
 const t = makeT('en')
@@ -228,5 +235,131 @@ describe('owner withdraw (US-25)', () => {
       t('cr.actions.errors.CHANGE_REQUEST_CLOSED'),
     )
     await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('admin price panel (US-26)', () => {
+  const priceBox = () => screen.getByRole('textbox', { name: `${t('cr.actions.price')} (VND) *` })
+  const depositBox = () => screen.getByRole('textbox', { name: `${t('cr.deposit')} (VND)` })
+  const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } })
+  const estimating = { stage: 'CONFIRM' as const, step: 'CONFIRM_PRICE_ESTIMATING' as const }
+
+  it.each<[ProjectStep, boolean]>([
+    ['REQUIREMENT_ANALYSIS', false],
+    ['CONFIRM_PRICE_ESTIMATING', true],
+    ['CONFIRM_PRICE_WAITING_CONFIRMATION', true],
+    ['CONFIRM_PRICE_RE_ESTIMATE', true],
+    ['CONFIRM_CONTRACT_GENERATING', false],
+  ])('at step %s has a form: %s', async (step, shown) => {
+    load({ step })
+    await renderAs('admin')
+    expect(screen.queryAllByRole('textbox')).toHaveLength(shown ? 2 : 0)
+  })
+
+  it('is locked after confirmation', async () => {
+    load({ step: 'CONFIRM_CONTRACT_GENERATING', price: 100 })
+    await renderAs('admin')
+    expect(screen.getByText(t('cr.actions.locked'))).toBeTruthy()
+  })
+
+  it('validates the amounts and sends the deposit as 0 by default', async () => {
+    load(estimating)
+    vi.mocked(changeRequestsApi.setPrice).mockResolvedValue(
+      ok({ ...estimating, step: 'CONFIRM_PRICE_WAITING_CONFIRMATION', price: 5000000 }),
+    )
+    await renderAs('admin')
+    const send = () => screen.getByRole('button', { name: t('cr.actions.send') })
+    expect(depositBox()).toHaveProperty('value', '0')
+    expect(send()).toHaveProperty('disabled', true)
+
+    const error = () => screen.getByRole('alert').textContent
+    type(priceBox(), '0')
+    expect(error()).toBe(t('cr.actions.errors.PRICE_NOT_POSITIVE'))
+    type(priceBox(), '10.000.000.000')
+    expect(error()).toBe(t('cr.actions.errors.PRICE_OUT_OF_RANGE'))
+    type(priceBox(), '1000,5')
+    expect(error()).toBe(t('cr.actions.errors.PRICE_DECIMALS_NOT_ALLOWED'))
+    type(priceBox(), '1000')
+    type(depositBox(), '1001')
+    expect(error()).toBe(t('cr.actions.errors.INVALID_DEPOSIT'))
+    expect(send()).toHaveProperty('disabled', true)
+
+    type(priceBox(), '5000000')
+    type(depositBox(), '')
+    fireEvent.click(send())
+    expect(await screen.findByRole('button', { name: t('cr.actions.resend') })).toBeTruthy()
+    expect(changeRequestsApi.setPrice).toHaveBeenCalledWith('c1', 5000000, 0)
+    expect(priceBox()).toHaveProperty('value', '5.000.000')
+  })
+
+  it('maps a server error', async () => {
+    load({ ...estimating, price: 100 })
+    vi.mocked(changeRequestsApi.setPrice).mockRejectedValue(failure('PRICE_ALREADY_CONFIRMED', 409))
+    await renderAs('admin')
+    fireEvent.click(screen.getByRole('button', { name: t('cr.actions.resend') }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      t('cr.actions.errors.PRICE_ALREADY_CONFIRMED'),
+    )
+    await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('owner price review (US-26)', () => {
+  const waiting = {
+    stage: 'CONFIRM' as const,
+    step: 'CONFIRM_PRICE_WAITING_CONFIRMATION' as const,
+    price: 5000000,
+    deposit: 1000000,
+  }
+
+  it('is offered only while the price waits for confirmation', async () => {
+    load({ ...waiting, step: 'CONFIRM_PRICE_RE_ESTIMATE' })
+    await renderAs('app')
+    expect(button('cr.actions.confirm')).toBeNull()
+  })
+
+  it.each([
+    ['cr.actions.confirm', 'CONFIRMED'],
+    ['cr.actions.reEstimate', 'RE_ESTIMATE'],
+  ])('%s sends the displayed values', async (key, status) => {
+    load(waiting)
+    vi.mocked(changeRequestsApi.decidePrice).mockResolvedValue(
+      ok({ ...waiting, step: 'CONFIRM_PRICE_RE_ESTIMATE' }),
+    )
+    await renderAs('app')
+    click(key)
+    await waitFor(() => expect(button('cr.actions.confirm')).toBeNull())
+    expect(changeRequestsApi.decidePrice).toHaveBeenCalledWith('c1', status, 5000000, 1000000)
+  })
+
+  it('reloads on PRICE_CHANGED and needs a new click with the new values', async () => {
+    load(waiting)
+    vi.mocked(changeRequestsApi.decidePrice)
+      .mockRejectedValueOnce(failure('PRICE_CHANGED', 409))
+      .mockResolvedValueOnce(ok({ ...waiting, step: 'CONFIRM_CONTRACT_GENERATING' }))
+    await renderAs('app')
+    load({ ...waiting, price: 7000000, deposit: 2000000 })
+    click('cr.actions.confirm')
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      t('cr.actions.errors.PRICE_CHANGED'),
+    )
+    expect((await screen.findAllByText('7.000.000 VND')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('5.000.000 VND')).toBeNull()
+    expect(changeRequestsApi.decidePrice).toHaveBeenCalledTimes(1)
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: t('cr.actions.confirm') })).toHaveProperty(
+        'disabled',
+        false,
+      ),
+    )
+    click('cr.actions.confirm')
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(changeRequestsApi.decidePrice).toHaveBeenLastCalledWith(
+      'c1',
+      'CONFIRMED',
+      7000000,
+      2000000,
+    )
   })
 })
