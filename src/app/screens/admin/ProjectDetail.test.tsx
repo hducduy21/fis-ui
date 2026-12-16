@@ -255,7 +255,8 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
     fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'New' } })
     fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
     expect(await screen.findByText(t('contractLock.errorLocked'))).toBeTruthy()
-    expect(projectsApi.get).toHaveBeenCalledTimes(2)
+    // The reload runs in an effect, which can flush after the message is on screen.
+    await waitFor(() => expect(projectsApi.get).toHaveBeenCalledTimes(2))
   })
 })
 
