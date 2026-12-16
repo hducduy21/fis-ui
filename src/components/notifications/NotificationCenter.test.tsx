@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { notificationsApi } from '../../api/notifications'
 import type { NotificationResponse } from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { badgeText } from '../../data/notificationBadge'
+import { MarkReadNotice } from './MarkReadNotice'
 import { NotificationCenter } from './NotificationCenter'
 import { UnreadBadge } from './UnreadBadge'
 
@@ -94,6 +95,36 @@ describe('NotificationCenter', () => {
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Unread (1)' })).toBeTruthy()
   })
+
+  it.each([
+    ['app', '/app/projects/p1'],
+    ['admin', '/admin/projects/p1'],
+  ] as const)(
+    'shows an error when mark read fails on a row that navigates (%s)',
+    async (area, target) => {
+      vi.mocked(notificationsApi.list).mockResolvedValue(
+        ok([{ ...row('new', false, '2026-12-02T00:00:00Z'), projectId: 'p1' }]),
+      )
+      vi.mocked(notificationsApi.markRead).mockRejectedValue(new Error('500'))
+      const t = makeT('en')
+      render(
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<NotificationCenter t={t} area={area} />} />
+            <Route path={target} element={<div>project page</div>} />
+          </Routes>
+          <MarkReadNotice t={t} />
+        </MemoryRouter>,
+      )
+      fireEvent.click(await screen.findByRole('button', { name: /Title new/ }))
+      expect(screen.getByText('project page')).toBeTruthy()
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'Could not mark the notification as read',
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+      expect(screen.queryByRole('alert')).toBeNull()
+    },
+  )
 
   it('shows the empty state', async () => {
     vi.mocked(notificationsApi.list).mockResolvedValue(ok([]))

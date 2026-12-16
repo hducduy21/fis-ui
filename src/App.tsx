@@ -21,6 +21,7 @@ import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { MarkReadNotice } from './components/notifications/MarkReadNotice'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -199,6 +200,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
         <PrivacyPolicyModal t={t} onAccept={handleConsentAccept} onDecline={handleConsentDecline} />
       )}
       <ChatWidget />
+      <MarkReadNotice t={t} />
     </div>
     </ChatWidgetProvider>
   )
@@ -277,6 +279,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
           </Routes>
         </main>
       </div>
+      <MarkReadNotice t={t} />
     </div>
   )
 }

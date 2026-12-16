@@ -7,6 +7,11 @@ import { makeT } from '../data/i18n'
 
 const auth = vi.hoisted(() => ({ session: null as { token: string; refreshToken: string; role: string } | null }))
 vi.mock('./AuthContext', () => ({ useAuth: () => ({ session: auth.session }) }))
+// The guard also re-reads the storage (TC-US48-027); here it holds the same session.
+vi.mock('./session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./session')>()),
+  getSession: () => auth.session,
+}))
 
 function LoginProbe() {
   const loc = useLocation()

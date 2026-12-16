@@ -18,7 +18,12 @@ export function useNotificationList(onChange?: () => void) {
     .map((n) => (readIds.has(n.id) ? { ...n, read: true } : n))
     .sort((a, b) => parseServerDate(b.createdAt).getTime() - parseServerDate(a.createdAt).getTime())
 
-  async function mark(ids: string[], kind: 'one' | 'all', request: () => Promise<unknown>) {
+  async function mark(
+    ids: string[],
+    kind: 'one' | 'all',
+    request: () => Promise<unknown>,
+    onFail?: () => void,
+  ) {
     setMarkError(null)
     setReadIds((prev) => new Set([...prev, ...ids]))
     try {
@@ -26,6 +31,7 @@ export function useNotificationList(onChange?: () => void) {
     } catch {
       setReadIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
       setMarkError(kind)
+      onFail?.()
       return
     }
     onChange?.()
@@ -37,7 +43,9 @@ export function useNotificationList(onChange?: () => void) {
     failed: !!error && !data,
     refetch,
     markError,
-    markRead: (id: string) => mark([id], 'one', () => notificationsApi.markRead(id)),
+    /** `onFail` is for callers that may have unmounted the list by the time it fails. */
+    markRead: (id: string, onFail?: () => void) =>
+      mark([id], 'one', () => notificationsApi.markRead(id), onFail),
     markAllRead: () =>
       mark(
         items.filter((n) => !n.read).map((n) => n.id),

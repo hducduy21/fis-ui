@@ -126,6 +126,16 @@ apiClient.interceptors.response.use(
     // untouched so callers show the backend message.
     const code = error.response?.status === 403 ? error.response.data?.code : undefined
     if (isAccountCode(code)) forceLogout(code)
+    // TC-US48-027: the stored session vanished mid-way, so the request went out without a token.
+    // Auth endpoints answer 401 to signed-out users by design.
+    if (
+      error.response?.status === 401 &&
+      !original.headers.Authorization &&
+      !original.url?.startsWith('/api/auth/') &&
+      !getSession()
+    ) {
+      forceLogout()
+    }
     if (error.response?.status === 401 && !original._retry && getSession()?.refreshToken) {
       original._retry = true
       const newToken = await refreshAccessToken()

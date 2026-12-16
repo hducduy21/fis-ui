@@ -6,6 +6,7 @@ import { notificationTarget } from '../../data/notificationTarget'
 import { useNotificationList } from '../../hooks/useNotificationList'
 import { LoadError } from '../LoadError'
 import { Card, Ico } from '../shared'
+import { reportMarkReadFailure } from './markReadFailure'
 import { NotificationRow } from './NotificationRow'
 
 type Filter = 'all' | 'unread'
@@ -53,8 +54,8 @@ export function NotificationCenter({
   ]
 
   function open(n: NotificationResponse) {
-    if (!n.read) void markRead(n.id)
     const to = notificationTarget(n, area)
+    if (!n.read) void markRead(n.id, to ? reportMarkReadFailure : undefined)
     if (to) navigate(to)
   }
 
