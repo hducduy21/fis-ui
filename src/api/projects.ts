@@ -14,7 +14,7 @@ export const projectsApi = {
   create: (data: CreateProjectRequest, files?: File[]) => {
     const form = new FormData()
     form.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }))
-    files?.forEach((f) => form.append('files', f))
+    files?.filter((f) => f.size > 0).forEach((f) => form.append('files', f))
     return apiClient
       .post<ApiResult<ProjectSummaryResponse>>('/api/projects', form, {
         headers: { 'Content-Type': undefined },
@@ -44,7 +44,7 @@ export const projectsApi = {
 
   addReferences: (id: string, files: File[]) => {
     const form = new FormData()
-    files.forEach((f) => form.append('files', f))
+    files.filter((f) => f.size > 0).forEach((f) => form.append('files', f))
     return apiClient
       .post<ApiResult<ProjectReferenceResponse[]>>(`/api/projects/${id}/references`, form, {
         headers: { 'Content-Type': undefined },

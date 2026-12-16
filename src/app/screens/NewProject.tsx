@@ -102,6 +102,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     const next = [...refFiles]
     for (const file of Array.from(incoming)) {
       if (next.length >= MAX_FILES) { setFileError(t('newp_extra.fileMaxError', { n: MAX_FILES })); break }
+      if (file.size === 0) { setFileError(t('newp_extra.fileEmptyError')); continue }
       if (!ALLOWED_TYPES.includes(file.type)) { setFileError(t('newp_extra.fileTypeError')); continue }
       if (file.size > MAX_FILE_SIZE) { setFileError(t('newp_extra.fileSizeError')); continue }
       if (!next.find((f) => f.name === file.name && f.size === file.size)) next.push(file)

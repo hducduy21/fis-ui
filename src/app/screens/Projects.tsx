@@ -162,6 +162,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
     const files = Array.from(incoming)
     if (files.length > MAX_REF_FILES) { setUploadError(t('newp_extra.fileMaxError', { n: MAX_REF_FILES })); return }
     for (const file of files) {
+      if (file.size === 0) { setUploadError(t('newp_extra.fileEmptyError')); return }
       if (!ALLOWED_REF_TYPES.includes(file.type)) { setUploadError(t('newp_extra.fileTypeError')); return }
       if (file.size > MAX_REF_FILE_SIZE) { setUploadError(t('newp_extra.fileSizeError')); return }
     }
