@@ -6,6 +6,9 @@ import { makeT, type AppLang } from '../data/i18n'
 import { STAGES } from '../data/mock'
 import founderImg from '../assets/founder.png'
 
+// Team section is temporarily hidden (flip to show it again).
+const SHOW_TEAM_SECTION: boolean = false
+
 export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean; onOpenApp: () => void }) {
   const t = FIS_COPY[lang]
   const v = t.v2
@@ -395,7 +398,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       </section>
 
       {/* TEAM — tạm ẩn */}
-      {false && <section id="team" style={{ padding: '100px 64px', background: surface2 }}>
+      {SHOW_TEAM_SECTION && <section id="team" style={{ padding: '100px 64px', background: surface2 }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Team</Pill>

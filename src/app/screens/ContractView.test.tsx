@@ -189,5 +189,6 @@ describe('ScreenContractView', () => {
       await screen.findByText(t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION')),
     ).toBeTruthy()
     expect(screen.queryByRole('form')).toBeNull()
+    expect(screen.queryByRole('button', { name: /verify identity|xác minh danh tính/i })).toBeNull()
   })
 })

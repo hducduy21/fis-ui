@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useSyncExternalStore } from 'react'
 import { apiClient } from '../api/client'
 
 type Listener = (src: string | null) => void
@@ -63,23 +63,26 @@ export function useAvatar(
   userId: string | null | undefined,
   avatarUrl?: string | null,
 ): { src: string | null; refetch: () => void } {
-  const [src, setSrc] = useState<string | null>(userId ? (cache.get(userId)?.src ?? null) : null)
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!userId) return () => {}
+      const entry = getEntry(userId)
+      const listener: Listener = () => onChange()
+      entry.listeners.add(listener)
+      return () => {
+        entry.listeners.delete(listener)
+      }
+    },
+    [userId],
+  )
+  const src = useSyncExternalStore(subscribe, () => (userId ? (cache.get(userId)?.src ?? null) : null))
 
   useEffect(() => {
-    if (!userId) {
-      setSrc(null)
-      return
-    }
+    if (!userId) return
     const entry = getEntry(userId)
-    const listener: Listener = setSrc
-    entry.listeners.add(listener)
-    setSrc(entry.src)
     // Known to have no avatar: record it so other consumers of this user skip the request too.
     if (avatarUrl === null && !entry.loading) entry.fetched = true
     if (!entry.fetched && !entry.loading) load(userId)
-    return () => {
-      entry.listeners.delete(listener)
-    }
   }, [userId, avatarUrl])
 
   const refetch = useCallback(() => {

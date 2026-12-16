@@ -154,13 +154,15 @@ export function ChatWidget() {
   }, [open])
 
   // Sync unread counts from loaded channel data
-  useEffect(() => {
+  const [countsFrom, setCountsFrom] = useState(grouped)
+  if (countsFrom !== grouped) {
     const counts: Record<string, number> = {}
     for (const ch of [...grouped.projectChannels, ...grouped.supportChannels]) {
       counts[ch.id] = ch.unreadCount
     }
+    setCountsFrom(grouped)
     setUnreadCounts(counts)
-  }, [grouped])
+  }
 
   // Connect / disconnect STOMP with popup lifecycle
   useEffect(() => {
@@ -271,6 +273,7 @@ export function ChatWidget() {
     if (!pendingProjectId) return
     const channel = grouped.projectChannels.find((ch) => ch.projectId === pendingProjectId)
     if (!channel) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request from the context (open a project's channel); there is no render-time source to derive it from
     handleEnterChannel(channel.id)
     clearPendingProjectId()
   }, [pendingProjectId, grouped, handleEnterChannel, clearPendingProjectId])

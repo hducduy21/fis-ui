@@ -8,7 +8,7 @@ import { AuthProvider } from '../../auth/AuthContext'
 import { makeT } from '../../data/i18n'
 import { ScreenSignIn } from './SignIn'
 
-vi.mock('../../api/auth', () => ({ authApi: { login: vi.fn(), logout: vi.fn() } }))
+vi.mock('../../api/auth', () => ({ authApi: { login: vi.fn(), logout: vi.fn(), googleAuth: vi.fn() } }))
 
 function httpError(status: number, data: unknown, headers: Record<string, string> = {}) {
   const config = { headers: new AxiosHeaders() }
@@ -128,5 +128,36 @@ describe('sign-in accessibility (BUG-068)', () => {
     expect(email.getAttribute('type')).toBe('email')
     expect(password.getAttribute('type')).toBe('password')
     expect(document.activeElement).toBe(email)
+  })
+})
+
+describe('sign-in consent (US-13)', () => {
+  const renderSignIn = (googleError?: string, lang: 'en' | 'vi' = 'vi') =>
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <ScreenSignIn onSignIn={() => {}} t={makeT(lang)} lang={lang} setLang={() => {}} googleError={googleError} />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+  it('does not block Google and stores the choice on click', () => {
+    sessionStorage.clear()
+    renderSignIn()
+    const link = screen.getByRole('link', { name: new RegExp(makeT('vi')('signin.google')) })
+    link.addEventListener('click', (e) => e.preventDefault())
+    fireEvent.click(link)
+    expect(sessionStorage.getItem('fis.googleConsent')).toBe('0')
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(link)
+    expect(sessionStorage.getItem('fis.googleConsent')).toBe('1')
+  })
+
+  it('shows the localized refusal and highlights the checkbox', () => {
+    renderSignIn('PRIVACY_POLICY_NOT_ACCEPTED', 'en')
+    expect(screen.getByRole('alert').textContent).toBe(makeT('en')('authErrors.code.PRIVACY_POLICY_NOT_ACCEPTED'))
+    expect(screen.getByRole('checkbox').getAttribute('aria-invalid')).toBe('true')
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

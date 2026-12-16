@@ -148,6 +148,12 @@ export interface CustomerSignRequest {
   signPlace: string
 }
 
+/** Body of `POST /api/admin/projects/{id}/contract/fis-sign`. */
+export interface FisSignRequest {
+  /** Base64 PNG without the data URL prefix. */
+  signatureImage: string
+}
+
 /** Signer info saved on the caller's own profile. */
 export interface SignerInfo {
   name?: string | null
@@ -225,6 +231,8 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   contractAvailable?: boolean
   /** Null until a contract record exists (first generation attempt). */
   contract?: ContractInfo | null
+  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). Verifier is not exposed. */
+  identityVerifiedAt?: string | null
 }
 
 /**
@@ -283,6 +291,8 @@ export interface InvoiceResponse {
   amount: number
   currency?: string | null
   status: InvoiceStatus
+  /** Current PayOS order code (US-42); null/absent if no link was ever created. */
+  orderCode?: number | null
   paymentMethod: string | null
   paidAt: string | null
   dueAt: string | null

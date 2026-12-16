@@ -18,6 +18,9 @@ import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
+import { FisSignPanel } from '../../../components/FisSignPanel'
+import { DownloadContractButton } from '../../../components/DownloadContractButton'
+import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
 import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { AccessDenied } from '../../../components/AccessDenied'
@@ -486,10 +489,18 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
               <ContractSummary contract={p.contract} t={t} />
 
+              <VerifyIdentityBlock key={p.id} project={p} t={t} onUpdated={refreshAll} />
+
+              <FisSignPanel key={p.id} project={p} t={t} onUpdated={refreshAll} />
+
               {p.contractAvailable && (
                 <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">
                   {t('contractView.link')}
                 </Link>
+              )}
+
+              {p.contractAvailable && (
+                <DownloadContractButton projectId={p.id} contractNumber={p.contract?.number} t={t} className="self-start" />
               )}
 
               <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useNavigate, useParams, Navigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
@@ -10,9 +10,11 @@ import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
+import { DownloadContractButton } from '../../components/DownloadContractButton'
 import { ContractSummary } from '../../components/ContractSummary'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
+import { referenceUploadErrorMessage } from '../../data/uploadErrors'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
 import { depositOf, formatMoney } from '../../data/money'
 import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
@@ -131,6 +133,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const [uploadingRefs, setUploadingRefs] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const refFileInputRef = useRef<HTMLInputElement>(null)
+  const uploadErrorRef = useRef<HTMLDivElement>(null)
+  // BUG-077: the references card sits below the fold on a tall page; bring the error into view.
+  useEffect(() => {
+    if (uploadError) uploadErrorRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [uploadError])
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
 
@@ -160,6 +167,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
     const files = Array.from(incoming)
     if (files.length > MAX_REF_FILES) { setUploadError(t('newp_extra.fileMaxError', { n: MAX_REF_FILES })); return }
     for (const file of files) {
+      if (file.size === 0) { setUploadError(t('newp_extra.fileEmptyError')); return }
       if (!ALLOWED_REF_TYPES.includes(file.type)) { setUploadError(t('newp_extra.fileTypeError')); return }
       if (file.size > MAX_REF_FILE_SIZE) { setUploadError(t('newp_extra.fileSizeError')); return }
     }
@@ -169,10 +177,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       if (result.success) {
         refetchRefs()
       } else {
-        setUploadError(result.message ?? t('common.saveFailed'))
+        setUploadError(t('uploadErrors.reference.generic'))
       }
-    } catch {
-      setUploadError(t('common.saveFailed'))
+    } catch (err) {
+      setUploadError(referenceUploadErrorMessage(err, t))
     } finally {
       setUploadingRefs(false)
     }
@@ -271,6 +279,9 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           >
             {t('contractView.link')}
           </Link>
+        )}
+        {p.contractAvailable && (
+          <DownloadContractButton projectId={p.id} contractNumber={p.contract?.number} t={t} className="mt-3" />
         )}
       </Card>
 
@@ -375,7 +386,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </button>
             </div>
             {uploadError && (
-              <div style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
+              <div ref={uploadErrorRef} role="alert" style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
             )}
             <div style={{ padding: '8px 0' }}>
               {refsLoading ? (

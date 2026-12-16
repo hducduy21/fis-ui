@@ -32,6 +32,7 @@ export function ChatWidgetProvider({ children }: { children: ReactNode }) {
   return <ChatWidgetContext.Provider value={value}>{children}</ChatWidgetContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook co-located with its provider; splitting would touch every importer (only dev fast-refresh is affected)
 export function useChatWidget() {
   const ctx = useContext(ChatWidgetContext)
   if (!ctx) throw new Error('useChatWidget must be used within ChatWidgetProvider')

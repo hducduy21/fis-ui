@@ -7,6 +7,7 @@ import type { ProjectStatus } from '../api/types'
 
 type SvgProps = { style?: CSSProperties; className?: string }
 
+// eslint-disable-next-line react-refresh/only-export-components -- icon map shared across the app; moving it would touch every importer (only dev fast-refresh is affected)
 export const Ico = {
   arrow: (p: SvgProps = {}) => (
     <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>

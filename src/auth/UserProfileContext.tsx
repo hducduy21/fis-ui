@@ -17,23 +17,35 @@ const UserProfileContext = createContext<UserProfileContextValue>({
 
 export function UserProfileProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
-  const [profile, setProfile] = useState<UserProfileResponse | null>(null)
+  const [loadedProfile, setProfile] = useState<UserProfileResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [tick, setTick] = useState(0)
 
-  useEffect(() => {
-    if (!session) {
-      setProfile(null)
-      return
-    }
+  // Signed out: no profile; a new session or refetch starts a load (adjust state during render).
+  const profile = session ? loadedProfile : null
+  const [requested, setRequested] = useState<{ session: typeof session; tick: number } | null>(null)
+  if (session && (requested?.session !== session || requested.tick !== tick)) {
+    setRequested({ session, tick })
     setLoading(true)
+  }
+  if (!session && loadedProfile !== null) setProfile(null)
+
+  useEffect(() => {
+    if (!session) return
+    let active = true
     userApi
       .profile()
       .then((r) => {
+        if (!active) return
         if (r.success && r.data) setProfile(r.data)
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [session, tick])
 
   const refetch = useCallback(() => setTick((t) => t + 1), [])
@@ -45,6 +57,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook co-located with its provider; splitting would touch every importer (only dev fast-refresh is affected)
 export function useUserProfile(): UserProfileContextValue {
   return useContext(UserProfileContext)
 }

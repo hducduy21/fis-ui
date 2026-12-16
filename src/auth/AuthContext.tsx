@@ -5,11 +5,13 @@ import { authApi, type AuthResponse } from '../api/auth'
 import { errorCodeOf, fieldErrorsOf } from '../data/authRules'
 import { getSession, setSession, clearSession, type AuthSession } from './session'
 
+type RegisterInput = { email: string; password: string; fullName: string; phone?: string; companyName?: string; privacyPolicyAccepted: boolean }
+
 interface AuthContextValue {
   session: AuthSession | null
   login: (email: string, password: string) => Promise<{ success: boolean; message: string; throttledMinutes?: number | null; accountCode?: LogoutReason; code?: string }>
-  register: (data: { email: string; password: string; fullName: string; phone?: string; companyName?: string }) => Promise<{ success: boolean; message: string; code?: string; fieldErrors?: Record<string, string> }>
-  loginWithGoogle: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>
+  register: (data: RegisterInput) => Promise<{ success: boolean; message: string; code?: string; fieldErrors?: Record<string, string> }>
+  loginWithGoogle: (code: string, redirectUri: string, privacyPolicyAccepted: boolean) => Promise<{ success: boolean; message: string; code?: string }>
   logout: () => Promise<void>
 }
 
@@ -66,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const register = useCallback(async (data: Parameters<typeof authApi.register>[0]) => {
+  const register = useCallback(async (data: RegisterInput) => {
     try {
       const result = await authApi.register(data)
       if (result.success && result.data) {
@@ -80,9 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const loginWithGoogle = useCallback(async (code: string, redirectUri: string) => {
+  const loginWithGoogle = useCallback(async (code: string, redirectUri: string, privacyPolicyAccepted: boolean) => {
     try {
-      const result = await authApi.googleAuth(code, redirectUri)
+      const result = await authApi.googleAuth(code, redirectUri, privacyPolicyAccepted)
       if (result.success && result.data) {
         const s = toSession(result.data)
         setSession(s)
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { success: result.success, message: result.message }
     } catch (err) {
-      return { success: false, message: extractMessage(err, 'Google authentication failed. Please try again.') }
+      return { success: false, message: extractMessage(err, 'Google authentication failed. Please try again.'), code: errorCodeOf(err) }
     }
   }, [])
 
@@ -110,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook co-located with its provider; splitting would touch every importer (only dev fast-refresh is affected)
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')

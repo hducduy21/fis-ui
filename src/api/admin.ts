@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse } from './types'
+import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, FisSignRequest } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -7,14 +7,27 @@ export const adminApi = {
       .get<ApiResult<AdminDashboardResponse>>('/api/admin/dashboard')
       .then((r) => r.data),
 
-  projects: () =>
+  /** `stage` omitted = every stage (US-31). */
+  projects: (stage?: ProjectStage) =>
     apiClient
-      .get<ApiResult<ProjectSummaryResponse[]>>('/api/admin/projects')
+      .get<ApiResult<ProjectSummaryResponse[]>>('/api/admin/projects', {
+        params: stage ? { stage } : undefined,
+      })
       .then((r) => r.data),
 
   clients: () =>
     apiClient
       .get<ApiResult<ClientSummaryResponse[]>>('/api/admin/clients')
+      .then((r) => r.data),
+
+  verifyIdentity: (id: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/identity-verification`)
+      .then((r) => r.data),
+
+  fisSign: (id: string, data: FisSignRequest) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/fis-sign`, data)
       .then((r) => r.data),
 
   advanceStage: (id: string) =>

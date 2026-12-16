@@ -26,14 +26,23 @@ export function useAsync<T>(
   const [errorCause, setErrorCause] = useState<unknown>(null)
   const [tick, setTick] = useState(0)
   const fnRef = useRef(fn)
-  fnRef.current = fn
+  useEffect(() => {
+    fnRef.current = fn
+  })
+
+  // A changed dependency, refetch or enabled flag starts a new load (adjust state during render).
+  const key: unknown[] = [...deps, tick, enabled]
+  const [prevKey, setPrevKey] = useState<unknown[]>(key)
+  if (prevKey.length !== key.length || key.some((v, i) => !Object.is(v, prevKey[i]))) {
+    setPrevKey(key)
+    setLoading(true)
+    setError(null)
+    setErrorCause(null)
+  }
 
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
-    setLoading(true)
-    setError(null)
-    setErrorCause(null)
     fnRef.current()
       .then((result) => {
         if (cancelled) return
@@ -56,7 +65,7 @@ export function useAsync<T>(
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- caller-provided dependency list (spread); fn is read through fnRef
   }, [...deps, tick, enabled])
 
   const refetch = useCallback(() => setTick((t) => t + 1), [])

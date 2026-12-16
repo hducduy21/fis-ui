@@ -8,6 +8,7 @@ vi.mock('../../api/user', () => ({
   userApi: {
     notificationPreferences: vi.fn(),
     updateNotificationPreferences: vi.fn(),
+    uploadAvatar: vi.fn(),
   },
 }))
 
@@ -86,5 +87,28 @@ describe('ScreenSettings notification preferences', () => {
     expect(first.getAttribute('aria-checked')).toBe('false')
     const name = first.getAttribute('aria-label') ?? ''
     expect(screen.getByRole('switch', { name })).toBe(first)
+  })
+})
+
+describe('ScreenSettings avatar upload error (BUG-076)', () => {
+  beforeEach(() => {
+    vi.mocked(userApi.notificationPreferences).mockResolvedValue({ success: true, message: '', data: prefs })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it('shows localized text, not the backend message', async () => {
+    vi.mocked(userApi.uploadAvatar).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'INVALID_AVATAR_FILE_TYPE', message: 'Only PNG and JPG images are allowed' } },
+    })
+    const t = makeT('vi')
+    const { container } = render(<ScreenSettings t={t} />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'fake-avatar.png', { type: 'image/png' })] } })
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(t('uploadErrors.avatar.INVALID_AVATAR_FILE_TYPE'))
   })
 })

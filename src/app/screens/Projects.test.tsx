@@ -7,7 +7,7 @@ import { makeT } from '../../data/i18n'
 import { ScreenProjectDetail } from './Projects'
 
 vi.mock('../../api/projects', () => ({
-  projectsApi: { get: vi.fn(), references: vi.fn(), submitPriceDecision: vi.fn() },
+  projectsApi: { get: vi.fn(), references: vi.fn(), submitPriceDecision: vi.fn(), addReferences: vi.fn() },
 }))
 vi.mock('../../components/ChatWidgetContext', () => ({
   useChatWidget: () => ({ openProjectChat: vi.fn() }),
@@ -123,5 +123,61 @@ describe('ScreenProjectDetail development days', () => {
       </MemoryRouter>,
     )
     expect((await screen.findByTestId('development-days')).textContent).toBe(shown)
+  })
+})
+
+describe('ScreenProjectDetail reference upload failure (BUG-077)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue(detail('CONFIRM_CONTRACT_GENERATING'))
+    vi.mocked(projectsApi.references).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('shows a localized alert for INVALID_FILE_TYPE', async () => {
+    vi.mocked(projectsApi.addReferences).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'INVALID_FILE_TYPE', message: 'Only PNG, JPG, and PDF files are allowed' } },
+    })
+    const vt = makeT('vi')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/app/projects/p1']}>
+        <Routes>
+          <Route path="/app/projects/:id" element={<ScreenProjectDetail t={vt} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByText(vt('detail.filesRefs'))
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'fake.png', { type: 'image/png' })] } })
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(vt('uploadErrors.reference.INVALID_FILE_TYPE'))
+    expect(alert.textContent).not.toContain('Only PNG')
+  })
+
+  it('scrolls the error into view so it is visible below the fold (BUG-077 attempt 2)', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    vi.mocked(projectsApi.addReferences).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'INVALID_FILE_TYPE', message: 'x' } },
+    })
+    const vt = makeT('vi')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/app/projects/p1']}>
+        <Routes>
+          <Route path="/app/projects/:id" element={<ScreenProjectDetail t={vt} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByText(vt('detail.filesRefs'))
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'fake.png', { type: 'image/png' })] } })
+    const alert = await screen.findByRole('alert')
+    await vi.waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect(scroll.mock.instances[0]).toBe(alert)
   })
 })
