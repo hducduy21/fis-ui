@@ -1,0 +1,27 @@
+import { apiClient } from './client'
+import type { ApiResult, ChangeRequestSummary } from './types'
+
+export interface NewChangeRequest {
+  title: string
+  description: string
+  files: File[]
+}
+
+export const changeRequestsApi = {
+  list: (projectId: string) =>
+    apiClient
+      .get<ApiResult<ChangeRequestSummary[]>>(`/api/projects/${projectId}/change-requests`)
+      .then((r) => r.data),
+
+  create: (projectId: string, { title, description, files }: NewChangeRequest) => {
+    const form = new FormData()
+    form.append('title', title)
+    form.append('description', description)
+    files.forEach((file) => form.append('files', file))
+    return apiClient
+      .post<ApiResult<ChangeRequestSummary>>(`/api/projects/${projectId}/change-requests`, form, {
+        headers: { 'Content-Type': undefined },
+      })
+      .then((r) => r.data)
+  },
+}

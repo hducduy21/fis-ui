@@ -12,6 +12,7 @@ import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
 import { DownloadContractButton } from '../../components/DownloadContractButton'
 import { ContractSummary } from '../../components/ContractSummary'
+import { ChangeRequestSection } from '../../components/changeRequests/ChangeRequestSection'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
 import { referenceUploadErrorMessage } from '../../data/uploadErrors'
@@ -311,6 +312,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       <div className="mb-[18px] flex flex-col gap-[18px]">
         <ProjectSpecList kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} />
         <ProjectSpecList kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} />
+      </div>
+
+      <div className="mb-[18px]">
+        <ChangeRequestSection project={p} area="app" t={t} />
       </div>
 
       <div className="rsp-grid-side" style={{ gap: 18 }}>

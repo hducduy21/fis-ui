@@ -18,6 +18,7 @@ import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
+import { ChangeRequestSection } from '../../../components/changeRequests/ChangeRequestSection'
 import { FisSignPanel } from '../../../components/FisSignPanel'
 import { DownloadContractButton } from '../../../components/DownloadContractButton'
 import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
@@ -467,6 +468,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           ))}
           <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
           <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
+          <ChangeRequestSection project={p} area="admin" t={t} />
         </div>
 
         {/* Side: management, money, files, audit */}

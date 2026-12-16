@@ -484,3 +484,21 @@ export interface NotificationPreferenceRequest {
   /** Omitted keeps the stored value. */
   emailLanguage?: EmailLanguage
 }
+
+export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED'
+
+export interface ChangeRequestSummary {
+  id: string
+  projectId: string
+  /** `CR-01`, numbered per project. */
+  code: string
+  title: string
+  stage: ProjectStage
+  step?: ProjectStep | null
+  status: ChangeRequestStatus
+  currency?: string | null
+  /** Null until the first price is sent. */
+  price?: number | null
+  deposit: number
+  createdAt: string
+}

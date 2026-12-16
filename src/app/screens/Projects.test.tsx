@@ -6,6 +6,9 @@ import type { ProjectDetailResponse, ProjectStep } from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { ScreenProjectDetail } from './Projects'
 
+vi.mock('../../api/changeRequests', () => ({
+  changeRequestsApi: { list: vi.fn(async () => ({ success: true, message: '', data: [] })) },
+}))
 vi.mock('../../api/projects', () => ({
   projectsApi: { get: vi.fn(), references: vi.fn(), submitPriceDecision: vi.fn(), addReferences: vi.fn() },
 }))

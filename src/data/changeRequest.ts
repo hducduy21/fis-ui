@@ -1,0 +1,96 @@
+import type { ChangeRequestStatus, ProjectStage, ProjectStatus } from '../api/types'
+import { errorCodeOf, fieldErrorsOf } from './authRules'
+import type { TFn } from './i18n'
+
+/** Client mirror of `POST /api/projects/{id}/change-requests` (US-24); the server is authoritative. */
+export const CR_TITLE_MAX = 255
+export const CR_DESCRIPTION_MAX = 10000
+export const CR_FILES_MAX = 10
+export const CR_FILE_SIZE_MAX = 20 * 1024 * 1024
+export const CR_FILE_TYPES: readonly string[] = [
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'application/pdf',
+]
+export const CR_FILE_ACCEPT = '.png,.jpg,.jpeg,.pdf'
+
+export function canCreateChangeRequest(project: {
+  stage: ProjectStage
+  status: ProjectStatus
+}): boolean {
+  return (
+    (project.stage === 'BUILD' || project.stage === 'HANDOVER') &&
+    (project.status === 'ACTIVE' || project.status === 'COMPLETED')
+  )
+}
+
+/** Length as the server counts it: trimmed, in code points. */
+export function textLength(value: string): number {
+  return [...value.trim()].length
+}
+
+export interface ChangeRequestFieldErrors {
+  title?: string
+  description?: string
+}
+
+export function validateChangeRequestText(
+  title: string,
+  description: string,
+  t: TFn,
+): ChangeRequestFieldErrors {
+  const errors: ChangeRequestFieldErrors = {}
+  if (textLength(title) === 0) errors.title = t('cr.errors.titleRequired')
+  else if (textLength(title) > CR_TITLE_MAX) errors.title = t('cr.errors.titleTooLong')
+  if (textLength(description) === 0) errors.description = t('cr.errors.descriptionRequired')
+  else if (textLength(description) > CR_DESCRIPTION_MAX)
+    errors.description = t('cr.errors.descriptionTooLong')
+  return errors
+}
+
+/** The first problem with the chosen files (server order), or null. */
+export function changeRequestFilesError(files: readonly File[], t: TFn): string | null {
+  if (files.some((f) => f.size === 0)) return t('cr.errors.NO_FILES_PROVIDED')
+  if (files.length > CR_FILES_MAX) return t('cr.errors.TOO_MANY_FILES')
+  for (const file of files) {
+    if (file.size > CR_FILE_SIZE_MAX) return t('cr.errors.FILE_TOO_LARGE')
+    if (!CR_FILE_TYPES.includes(file.type)) return t('cr.errors.INVALID_FILE_TYPE')
+  }
+  return null
+}
+
+const FILE_CODES = ['NO_FILES_PROVIDED', 'TOO_MANY_FILES', 'FILE_TOO_LARGE', 'INVALID_FILE_TYPE']
+const FORM_CODES = [
+  'CHANGE_REQUEST_NOT_ALLOWED',
+  'PROJECT_CANCELLED',
+  'FILE_UPLOAD_FAILED',
+  'PROJECT_NOT_FOUND',
+  'FORBIDDEN_ACCESS',
+]
+
+export interface ChangeRequestSubmitErrors extends ChangeRequestFieldErrors {
+  files?: string
+  form?: string
+}
+
+/** Localized messages for a failed create, by `code`; the backend text is never shown. */
+export function changeRequestSubmitErrors(err: unknown, t: TFn): ChangeRequestSubmitErrors {
+  const code = errorCodeOf(err)
+  if (code === 'VALIDATION_ERROR') {
+    const fields = fieldErrorsOf(err)
+    const errors: ChangeRequestSubmitErrors = {}
+    if (fields.title) errors.title = t('cr.errors.titleInvalid')
+    if (fields.description) errors.description = t('cr.errors.descriptionInvalid')
+    if (errors.title || errors.description) return errors
+  }
+  if (code && FILE_CODES.includes(code)) return { files: t(`cr.errors.${code}`) }
+  if (code && FORM_CODES.includes(code)) return { form: t(`cr.errors.${code}`) }
+  return { form: t('cr.errors.generic') }
+}
+
+export const CR_STATUS_COLOR: Record<ChangeRequestStatus, string> = {
+  ACTIVE: 'var(--blue-600)',
+  REJECTED: 'var(--accent-amber)',
+  CANCELLED: 'var(--app-ink3)',
+}
