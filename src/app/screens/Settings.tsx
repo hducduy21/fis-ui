@@ -1,4 +1,5 @@
 import { useState, useRef, type JSX } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Card, Button, Ico, Avatar } from '../../components/shared'
 import { avatarUploadErrorMessage } from '../../data/uploadErrors'
 import { useAvatar } from '../../hooks/useAvatar'
@@ -14,7 +15,10 @@ const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
 type Tab = 'profile' | 'security' | 'notifications'
 
 export function ScreenSettings({ t }: { t: TFn }) {
-  const [tab, setTab] = useState<Tab>('profile')
+  // The tab lives in the URL: emails link to `/app/settings?tab=notifications`.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const tab: Tab = tabParam === 'security' || tabParam === 'notifications' ? tabParam : 'profile'
   const { profile, refetch: refetchProfile } = useUserProfile()
   const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id, profile?.avatarUrl)
 
@@ -103,7 +107,7 @@ export function ScreenSettings({ t }: { t: TFn }) {
             {TABS.map((tab_item) => {
               const active = tab === tab_item.k
               return (
-                <button key={tab_item.k} onClick={() => { setTab(tab_item.k); setSaveMsg('') }} style={{
+                <button key={tab_item.k} onClick={() => { setSearchParams(tab_item.k === 'profile' ? {} : { tab: tab_item.k }, { replace: true }); setSaveMsg('') }} style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
                   background: active ? 'var(--blue-50)' : 'transparent', color: active ? 'var(--blue-700)' : 'var(--app-ink)',
                   border: 'none', borderRadius: 8, fontFamily: 'inherit', fontSize: 13.5, fontWeight: active ? 600 : 500,
