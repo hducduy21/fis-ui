@@ -63,6 +63,18 @@ export const changeRequestsApi = {
       })
       .then((r) => r.data),
 
+  /** Retry of the appendix generation (admin). */
+  generateAppendix: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/appendix/generate`)
+      .then((r) => r.data),
+
+  /** Raw PDF bytes (not wrapped in ApiResponse). */
+  appendix: (crId: string) =>
+    apiClient
+      .get<Blob>(`/api/change-requests/${crId}/appendix`, { responseType: 'blob' })
+      .then((r) => r.data),
+
   /** Raw file bytes (not wrapped in ApiResponse). */
   attachment: (crId: string, attachmentId: string) =>
     apiClient

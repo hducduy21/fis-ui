@@ -26,6 +26,7 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_CR_CREATED: 'adminChangeRequest',
   CR_REJECTED: 'customerChangeRequest',
   CR_PRICE_ESTIMATED: 'customerChangeRequest',
+  CR_APPENDIX_READY: 'customerChangeRequest',
 }
 
 /**

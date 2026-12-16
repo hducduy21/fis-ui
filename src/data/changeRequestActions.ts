@@ -20,6 +20,11 @@ export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolea
   return step !== 'CONFIRM_CONTRACT_SIGNED'
 }
 
+/** The price is confirmed but the appendix PDF is not there yet. */
+export function isAwaitingAppendix({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'CONFIRM_PRICE_CONFIRMED' || step === 'CONFIRM_CONTRACT_GENERATING'
+}
+
 export const CR_PRICE_MAX = 9999999999.99
 
 export type CrPriceError = 'PRICE_NOT_POSITIVE' | 'PRICE_OUT_OF_RANGE' | 'INVALID_DEPOSIT'
@@ -52,6 +57,8 @@ const ACTION_CODES = [
   'INVALID_STEP',
   'CHANGE_REQUEST_CLOSED',
   'PROJECT_CANCELLED',
+  'APPENDIX_TEMPLATE_MISSING',
+  'CONTRACT_GENERATION_FAILED',
 ]
 
 /** These mean the CR changed since it was loaded: reload it. */

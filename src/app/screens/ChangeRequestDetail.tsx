@@ -6,6 +6,8 @@ import type { ChangeRequestDetail } from '../../api/types'
 import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
+import { AppendixGeneration } from '../../components/changeRequests/AppendixGeneration'
+import { AppendixSection } from '../../components/changeRequests/AppendixSection'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
 import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
@@ -75,7 +77,11 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
     t,
     reloading: loading,
     onStart: () => setFailure(null),
-    onUpdated: (next: ChangeRequestDetail) => setUpdated({ base: data, cr: next }),
+    onUpdated: (next: ChangeRequestDetail) => {
+      setUpdated({ base: data, cr: next })
+      // The appendix is generated after the action commits: the response can be one step behind.
+      if (next.step === 'CONFIRM_CONTRACT_GENERATING') refetch()
+    },
     onError: (err: unknown) => {
       setFailure({ crId, text: crActionError(err, t) })
       if (isStaleCrError(err)) refetch()
@@ -146,15 +152,19 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
               <Fragment key={cr.id}>
                 <AdminPricePanel cr={cr} {...actions} />
                 <AdminWorkflowActions cr={cr} {...actions} />
+                <AppendixGeneration cr={cr} {...actions} admin onRefresh={refetch} />
               </Fragment>
             ) : (
               <Fragment key={cr.id}>
                 <CustomerPriceReview cr={cr} {...actions} />
+                <AppendixGeneration cr={cr} {...actions} admin={false} onRefresh={refetch} />
                 <WithdrawAction cr={cr} {...actions} />
               </Fragment>
             )}
           </div>
         )}
+
+        {cr.appendixAvailable && <AppendixSection key={appendixVersion(cr)} cr={cr} t={t} />}
 
         <Card pad={20}>
           <h2 className="mt-0 mb-2 text-sm font-semibold text-(--app-ink)">
@@ -185,6 +195,11 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
       </div>
     </div>
   )
+}
+
+/** Changes whenever the stored PDF is rewritten, so the viewer fetches it again. */
+function appendixVersion(cr: ChangeRequestDetail) {
+  return [cr.id, cr.appendixGeneratedAt, cr.customerSignedAt, cr.fisSignedAt].join('|')
 }
 
 function ClosedNote({

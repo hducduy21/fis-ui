@@ -56,6 +56,7 @@ export type NotificationType =
   | 'ADMIN_CR_CREATED'
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
+  | 'CR_APPENDIX_READY'
 
 export interface ApiResult<T> {
   success: boolean
@@ -521,6 +522,11 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   projectName: string
   description: string
   attachments: ChangeRequestAttachment[]
+  appendixAvailable?: boolean
+  appendixGeneratedAt?: string | null
+  customerSignedAt?: string | null
+  identityVerifiedAt?: string | null
+  fisSignedAt?: string | null
   rejectionReason?: string | null
   rejectedAt?: string | null
   cancelReason?: string | null
