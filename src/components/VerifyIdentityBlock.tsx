@@ -24,8 +24,12 @@ export function VerifyIdentityBlock({ project, t, onUpdated }: Props) {
 
   const awaiting = isAwaitingIdentityVerification(project)
   // BUG-075 lesson: after a stale-page failure the refetched project is no longer awaiting; keep the error visible.
-  if (!awaiting) return error ? <ErrorAlert text={error} /> : null
   const verifiedAt = project.identityVerifiedAt
+  // BUG-084: after FIS signs the step moves on, but the verification time stays visible as an audit trail.
+  if (!awaiting) {
+    if (error) return <ErrorAlert text={error} />
+    return verifiedAt ? <VerifiedBadge time={verifiedAt} t={t} /> : null
+  }
 
   async function verify() {
     if (inFlight.current) return
@@ -46,16 +50,7 @@ export function VerifyIdentityBlock({ project, t, onUpdated }: Props) {
     }
   }
 
-  if (verifiedAt) {
-    return (
-      <div
-        role="status"
-        className="self-start rounded-full border border-emerald-600 px-3 py-1 text-[12.5px] font-semibold text-emerald-700"
-      >
-        {t('contractView.identity.verifiedAt', { time: formatVerifiedTime(verifiedAt) })}
-      </div>
-    )
-  }
+  if (verifiedAt) return <VerifiedBadge time={verifiedAt} t={t} />
 
   return (
     <div className="flex flex-col gap-2">
@@ -78,6 +73,17 @@ function ErrorAlert({ text }: { text: string }) {
   return (
     <div role="alert" className="text-[12.5px] text-red-600">
       {text}
+    </div>
+  )
+}
+
+function VerifiedBadge({ time, t }: { time: string; t: TFn }) {
+  return (
+    <div
+      role="status"
+      className="self-start rounded-full border border-emerald-600 px-3 py-1 text-[12.5px] font-semibold text-emerald-700"
+    >
+      {t('contractView.identity.verifiedAt', { time: formatVerifiedTime(time) })}
     </div>
   )
 }

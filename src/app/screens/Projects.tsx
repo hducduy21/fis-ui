@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useNavigate, useParams, Navigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
@@ -133,6 +133,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   const [uploadingRefs, setUploadingRefs] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const refFileInputRef = useRef<HTMLInputElement>(null)
+  const uploadErrorRef = useRef<HTMLDivElement>(null)
+  // BUG-077: the references card sits below the fold on a tall page; bring the error into view.
+  useEffect(() => {
+    if (uploadError) uploadErrorRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [uploadError])
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
 
@@ -381,7 +386,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               </button>
             </div>
             {uploadError && (
-              <div role="alert" style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
+              <div ref={uploadErrorRef} role="alert" style={{ padding: '8px 20px 0', fontSize: 12, color: '#DC2626' }}>{uploadError}</div>
             )}
             <div style={{ padding: '8px 0' }}>
               {refsLoading ? (

@@ -63,6 +63,25 @@ describe('VerifyIdentityBlock', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('keeps the verified time after FIS signed (BUG-084)', () => {
+    render(
+      <VerifyIdentityBlock
+        project={project({ step: 'CONFIRM_CONTRACT_SIGNED', identityVerifiedAt: '2026-12-15T03:00:00Z' })}
+        t={t}
+        onUpdated={onUpdated}
+      />,
+    )
+    expect(screen.getByRole('status').textContent).toContain('Identity verified')
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('shows nothing outside the identity step when never verified', () => {
+    const { container } = render(
+      <VerifyIdentityBlock project={project({ step: 'CONFIRM_CONTRACT_SIGNED' })} t={t} onUpdated={onUpdated} />,
+    )
+    expect(container.textContent).toBe('')
+  })
+
   it('click calls the endpoint once even on double click and reports the project', async () => {
     const updated = project({ identityVerifiedAt: '2026-12-15T03:00:00Z' })
     verify.mockResolvedValue({ success: true, message: '', data: updated })
