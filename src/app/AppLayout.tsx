@@ -6,6 +6,7 @@ import { useUserProfile } from '../auth/UserProfileContext'
 import { useAvatar } from '../hooks/useAvatar'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
+import { UnreadBadge } from '../components/notifications/UnreadBadge'
 
 type NavKey = 'dashboard' | 'projects' | 'payments' | 'notifications' | 'settings'
 
@@ -113,9 +114,7 @@ export function Sidebar({
               {it.badge && (
                 <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', background: 'var(--blue-600)', color: '#fff', borderRadius: 4, letterSpacing: '.04em' }}>{it.badge}</span>
               )}
-              {(it.count ?? 0) > 0 && (
-                <span style={{ fontSize: 11, fontWeight: 700, minWidth: 18, height: 18, padding: '0 5px', background: 'var(--accent-rose)', color: '#fff', borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{it.count}</span>
-              )}
+              <UnreadBadge count={it.count ?? 0} label={t('notif.unread', { n: it.count ?? 0 })} />
             </button>
           )
         })}
@@ -153,10 +152,10 @@ export function Sidebar({
 }
 
 export function Topbar({
-  title, sub, breadcrumbs, actions, unread, onBell, searchPlaceholder, dark, lang, setLang, onMenuOpen,
+  title, sub, breadcrumbs, actions, unread, onBell, bellLabel, searchPlaceholder, dark, lang, setLang, onMenuOpen,
 }: {
   title: string; sub?: string; breadcrumbs?: string[]
-  actions?: ReactNode; unread: number; onBell: () => void; searchPlaceholder?: string; dark?: boolean
+  actions?: ReactNode; unread: number; onBell: () => void; bellLabel?: string; searchPlaceholder?: string; dark?: boolean
   lang: AppLang; setLang: (l: AppLang) => void
   onMenuOpen?: () => void
 }) {
@@ -209,7 +208,7 @@ export function Topbar({
 
       <LangSwitch lang={lang} setLang={setLang} dark={dark ?? false} />
 
-      <button onClick={onBell} style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: `1px solid ${dark ? 'rgba(255,255,255,.12)' : 'var(--app-border)'}`, color: dark ? 'rgba(255,255,255,.7)' : 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+      <button onClick={onBell} aria-label={bellLabel} style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: `1px solid ${dark ? 'rgba(255,255,255,.12)' : 'var(--app-border)'}`, color: dark ? 'rgba(255,255,255,.7)' : 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
         <Ico.bell style={{ fontSize: 16 }} />
         {unread > 0 && <span style={{ position: 'absolute', top: 6, right: 7, width: 8, height: 8, borderRadius: 4, background: 'var(--accent-rose)', boxShadow: `0 0 0 2px ${dark ? 'rgba(10,14,26,.85)' : 'var(--app-bg)'}` }} />}
       </button>

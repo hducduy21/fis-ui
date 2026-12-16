@@ -1,10 +1,15 @@
 import { apiClient } from './client'
-import type { ApiResult, NotificationResponse } from './types'
+import type { ApiResult, NotificationResponse, NotificationUnreadCountResponse } from './types'
 
 export const notificationsApi = {
   list: () =>
     apiClient
       .get<ApiResult<NotificationResponse[]>>('/api/notifications')
+      .then((r) => r.data),
+
+  unreadCount: () =>
+    apiClient
+      .get<ApiResult<NotificationUnreadCountResponse>>('/api/notifications/unread-count')
       .then((r) => r.data),
 
   markRead: (id: string) =>

@@ -30,7 +30,7 @@ import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
-import { notificationsApi } from './api/notifications'
+import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
@@ -110,8 +110,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const t = makeT(lang)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const { data: notifications, refetch: refetchNotifs } = useAsync(notificationsApi.list)
-  const unread = notifications?.filter((n) => !n.read).length ?? 0
+  const { count: unread, refetch: refetchNotifs } = useUnreadCount()
 
   const { profile, loading: profileLoading, refetch: refetchProfile } = useUserProfile()
   const [consentAccepted, setConsentAccepted] = useState(false)
@@ -164,6 +163,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
           lang={lang}
           setLang={setLang}
           onBell={() => navigate('/app/notifications')}
+          bellLabel={t('nav.notifications')}
           onMenuOpen={() => setMobileMenuOpen(true)}
           actions={
             routeKey === 'dashboard' ? (

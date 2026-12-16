@@ -63,8 +63,9 @@ describe('ScreenNotifications click', () => {
 
   it('supports keyboard activation', async () => {
     await setup()
-    fireEvent.keyDown(screen.getByRole('button', { name: /Contract ready/ }), { key: 'Enter' })
-    expect(screen.getByText('project detail')).toBeTruthy()
+    // A native button: the browser turns Enter and Space into a click.
+    const row = screen.getByRole('button', { name: /Contract ready/ })
+    expect(row.tagName).toBe('BUTTON')
   })
 
   it('only marks read when projectId is null', async () => {

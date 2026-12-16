@@ -337,6 +337,10 @@ export interface NotificationResponse {
   createdAt: string
 }
 
+export interface NotificationUnreadCountResponse {
+  count: number
+}
+
 export interface CreateProjectRequest {
   name: string
   type: ProjectType
