@@ -19,18 +19,26 @@ const COLOR_BY_KIND: Record<NotificationKind, string> = {
   GENERAL: 'var(--stage-handover)',
 }
 
+const CHIP =
+  'inline-flex max-w-full items-center gap-1.5 rounded-md border border-(--app-border) px-2 py-0.5 text-[11.5px] text-(--app-ink2)'
+
 export function NotificationRow({
   t,
   notification: n,
   onOpen,
+  showCustomer = false,
 }: {
   t: TFn
   notification: NotificationResponse
   /** Absent when a click would do nothing (already read, nowhere to go). */
   onOpen?: () => void
+  /** Admin list: also show the customer name and project code. */
+  showCustomer?: boolean
 }) {
   const unread = !n.read
   const { title, body } = notificationText(n, t)
+  const customer = showCustomer ? n.customerName : null
+  const project = [showCustomer ? n.projectCode : null, n.projectName].filter(Boolean).join(' · ')
   const color = COLOR_BY_KIND[n.kind] ?? 'var(--app-ink3)'
   const className = `flex w-full items-start gap-3.5 rounded-xl border px-4 py-4 text-left font-[inherit] ${
     unread
@@ -65,10 +73,20 @@ export function NotificationRow({
           </span>
         </span>
         <span className="block text-[13px] leading-normal text-(--app-ink2)">{body}</span>
-        {n.projectName && (
-          <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-md border border-(--app-border) px-2 py-0.5 text-[11.5px] text-(--app-ink2)">
-            <Ico.folder style={{ fontSize: 11, flexShrink: 0 }} />
-            <span className="min-w-0">{n.projectName}</span>
+        {(project || customer) && (
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {customer && (
+              <span className={CHIP}>
+                <Ico.user style={{ fontSize: 11, flexShrink: 0 }} />
+                <span className="min-w-0">{customer}</span>
+              </span>
+            )}
+            {project && (
+              <span className={CHIP}>
+                <Ico.folder style={{ fontSize: 11, flexShrink: 0 }} />
+                <span className="min-w-0">{project}</span>
+              </span>
+            )}
           </span>
         )}
       </span>

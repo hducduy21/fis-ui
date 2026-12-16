@@ -415,6 +415,7 @@ const APP_I18N = {
       markAllRead: 'Mark all as read',
       emptyTitle: 'No notifications yet',
       emptyMsg: 'Updates about your projects and invoices appear here.',
+      emptyMsgAdmin: 'Customer actions on projects and payments appear here.',
       emptyUnreadTitle: 'All caught up!',
       emptyUnreadMsg: 'You have no unread notifications.',
       loadError: 'Could not load your notifications.',
@@ -778,7 +779,7 @@ const APP_I18N = {
       fixErrors: 'Please fix the highlighted fields.',
     },
     admin: {
-      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments' },
+      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications' },
       roleLabel: 'Administrator',
       topbar: {
         search: 'Search projects, clients…',
@@ -787,6 +788,7 @@ const APP_I18N = {
         clients: { title: 'Clients', sub: 'Accounts and lifetime value' },
         messages: { title: 'Messages', sub: 'Reply to customers across projects and support' },
         payments: { title: 'Payments', sub: 'Invoices, balances and collection history' },
+        notifications: { title: 'Notifications', sub: 'Customer actions on your projects' },
       },
       dash: {
         greeting: 'Hi',
@@ -1522,6 +1524,7 @@ const APP_I18N = {
       markAllRead: 'Đánh dấu tất cả đã đọc',
       emptyTitle: 'Chưa có thông báo nào',
       emptyMsg: 'Cập nhật về dự án và hoá đơn của bạn sẽ hiện ở đây.',
+      emptyMsgAdmin: 'Thao tác của khách hàng về dự án và thanh toán sẽ hiện ở đây.',
       emptyUnreadTitle: 'Đã đọc hết rồi!',
       emptyUnreadMsg: 'Bạn không có thông báo chưa đọc.',
       loadError: 'Không tải được thông báo.',
@@ -1882,7 +1885,7 @@ const APP_I18N = {
       fixErrors: 'Vui lòng sửa các trường được đánh dấu.',
     },
     admin: {
-      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán' },
+      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo' },
       roleLabel: 'Quản trị viên',
       topbar: {
         search: 'Tìm dự án, khách hàng…',
@@ -1891,6 +1894,7 @@ const APP_I18N = {
         clients: { title: 'Khách hàng', sub: 'Tài khoản và giá trị theo khách hàng' },
         messages: { title: 'Tin nhắn', sub: 'Trả lời khách hàng theo dự án và hỗ trợ' },
         payments: { title: 'Thanh toán', sub: 'Hoá đơn, công nợ và lịch sử thu' },
+        notifications: { title: 'Thông báo', sub: 'Thao tác của khách hàng trên các dự án' },
       },
       dash: {
         greeting: 'Chào',

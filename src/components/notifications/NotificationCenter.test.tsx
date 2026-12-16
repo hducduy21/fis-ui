@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { notificationsApi } from '../../api/notifications'
 import type { NotificationResponse } from '../../api/types'
@@ -27,12 +28,9 @@ const ok = <T,>(data: T) => ({ success: true, message: '', data })
 
 function setup(onChange = vi.fn()) {
   render(
-    <NotificationCenter
-      t={makeT('en')}
-      hasTarget={() => false}
-      onOpen={vi.fn()}
-      onChange={onChange}
-    />,
+    <MemoryRouter>
+      <NotificationCenter t={makeT('en')} area="app" onChange={onChange} />
+    </MemoryRouter>,
   )
   return onChange
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { NotificationResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { notificationTarget } from '../../data/notificationTarget'
 import { useNotificationList } from '../../hooks/useNotificationList'
 import { LoadError } from '../LoadError'
 import { Card, Ico } from '../shared'
@@ -11,17 +13,16 @@ type Filter = 'all' | 'unread'
 /** Notification list with All / Unread tabs and mark read, shared by the customer and admin pages. */
 export function NotificationCenter({
   t,
-  hasTarget,
-  onOpen,
+  area,
   onChange,
 }: {
   t: TFn
-  hasTarget: (n: NotificationResponse) => boolean
-  onOpen: (n: NotificationResponse) => void
+  area: 'app' | 'admin'
   /** Called after a successful mark-read, to refresh the badge. */
   onChange?: () => void
 }) {
   const [filter, setFilter] = useState<Filter>('all')
+  const navigate = useNavigate()
   const { items, loading, failed, refetch, markError, markRead, markAllRead } =
     useNotificationList(onChange)
 
@@ -53,7 +54,8 @@ export function NotificationCenter({
 
   function open(n: NotificationResponse) {
     if (!n.read) void markRead(n.id)
-    onOpen(n)
+    const to = notificationTarget(n, area)
+    if (to) navigate(to)
   }
 
   return (
@@ -102,7 +104,9 @@ export function NotificationCenter({
           <div className="text-center text-(--app-ink2)">
             <Ico.bell style={{ fontSize: 28, display: 'block', margin: '0 auto 12px' }} />
             <div className="text-sm font-semibold">{t(`notif.${emptyKey}Title`)}</div>
-            <div className="mt-1 text-[13px]">{t(`notif.${emptyKey}Msg`)}</div>
+            <div className="mt-1 text-[13px]">
+              {t(`notif.${emptyKey}Msg${area === 'admin' && emptyKey === 'empty' ? 'Admin' : ''}`)}
+            </div>
           </div>
         </Card>
       ) : (
@@ -112,7 +116,8 @@ export function NotificationCenter({
               <NotificationRow
                 t={t}
                 notification={n}
-                onOpen={!n.read || hasTarget(n) ? () => open(n) : undefined}
+                showCustomer={area === 'admin'}
+                onOpen={!n.read || notificationTarget(n, area) !== null ? () => open(n) : undefined}
               />
             </li>
           ))}

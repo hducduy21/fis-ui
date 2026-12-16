@@ -1,13 +1,14 @@
 import type { ReactNode, JSX } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { FisLockup, Avatar, Ico, LangSwitch } from '../components/shared'
+import { UnreadBadge } from '../components/notifications/UnreadBadge'
 import { useAuth } from '../auth/AuthContext'
 import { useUserProfile } from '../auth/UserProfileContext'
 import { useAvatar } from '../hooks/useAvatar'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
-type AdminNavKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments'
+type AdminNavKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications'
 
 const NAV_PATHS: Record<AdminNavKey, string> = {
   dashboard: '/admin/dashboard',
@@ -15,10 +16,11 @@ const NAV_PATHS: Record<AdminNavKey, string> = {
   clients: '/admin/clients',
   messages: '/admin/messages',
   payments: '/admin/payments',
+  notifications: '/admin/notifications',
 }
 
 export function AdminSidebar({
-  dark, t, onLogout, mobileOpen, onClose, activeProjectCount, totalClientCount, overdueInvoiceCount,
+  dark, t, onLogout, mobileOpen, onClose, activeProjectCount, totalClientCount, overdueInvoiceCount, unreadCount,
 }: {
   dark: boolean
   t: TFn
@@ -28,6 +30,7 @@ export function AdminSidebar({
   activeProjectCount: number
   totalClientCount: number
   overdueInvoiceCount: number
+  unreadCount: number
 }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -41,12 +44,13 @@ export function AdminSidebar({
 
   const isActive = (key: AdminNavKey) => pathname.startsWith(NAV_PATHS[key])
 
-  const items: { key: AdminNavKey; labelKey: string; icon: JSX.Element; badge?: number; count?: number }[] = [
+  const items: { key: AdminNavKey; labelKey: string; icon: JSX.Element; badge?: number; count?: number; unread?: number }[] = [
     { key: 'dashboard', labelKey: 'admin.nav.dashboard', icon: <Ico.home /> },
     { key: 'projects', labelKey: 'admin.nav.projects', icon: <Ico.folder />, badge: activeProjectCount },
     { key: 'clients', labelKey: 'admin.nav.clients', icon: <Ico.users />, badge: totalClientCount },
     { key: 'messages', labelKey: 'admin.nav.messages', icon: <Ico.msg /> },
     { key: 'payments', labelKey: 'admin.nav.payments', icon: <Ico.card />, count: overdueInvoiceCount },
+    { key: 'notifications', labelKey: 'admin.nav.notifications', icon: <Ico.bell />, unread: unreadCount },
   ]
 
   return (
@@ -96,6 +100,7 @@ export function AdminSidebar({
             }}>
               <span style={{ fontSize: 18, display: 'inline-flex', opacity: active ? 1 : 0.7 }}>{it.icon}</span>
               <span style={{ flex: 1 }}>{t(it.labelKey)}</span>
+              <UnreadBadge count={it.unread ?? 0} label={t('notif.unread', { n: it.unread ?? 0 })} />
               {(it.count ?? 0) > 0 && (
                 <span style={{ fontSize: 11, fontWeight: 700, minWidth: 18, height: 18, padding: '0 5px', background: 'var(--accent-rose)', color: '#fff', borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{it.count}</span>
               )}

@@ -19,6 +19,7 @@ import { ScreenAdminProjectDetail } from './app/screens/admin/ProjectDetail'
 import { ScreenAdminClients } from './app/screens/admin/Clients'
 import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
+import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { Sidebar, Topbar } from './app/AppLayout'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
@@ -63,13 +64,14 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments'
+type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
   if (pathname.startsWith('/admin/clients')) return 'clients'
   if (pathname.startsWith('/admin/messages')) return 'messages'
   if (pathname.startsWith('/admin/payments')) return 'payments'
+  if (pathname.startsWith('/admin/notifications')) return 'notifications'
   return 'dashboard'
 }
 
@@ -210,6 +212,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const { data: dashboard } = useAsync(adminApi.dashboard)
+  const { count: unread, refetch: refetchUnread } = useUnreadCount()
 
   async function handleLogout() {
     await logout()
@@ -234,6 +237,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
         activeProjectCount={dashboard?.activeProjectCount ?? 0}
         totalClientCount={dashboard?.clientCount ?? 0}
         overdueInvoiceCount={0}
+        unreadCount={unread}
       />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <AdminTopbar
@@ -265,6 +269,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
+            <Route path="notifications" element={<ScreenAdminNotifications t={t} onMarkRead={refetchUnread} />} />
             <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>
