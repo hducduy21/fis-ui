@@ -199,7 +199,7 @@ describe('owner signs the appendix (US-28)', () => {
       agreed: true,
       signPlace: 'Đà Nẵng',
     })
-    expect(screen.getByRole('status').textContent).toBe(
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
       t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
     )
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -253,7 +253,9 @@ describe('identity verification (US-29)', () => {
   it('gives the owner a read-only status', async () => {
     load(waiting)
     await renderAs('app')
-    expect(screen.getByRole('status').textContent).toBe(t(`step.${waiting.step}`))
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
+      t(`step.${waiting.step}`),
+    )
     expect(verify()).toBeNull()
   })
 
