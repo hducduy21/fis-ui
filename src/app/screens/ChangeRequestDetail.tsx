@@ -168,7 +168,8 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
           </div>
         )}
 
-        {area === 'admin' && <AppendixIdentity key={cr.id} cr={cr} {...actions} />}
+        {/* Sibling keys must differ: duplicates leave stale copies of a block (BUG-089). */}
+        {area === 'admin' && <AppendixIdentity key={`identity-${cr.id}`} cr={cr} {...actions} />}
         {area === 'admin' && <AppendixFisSign key={`fis-${cr.id}`} cr={cr} {...actions} />}
         <AppendixSignedInfo cr={cr} t={t} area={area} />
 
@@ -223,7 +224,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
           </dl>
         </Card>
 
-        <ChangeRequestAttachments key={cr.id} crId={cr.id} attachments={cr.attachments} t={t} />
+        <ChangeRequestAttachments key={`files-${cr.id}`} crId={cr.id} attachments={cr.attachments} t={t} />
       </div>
     </div>
   )
