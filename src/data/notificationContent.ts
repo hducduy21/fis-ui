@@ -47,6 +47,7 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
     days,
     date: due ? formatUiDate(due, t) : undefined,
     contract: p.contractNumber,
+    code: p.crCode,
     invoice: p.invoiceNumber,
     kind: label('invoiceKind', p.invoiceKind, t),
     stage: label('stage', p.stage, t),

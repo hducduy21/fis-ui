@@ -1,6 +1,6 @@
 import type { NotificationResponse, NotificationType } from '../api/types'
 
-type Destination = 'customerProject' | 'customerPayments' | 'adminProject' | 'adminPayments'
+type Destination = 'customerProject' | 'customerPayments' | 'adminProject' | 'adminPayments' | 'adminChangeRequest'
 
 const DESTINATION: Record<NotificationType, Destination> = {
   PRICE_ESTIMATED: 'customerProject',
@@ -17,6 +17,7 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_RE_ESTIMATE_REQUESTED: 'adminProject',
   ADMIN_CUSTOMER_SIGNED: 'adminProject',
   ADMIN_PAYMENT_RECEIVED: 'adminPayments',
+  ADMIN_CR_CREATED: 'adminChangeRequest',
 }
 
 /**
@@ -34,6 +35,11 @@ export function notificationTarget(n: NotificationResponse, area: 'app' | 'admin
       return project('admin')
     case 'adminPayments':
       return '/admin/payments'
+    case 'adminChangeRequest': {
+      const crId = n.params?.changeRequestId
+      const base = project('admin')
+      return base && crId ? `${base}/change-requests/${encodeURIComponent(crId)}` : base
+    }
     default:
       return project(area) ?? (n.kind === 'PAYMENT' ? `/${area}/payments` : null)
   }

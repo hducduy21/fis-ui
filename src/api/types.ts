@@ -53,6 +53,7 @@ export type NotificationType =
   | 'ADMIN_RE_ESTIMATE_REQUESTED'
   | 'ADMIN_CUSTOMER_SIGNED'
   | 'ADMIN_PAYMENT_RECEIVED'
+  | 'ADMIN_CR_CREATED'
 
 export interface ApiResult<T> {
   success: boolean
@@ -501,4 +502,27 @@ export interface ChangeRequestSummary {
   price?: number | null
   deposit: number
   createdAt: string
+}
+
+export interface ChangeRequestAttachment {
+  id: string
+  name: string
+  contentType: string
+  kind: 'image' | 'pdf'
+  /** Bytes. */
+  fileSize: number
+}
+
+/** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
+export interface ChangeRequestDetail extends ChangeRequestSummary {
+  projectCode: string
+  projectName: string
+  description: string
+  attachments: ChangeRequestAttachment[]
+  rejectionReason?: string | null
+  rejectedAt?: string | null
+  cancelReason?: string | null
+  cancelledAt?: string | null
+  /** True when the project is CANCELLED: viewable, every action refused. */
+  projectCancelled: boolean
 }

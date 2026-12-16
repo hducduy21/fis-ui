@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ChangeRequestSummary } from './types'
+import type { ApiResult, ChangeRequestDetail, ChangeRequestSummary } from './types'
 
 export interface NewChangeRequest {
   title: string
@@ -19,9 +19,22 @@ export const changeRequestsApi = {
     form.append('description', description)
     files.forEach((file) => form.append('files', file))
     return apiClient
-      .post<ApiResult<ChangeRequestSummary>>(`/api/projects/${projectId}/change-requests`, form, {
+      .post<ApiResult<ChangeRequestDetail>>(`/api/projects/${projectId}/change-requests`, form, {
         headers: { 'Content-Type': undefined },
       })
       .then((r) => r.data)
   },
+
+  get: (crId: string) =>
+    apiClient
+      .get<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}`)
+      .then((r) => r.data),
+
+  /** Raw file bytes (not wrapped in ApiResponse). */
+  attachment: (crId: string, attachmentId: string) =>
+    apiClient
+      .get<Blob>(`/api/change-requests/${crId}/attachments/${attachmentId}`, {
+        responseType: 'blob',
+      })
+      .then((r) => r.data),
 }

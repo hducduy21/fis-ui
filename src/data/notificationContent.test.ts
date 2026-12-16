@@ -32,6 +32,7 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_RE_ESTIMATE_REQUESTED: amount,
   ADMIN_CUSTOMER_SIGNED: { contractNumber: 'C-1' },
   ADMIN_PAYMENT_RECEIVED: invoice,
+  ADMIN_CR_CREATED: { crCode: 'CR-01', changeRequestId: 'c1' },
 }
 const TYPES = Object.keys(PARAMS) as NotificationType[]
 
@@ -94,10 +95,18 @@ describe('notificationTarget', () => {
     ADMIN_RE_ESTIMATE_REQUESTED: '/admin/projects/p1',
     ADMIN_CUSTOMER_SIGNED: '/admin/projects/p1',
     ADMIN_PAYMENT_RECEIVED: '/admin/payments',
+    ADMIN_CR_CREATED: '/admin/projects/p1/change-requests/c1',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {
-    expect(notificationTarget({ ...base, type }, 'app')).toBe(EXPECTED[type])
+    expect(notificationTarget({ ...base, type, params: PARAMS[type] }, 'app')).toBe(EXPECTED[type])
+  })
+
+  it('names the CR and falls back to the project without its id', () => {
+    const n = { ...base, type: 'ADMIN_CR_CREATED' as const, params: { crCode: 'CR-02' } }
+    expect(notificationText(n, makeT('vi')).title).toBe('Yêu cầu thay đổi mới CR-02')
+    expect(notificationText(n, makeT('en')).body).toBe('A customer submitted change request CR-02.')
+    expect(notificationTarget(n, 'admin')).toBe('/admin/projects/p1')
   })
 
   it('handles old rows', () => {
