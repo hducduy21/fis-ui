@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import type { NotificationResponse, NotificationType } from '../api/types'
+import { makeT } from './i18n'
+import { notificationText } from './notificationContent'
+import { notificationTarget } from './notificationTarget'
+
+const base: NotificationResponse = {
+  id: 'n1',
+  title: 'Stored title',
+  body: 'Stored body',
+  kind: 'GENERAL',
+  projectName: null,
+  projectId: 'p1',
+  read: false,
+  createdAt: '2026-12-01T00:00:00Z',
+}
+const amount = { amount: '50000000.00', currency: 'VND' }
+const invoice = { ...amount, invoiceNumber: 'INV-1', dueDate: '2026-12-20' }
+
+const PARAMS: Record<NotificationType, Record<string, string>> = {
+  PRICE_ESTIMATED: { ...amount, developmentDays: '30', revision: 'false' },
+  CONTRACT_READY: { contractNumber: 'C-1' },
+  CONTRACT_SIGNED: { contractNumber: 'C-1' },
+  STAGE_ADVANCED: { stage: 'HANDOVER' },
+  PROJECT_STATUS_CHANGED: { status: 'COMPLETED' },
+  INVOICE_CREATED: { ...invoice, invoiceKind: 'DEPOSIT' },
+  PAYMENT_RECEIVED: invoice,
+  INVOICE_DUE_SOON: { ...invoice, daysLeft: '3' },
+  INVOICE_OVERDUE: { ...invoice, daysOverdue: '7' },
+  ADMIN_PROJECT_CREATED: {},
+  ADMIN_PRICE_CONFIRMED: amount,
+  ADMIN_RE_ESTIMATE_REQUESTED: amount,
+  ADMIN_CUSTOMER_SIGNED: { contractNumber: 'C-1' },
+  ADMIN_PAYMENT_RECEIVED: invoice,
+}
+const TYPES = Object.keys(PARAMS) as NotificationType[]
+
+describe('notificationText', () => {
+  it.each(TYPES)('renders %s in both languages', (type) => {
+    for (const lang of ['vi', 'en'] as const) {
+      const text = notificationText({ ...base, type, params: PARAMS[type] }, makeT(lang))
+      expect(text.title).not.toBe('Stored title')
+      expect(`${text.title} ${text.body}`).not.toMatch(/\{|notif\./)
+    }
+  })
+
+  const render = (type: NotificationType, params: Record<string, string>, lang: 'vi' | 'en') =>
+    notificationText({ ...base, type, params }, makeT(lang))
+
+  it('formats money and dates per language', () => {
+    expect(render('INVOICE_DUE_SOON', PARAMS.INVOICE_DUE_SOON, 'vi').body).toBe(
+      'Hoá đơn INV-1: 50.000.000 VND, đến hạn 20/12/2026 (còn 3 ngày).',
+    )
+    expect(render('INVOICE_DUE_SOON', PARAMS.INVOICE_DUE_SOON, 'en').body).toBe(
+      'Invoice INV-1: 50,000,000 VND, due 20 Dec 2026 (in 3 days).',
+    )
+    const usd = { amount: '2000.00', currency: 'USD' }
+    expect(render('ADMIN_PRICE_CONFIRMED', usd, 'en').body).toContain('2,000.00 USD')
+  })
+
+  it('uses the revision, due-today and singular variants', () => {
+    const revised = { ...PARAMS.PRICE_ESTIMATED, revision: 'true' }
+    expect(render('PRICE_ESTIMATED', revised, 'en').title).toBe('Your price estimate was updated')
+    expect(render('INVOICE_DUE_SOON', { ...invoice, daysLeft: '0' }, 'en').body).toContain('today')
+    expect(render('INVOICE_OVERDUE', { ...invoice, daysOverdue: '1' }, 'en').body).toContain(
+      '(1 day overdue)',
+    )
+  })
+
+  it('keeps the stored text for old rows, unknown types and unusable params', () => {
+    const t = makeT('vi')
+    const stored = { title: 'Stored title', body: 'Stored body' }
+    expect(notificationText(base, t)).toEqual(stored)
+    expect(notificationText({ ...base, type: null, params: null }, t)).toEqual(stored)
+    expect(notificationText({ ...base, type: 'NEW_TYPE' as NotificationType }, t)).toEqual(stored)
+    expect(notificationText({ ...base, type: 'CONTRACT_READY', params: {} }, t)).toEqual(stored)
+    expect(render('STAGE_ADVANCED', { stage: 'UNKNOWN' }, 'vi')).toEqual(stored)
+  })
+})
+
+describe('notificationTarget', () => {
+  const EXPECTED: Record<NotificationType, string> = {
+    PRICE_ESTIMATED: '/app/projects/p1',
+    CONTRACT_READY: '/app/projects/p1',
+    CONTRACT_SIGNED: '/app/projects/p1',
+    STAGE_ADVANCED: '/app/projects/p1',
+    PROJECT_STATUS_CHANGED: '/app/projects/p1',
+    INVOICE_CREATED: '/app/payments',
+    PAYMENT_RECEIVED: '/app/payments',
+    INVOICE_DUE_SOON: '/app/payments',
+    INVOICE_OVERDUE: '/app/payments',
+    ADMIN_PROJECT_CREATED: '/admin/projects/p1',
+    ADMIN_PRICE_CONFIRMED: '/admin/projects/p1',
+    ADMIN_RE_ESTIMATE_REQUESTED: '/admin/projects/p1',
+    ADMIN_CUSTOMER_SIGNED: '/admin/projects/p1',
+    ADMIN_PAYMENT_RECEIVED: '/admin/payments',
+  }
+
+  it.each(TYPES)('opens the page for %s', (type) => {
+    expect(notificationTarget({ ...base, type }, 'app')).toBe(EXPECTED[type])
+  })
+
+  it('handles old rows', () => {
+    expect(notificationTarget(base, 'app')).toBe('/app/projects/p1')
+    expect(notificationTarget(base, 'admin')).toBe('/admin/projects/p1')
+    expect(notificationTarget({ ...base, projectId: null, kind: 'PAYMENT' }, 'app')).toBe(
+      '/app/payments',
+    )
+    expect(notificationTarget({ ...base, projectId: null }, 'app')).toBeNull()
+  })
+})

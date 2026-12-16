@@ -45,7 +45,15 @@ export function relativeTime(iso: string, t?: TFn): string {
   const d = Math.floor(h / 24)
   if (d === 1) return t ? t('time.yesterday') : 'Yesterday'
   if (d < 7) return t ? t('time.daysAgo', { n: d }) : `${d} days ago`
-  return parseServerDate(iso).toLocaleDateString()
+  const date = parseServerDate(iso)
+  return t ? formatUiDate(date, t) : date.toLocaleDateString()
+}
+
+/** `20/12/2026` in Vietnamese, `20 Dec 2026` in English. */
+export function formatUiDate(date: Date, t: TFn): string {
+  const month = t('notif.lang') === 'en' ? 'short' : '2-digit'
+  const day = month === 'short' ? 'numeric' : '2-digit'
+  return new Intl.DateTimeFormat('en-GB', { day, month, year: 'numeric' }).format(date)
 }
 
 export function getTypeLabel(type: ProjectType, t: TFn): string {

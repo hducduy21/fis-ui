@@ -1,6 +1,7 @@
 import type { JSX } from 'react'
 import type { NotificationKind, NotificationResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { notificationText } from '../../data/notificationContent'
 import { relativeTime } from '../../data/utils'
 import { Ico } from '../shared'
 
@@ -29,6 +30,7 @@ export function NotificationRow({
   onOpen?: () => void
 }) {
   const unread = !n.read
+  const { title, body } = notificationText(n, t)
   const color = COLOR_BY_KIND[n.kind] ?? 'var(--app-ink3)'
   const className = `flex w-full items-start gap-3.5 rounded-xl border px-4 py-4 text-left font-[inherit] ${
     unread
@@ -50,7 +52,7 @@ export function NotificationRow({
           <span
             className={`min-w-0 text-[13.5px] leading-snug text-(--app-ink) ${unread ? 'font-bold' : 'font-medium'}`}
           >
-            {n.title}
+            {title}
           </span>
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11.5px] text-(--app-ink2)">
             {relativeTime(n.createdAt, t)}
@@ -62,7 +64,7 @@ export function NotificationRow({
             )}
           </span>
         </span>
-        <span className="block text-[13px] leading-normal text-(--app-ink2)">{n.body}</span>
+        <span className="block text-[13px] leading-normal text-(--app-ink2)">{body}</span>
         {n.projectName && (
           <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-md border border-(--app-border) px-2 py-0.5 text-[11.5px] text-(--app-ink2)">
             <Ico.folder style={{ fontSize: 11, flexShrink: 0 }} />

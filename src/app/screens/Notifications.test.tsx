@@ -32,6 +32,7 @@ async function setup(over: Partial<NotificationResponse> = {}) {
       <Routes>
         <Route path="/app/notifications" element={<ScreenNotifications t={makeT('en')} />} />
         <Route path="/app/projects/:id" element={<div>project detail</div>} />
+        <Route path="/app/payments" element={<div>payments page</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -78,5 +79,30 @@ describe('ScreenNotifications click', () => {
     vi.mocked(notificationsApi.markRead).mockRejectedValue(new Error('x'))
     fireEvent.click(await setup({ projectId: null }))
     expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  it('opens payments for a payment row, with text in the UI language', async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValue({
+      success: true,
+      message: '',
+      data: [
+        {
+          ...base,
+          type: 'PAYMENT_RECEIVED',
+          kind: 'PAYMENT',
+          params: { invoiceNumber: 'INV-1', amount: '10.00', currency: 'USD' },
+        },
+      ],
+    })
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<ScreenNotifications t={makeT('en')} />} />
+          <Route path="/app/payments" element={<div>payments page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /Payment received/ }))
+    expect(screen.getByText('payments page')).toBeTruthy()
   })
 })
