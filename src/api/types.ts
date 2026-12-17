@@ -53,6 +53,11 @@ export type NotificationType =
   | 'ADMIN_RE_ESTIMATE_REQUESTED'
   | 'ADMIN_CUSTOMER_SIGNED'
   | 'ADMIN_PAYMENT_RECEIVED'
+  | 'ADMIN_CR_CREATED'
+  | 'CR_REJECTED'
+  | 'CR_PRICE_ESTIMATED'
+  | 'CR_APPENDIX_READY'
+  | 'ADMIN_CR_CUSTOMER_SIGNED'
 
 export interface ApiResult<T> {
   success: boolean
@@ -103,7 +108,10 @@ export interface ProjectSummaryResponse {
   currency?: string | null
   price: number | null
   step?: ProjectStep | null
+  /** Total paid, including CR deposits; use `ownPaid` to compare with `price`. */
   paid: number
+  /** Share of `paid` from Change Request deposit invoices (US-30). */
+  crPaid?: number
   dueDate: string | null
   leadName: string | null
   customerName: string
@@ -309,6 +317,10 @@ export interface InvoiceResponse {
   amount: number
   currency?: string | null
   status: InvoiceStatus
+  /** Change Request of a CR deposit invoice (US-30); null/absent for project invoices. */
+  changeRequestId?: string | null
+  /** Display code of that Change Request (`CR-01`). */
+  changeRequestCode?: string | null
   /** Current PayOS order code (US-42); null/absent if no link was ever created. */
   orderCode?: number | null
   paymentMethod: string | null
@@ -483,4 +495,60 @@ export interface NotificationPreferenceRequest {
   productUpdatesEmail?: boolean
   /** Omitted keeps the stored value. */
   emailLanguage?: EmailLanguage
+}
+
+export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED'
+
+export interface ChangeRequestSummary {
+  id: string
+  projectId: string
+  /** `CR-01`, numbered per project. */
+  code: string
+  title: string
+  stage: ProjectStage
+  step?: ProjectStep | null
+  status: ChangeRequestStatus
+  currency?: string | null
+  /** Null until the first price is sent. */
+  price?: number | null
+  deposit: number
+  createdAt: string
+}
+
+export interface ChangeRequestAttachment {
+  id: string
+  name: string
+  contentType: string
+  kind: 'image' | 'pdf'
+  /** Bytes. */
+  fileSize: number
+}
+
+/** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
+/** Deposit invoice issued when FIS signs the appendix (US-30). */
+export interface ChangeRequestDepositInvoice {
+  id: string
+  invoiceNumber: string
+  amount: number
+  status: InvoiceStatus
+  dueAt: string | null
+}
+
+export interface ChangeRequestDetail extends ChangeRequestSummary {
+  projectCode: string
+  projectName: string
+  description: string
+  attachments: ChangeRequestAttachment[]
+  appendixAvailable?: boolean
+  appendixGeneratedAt?: string | null
+  customerSignedAt?: string | null
+  identityVerifiedAt?: string | null
+  fisSignedAt?: string | null
+  depositInvoice?: ChangeRequestDepositInvoice | null
+  rejectionReason?: string | null
+  rejectedAt?: string | null
+  cancelReason?: string | null
+  cancelledAt?: string | null
+  /** True when the project is CANCELLED: viewable, every action refused. */
+  projectCancelled: boolean
 }

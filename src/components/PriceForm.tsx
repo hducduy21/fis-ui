@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { parseDevelopmentDays } from '../data/contractLock'
 import type { TFn } from '../data/i18n'
-import { formatMoneyInput, hasInvalidDecimals, parseMoneyInput } from '../data/money'
+import { formatMoneyInput, invalidAmountKey, parseMoneyInput } from '../data/money'
 
 type Props = {
   currency: string
@@ -24,11 +24,11 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
   const [daysText, setDaysText] = useState<string | null>(null)
 
   const days = daysText ?? String(developmentDays ?? '')
-  const parsedPrice = parseMoneyInput(priceText)
+  const parsedPrice = parseMoneyInput(priceText, currency)
   const parsedDays = parseDevelopmentDays(days)
-  const priceHasDecimals = hasInvalidDecimals(parsedPrice, currency)
+  const priceError = Number.isNaN(parsedPrice) ? invalidAmountKey(currency) : null
   const daysInvalid = days !== '' && parsedDays == null
-  const blocked = busy || !parsedPrice || priceHasDecimals || parsedDays == null
+  const blocked = busy || !parsedPrice || parsedDays == null
 
   function reset() {
     setPriceText('')
@@ -49,9 +49,9 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
           type="text"
           inputMode="decimal"
           value={priceText}
-          onChange={(e) => setPriceText(formatMoneyInput(e.target.value))}
+          onChange={(e) => setPriceText(formatMoneyInput(e.target.value, currency, priceText))}
           aria-label={t('admin.projects.setPriceTitle')}
-          aria-invalid={priceHasDecimals}
+          aria-invalid={priceError != null}
           placeholder={
             currency === 'VND' ? t('admin.projects.setPricePlaceholder') : t('money.usdPlaceholder')
           }
@@ -59,9 +59,9 @@ export function PriceForm({ currency, price, developmentDays, busy, onSubmit, t 
         />
         <span className="text-[12.5px] font-semibold text-(--app-ink2)">{currency}</span>
       </div>
-      {priceHasDecimals && (
+      {priceError && (
         <div role="alert" className="text-[12.5px] text-red-600">
-          {t('money.errorPriceDecimals')}
+          {t(priceError)}
         </div>
       )}
       <div>

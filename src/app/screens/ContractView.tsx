@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { AccessDenied } from '../../components/AccessDenied'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
+import { PdfViewer } from '../../components/PdfViewer'
 import { SignerInfoPanel } from '../../components/SignerInfoPanel'
 import { SigningControls } from '../../components/SigningControls'
 import { isAccessDenied } from '../../data/accessDenied'
@@ -71,47 +72,15 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
         className={`grid items-start gap-[18px] ${showPanel ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}
       >
         <section aria-label={t('contractView.title')} className="min-w-0">
-          {pdf.status === 'loading' && (
-            <div role="status" className="p-10 text-center text-sm text-(--app-ink2)">
-              {t('common.loading')}
-            </div>
-          )}
-          {pdf.status === 'notFound' && (
-            <div role="status" className="p-10 text-center text-sm text-(--app-ink2)">
-              {t('contractView.notFound')}
-            </div>
-          )}
-          {pdf.status === 'error' && (
-            <LoadError t={t} message={t('contractView.pdfError')} onRetry={reload} />
-          )}
-          {pdf.status === 'ready' && (
-            <>
-              {/* BUG-031: phone browsers cannot show a PDF usably in a frame, so below `sm` it opens in the native viewer. */}
-              <p className="mt-0 mb-3 text-sm text-(--app-ink2) sm:hidden">
-                {t('contractView.mobileHint')}
-              </p>
-              <a
-                href={pdf.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mb-2 block rounded-xl bg-(--blue-600) px-4 py-3 text-center text-sm font-semibold text-white no-underline sm:inline-block sm:bg-transparent sm:p-0 sm:text-[13px] sm:text-(--blue-600)"
-              >
-                {t('contractView.openNewTab')}
-              </a>
-              <a
-                href={pdf.url}
-                download="contract.pdf"
-                className="mb-2 block py-2 text-center text-sm font-semibold text-(--blue-600) sm:hidden"
-              >
-                {t('contractView.download')}
-              </a>
-              <iframe
-                src={pdf.url}
-                title={t('contractView.title')}
-                className="box-border hidden h-[75vh] w-full sm:block rounded-xl border border-(--app-border) bg-(--app-surface)"
-              />
-            </>
-          )}
+          <PdfViewer
+            pdf={pdf}
+            onRetry={reload}
+            t={t}
+            title={t('contractView.title')}
+            notFound={t('contractView.notFound')}
+            error={t('contractView.pdfError')}
+            fileName="contract.pdf"
+          />
         </section>
         {showPanel && (
           <OwnerPanel

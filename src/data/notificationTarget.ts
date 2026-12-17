@@ -1,6 +1,12 @@
 import type { NotificationResponse, NotificationType } from '../api/types'
 
-type Destination = 'customerProject' | 'customerPayments' | 'adminProject' | 'adminPayments'
+type Destination =
+  | 'customerProject'
+  | 'customerPayments'
+  | 'customerChangeRequest'
+  | 'adminProject'
+  | 'adminPayments'
+  | 'adminChangeRequest'
 
 const DESTINATION: Record<NotificationType, Destination> = {
   PRICE_ESTIMATED: 'customerProject',
@@ -17,6 +23,11 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_RE_ESTIMATE_REQUESTED: 'adminProject',
   ADMIN_CUSTOMER_SIGNED: 'adminProject',
   ADMIN_PAYMENT_RECEIVED: 'adminPayments',
+  ADMIN_CR_CREATED: 'adminChangeRequest',
+  CR_REJECTED: 'customerChangeRequest',
+  CR_PRICE_ESTIMATED: 'customerChangeRequest',
+  CR_APPENDIX_READY: 'customerChangeRequest',
+  ADMIN_CR_CUSTOMER_SIGNED: 'adminChangeRequest',
 }
 
 /**
@@ -25,6 +36,11 @@ const DESTINATION: Record<NotificationType, Destination> = {
  */
 export function notificationTarget(n: NotificationResponse, area: 'app' | 'admin'): string | null {
   const project = (zone: string) => (n.projectId ? `/${zone}/projects/${n.projectId}` : null)
+  const changeRequest = (zone: string) => {
+    const crId = n.params?.changeRequestId
+    const base = project(zone)
+    return base && crId ? `${base}/change-requests/${encodeURIComponent(crId)}` : base
+  }
   switch (n.type ? DESTINATION[n.type] : undefined) {
     case 'customerProject':
       return project('app')
@@ -34,6 +50,10 @@ export function notificationTarget(n: NotificationResponse, area: 'app' | 'admin
       return project('admin')
     case 'adminPayments':
       return '/admin/payments'
+    case 'customerChangeRequest':
+      return changeRequest('app')
+    case 'adminChangeRequest':
+      return changeRequest('admin')
     default:
       return project(area) ?? (n.kind === 'PAYMENT' ? `/${area}/payments` : null)
   }

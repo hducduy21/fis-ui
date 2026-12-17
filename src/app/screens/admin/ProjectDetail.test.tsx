@@ -6,8 +6,12 @@ import { projectsApi } from '../../../api/projects'
 import type { ProjectDetailResponse } from '../../../api/types'
 import { CONTRACT_LOCKED_MESSAGE } from '../../../data/contractLock'
 import { makeT } from '../../../data/i18n'
+import { formatMoney } from '../../../data/money'
 import { ScreenAdminProjectDetail } from './ProjectDetail'
 
+vi.mock('../../../api/changeRequests', () => ({
+  changeRequestsApi: { list: vi.fn(async () => ({ success: true, message: '', data: [] })) },
+}))
 vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn(), assignLead: vi.fn() } }))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
@@ -115,7 +119,7 @@ describe('ScreenAdminProjectDetail price', () => {
 
   it('rejects decimals for VND', async () => {
     expect((await typePrice('VND')).disabled).toBe(true)
-    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorInvalidAmountVnd'))
   })
 
   it('accepts decimals for USD', async () => {
@@ -158,7 +162,7 @@ describe('ScreenAdminProjectDetail price', () => {
 
   it('rejects decimals for VND', async () => {
     expect((await typePrice('VND')).disabled).toBe(true)
-    expect(screen.getByRole('alert').textContent).toBe(t('money.errorPriceDecimals'))
+    expect(screen.getByRole('alert').textContent).toBe(t('money.errorInvalidAmountVnd'))
   })
 
   it('accepts decimals for USD', async () => {
@@ -252,7 +256,44 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
     fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'New' } })
     fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
     expect(await screen.findByText(t('contractLock.errorLocked'))).toBeTruthy()
-    expect(projectsApi.get).toHaveBeenCalledTimes(2)
+    // The reload runs in an effect, which can flush after the message is on screen.
+    await waitFor(() => expect(projectsApi.get).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('ScreenAdminProjectDetail balance with CR deposits (US-30)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  it('computes paid and outstanding without crPaid', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: {
+        ...project,
+        currency: 'USD',
+        stage: 'BUILD',
+        step: null,
+        price: 1000,
+        paid: 700,
+        crPaid: 200,
+      },
+    })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const value = async (key: string) =>
+      (await screen.findByText(t(key))).nextElementSibling?.textContent
+    expect(await value('admin.projectDetail.f_paid')).toBe(formatMoney(500, 'USD'))
+    expect(await value('admin.projectDetail.f_outstanding')).toBe(formatMoney(500, 'USD'))
+    expect(await value('cr.paidTotal')).toBe(formatMoney(200, 'USD'))
   })
 })
 

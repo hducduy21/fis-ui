@@ -6,6 +6,7 @@ import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
 import { notificationText } from '../../data/notificationContent'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, projectColor } from '../../data/utils'
+import { ownPaid } from '../../data/projectBalance'
 import { formatMoney, formatTotals, sumByCurrency } from '../../data/money'
 import { useAuth } from '../../auth/AuthContext'
 import { UpcomingPayment } from '../../components/UpcomingPayment'
@@ -37,7 +38,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   const notifList = notifications ?? []
 
   const active = projectList.filter((p) => p.status === 'ACTIVE')
-  const totalSpent = formatTotals(sumByCurrency(projectList, (p) => p.paid))
+  const totalSpent = formatTotals(sumByCurrency(projectList, ownPaid))
   const totalBudget = formatTotals(sumByCurrency(projectList, (p) => p.price ?? 0))
   const featuredProject = projectList[0]
 
@@ -207,7 +208,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12, color: 'var(--app-ink2)' }}>
                       <span>{formatDate(p.dueDate)}</span>
-                      <span>{formatMoney(p.paid, p.currency)} / {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
+                      <span>{formatMoney(ownPaid(p), p.currency)} / {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
                     </div>
                   </div>
                 </Card>

@@ -9,7 +9,7 @@ import type { TFn } from '../../data/i18n'
 import { BUDGET_MAX, cleanFeatures, isBudgetOutOfRange, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
 import { isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
-import { PROJECT_CURRENCIES, formatMoneyInput, parseMoneyInput, type ProjectCurrency } from '../../data/money'
+import { PROJECT_CURRENCIES, amountToInput, formatMoneyInput, invalidAmountKey, parseMoneyInput, type ProjectCurrency } from '../../data/money'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 import { isValidEmail } from '../../data/authRules'
@@ -145,6 +145,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     const out: Record<string, string> = {}
     if (s === 0 && entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
     if (s === 1 && !name.trim()) out.name = t('projectErrors.field.name')
+    if (s === 1 && Number.isNaN(parseMoneyInput(budget, currency)))
+      out.budget = t(invalidAmountKey(currency))
     return out
   }
 
@@ -167,20 +169,23 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
-  /** VND has no decimals, so they are ignored while typing and dropped when switching to it. */
-  function formatBudget(raw: string, code: ProjectCurrency): string {
-    return formatMoneyInput(code === 'VND' ? raw.split(',')[0].replace(/\D/g, '') : raw)
+  /** VND has no decimals, so those of a valid amount are dropped when switching to it. */
+  function budgetIn(next: ProjectCurrency): string {
+    const amount = parseMoneyInput(budget, currency)
+    if (next === 'VND' && amount !== undefined && !Number.isNaN(amount))
+      return amountToInput(Math.trunc(amount))
+    return formatMoneyInput(budget, next)
   }
 
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
-    if (isBudgetOutOfRange(parseMoneyInput(budget))) { setStepError(t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })); return }
+    if (isBudgetOutOfRange(parseMoneyInput(budget, currency))) { setStepError(t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })); return }
     if (!name || !desc || !type) { setError(t('newp_extra.errorMissingRequired')); return }
     setSubmitting(true)
     setError('')
     try {
-      const parsedBudget = parseMoneyInput(budget)
+      const parsedBudget = parseMoneyInput(budget, currency)
       const result = await projectsApi.create(
         {
           name,
@@ -486,10 +491,10 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <label htmlFor="newp-budget" style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <input type="text" inputMode={currency === 'VND' ? 'numeric' : 'decimal'} value={budget}
+              <input type="text" inputMode="decimal" value={budget}
                 {...fieldProps('budget')}
                 aria-label={t('newp_extra.budgetLabel')}
-                onChange={(e) => { setBudget(formatBudget(e.target.value, currency)); clearServerError('budget') }}
+                onChange={(e) => { setBudget(formatMoneyInput(e.target.value, currency, budget)); clearServerError('budget') }}
                 placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} style={{ ...inputStyle, flex: 1 }} />
               <select value={currency} aria-label={t('money.currency')}
                 aria-invalid={serverErrors.budgetCurrency ? true : undefined}
@@ -498,7 +503,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   clearServerError('budgetCurrency')
                   const next = e.target.value as ProjectCurrency
                   setCurrency(next)
-                  setBudget(formatBudget(budget, next))
+                  setBudget(budgetIn(next))
                 }}
                 className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600)"
                 style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto', outline: undefined }}>

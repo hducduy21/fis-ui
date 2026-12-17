@@ -4,6 +4,7 @@ import { PayOsModal } from '../../components/PayOsModal'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
 import { formatDate } from '../../data/utils'
+import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { currencyOf, currencyRows, formatMoney } from '../../data/money'
 import { MoneyTotals } from '../../components/MoneyTotals'
 import { LoadError } from '../../components/LoadError'
@@ -63,6 +64,11 @@ export function ScreenPayments({ t }: { t: TFn }) {
     return status
   }
 
+  function typeLabel(inv: InvoiceResponse): string {
+    const label = inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')
+    return invoiceTypeLabel(inv, label, t('pay.typeCrDeposit'))
+  }
+
   function handlePaid() {
     refetch()
     refetchStats()
@@ -117,7 +123,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                         <td style={{ padding: '14px 20px', fontSize: 13, fontWeight: 600, color: 'var(--blue-600)', fontFamily: 'var(--font-mono)' }}>{inv.invoiceNumber}</td>
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</td>
                         <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}</td>
+                        <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{typeLabel(inv)}</td>
                         <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(inv.amount, inv.currency)}</td>
                         <td style={{ padding: '14px 20px' }}>
                           <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{getStatusLabel(inv.status)}</span>
@@ -157,7 +163,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</div>
                   <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>{formatMoney(inv.amount, inv.currency)}</div>
                 </div>
-                <div style={{ fontSize: 12, color: '#92400E' }}>{inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
+                <div style={{ fontSize: 12, color: '#92400E' }}>{typeLabel(inv)}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
                 {currencyOf(inv.currency) === 'VND' && (
                   <Button
                     size="sm"

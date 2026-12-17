@@ -1,0 +1,86 @@
+import type { ChangeRequestDetail } from '../api/types'
+import { errorCodeOf } from './authRules'
+import type { TFn } from './i18n'
+import { hasInvalidDecimals } from './money'
+
+/** Client mirror of the step guards of the CR actions (SD-epic-4 §3); the server is authoritative. */
+export const CR_REASON_MAX = 1000
+
+export function canStartAnalysis({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'REQUIREMENT_ANALYSIS'
+}
+
+/** Only before the first price is sent. */
+export function canReject({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'REQUIREMENT_ANALYSIS' || step === 'CONFIRM_PRICE_ESTIMATING'
+}
+
+/** Until the appendix is signed by both parties; the status guard is applied by the caller. */
+export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step !== 'CONFIRM_CONTRACT_SIGNED'
+}
+
+/** The price is confirmed but the appendix PDF is not there yet. */
+export function isAwaitingAppendix({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'CONFIRM_PRICE_CONFIRMED' || step === 'CONFIRM_CONTRACT_GENERATING'
+}
+
+export const CR_PRICE_MAX = 9999999999.99
+
+export type CrPriceError = 'PRICE_NOT_POSITIVE' | 'PRICE_OUT_OF_RANGE' | 'INVALID_DEPOSIT'
+
+/** The first problem with the typed amounts (server order), or null. */
+export function crPriceError(
+  price: number | undefined,
+  deposit: number,
+  currency: string | null | undefined,
+): CrPriceError | 'PRICE_DECIMALS_NOT_ALLOWED' | 'INVALID_AMOUNT' | null {
+  if (Number.isNaN(price) || Number.isNaN(deposit)) return 'INVALID_AMOUNT'
+  if (price === undefined) return 'PRICE_NOT_POSITIVE'
+  if (hasInvalidDecimals(price, currency) || hasInvalidDecimals(deposit, currency))
+    return 'PRICE_DECIMALS_NOT_ALLOWED'
+  if (price <= 0) return 'PRICE_NOT_POSITIVE'
+  if (price > CR_PRICE_MAX) return 'PRICE_OUT_OF_RANGE'
+  if (deposit < 0 || deposit > price) return 'INVALID_DEPOSIT'
+  return null
+}
+
+const ACTION_CODES = [
+  'PRICE_NOT_POSITIVE',
+  'PRICE_OUT_OF_RANGE',
+  'PRICE_DECIMALS_NOT_ALLOWED',
+  'INVALID_DEPOSIT',
+  'PRICE_ALREADY_CONFIRMED',
+  'PRICE_NOT_AWAITING_CONFIRMATION',
+  'PRICE_CHANGED',
+  'INVALID_PRICE_CONFIRMATION_STATUS',
+  'VALIDATION_ERROR',
+  'INVALID_STEP',
+  'CHANGE_REQUEST_CLOSED',
+  'PROJECT_CANCELLED',
+  'APPENDIX_TEMPLATE_MISSING',
+  'CONTRACT_GENERATION_FAILED',
+  'IDENTITY_NOT_VERIFIED',
+]
+
+/** These mean the CR changed since it was loaded: reload it. */
+const STALE_CODES = [
+  'INVALID_STEP',
+  'CHANGE_REQUEST_CLOSED',
+  'PROJECT_CANCELLED',
+  'PRICE_ALREADY_CONFIRMED',
+  'PRICE_NOT_AWAITING_CONFIRMATION',
+  'PRICE_CHANGED',
+  'IDENTITY_NOT_VERIFIED',
+]
+
+/** Localized message for a failed CR action, by `code`; the backend text is never shown. */
+export function crActionError(err: unknown, t: TFn): string {
+  const code = errorCodeOf(err)
+  return t(`cr.actions.errors.${code && ACTION_CODES.includes(code) ? code : 'generic'}`)
+}
+
+export function isStaleCrError(err: unknown): boolean {
+  const code = errorCodeOf(err)
+  return !!code && STALE_CODES.includes(code)
+}

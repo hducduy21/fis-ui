@@ -1,4 +1,5 @@
 import type { ProjectSummaryResponse } from '../api/types'
+import { ownPaid } from './projectBalance'
 
 export type OutstandingBalance =
   | { kind: 'due'; project: ProjectSummaryResponse; amount: number }
@@ -14,8 +15,9 @@ export function outstandingBalance(projects: ProjectSummaryResponse[]): Outstand
   for (const project of projects) {
     if (project.status === 'CANCELLED' || project.price == null) continue
     hasPriced = true
-    if (project.paid < project.price) {
-      return { kind: 'due', project, amount: project.price - project.paid }
+    const paid = ownPaid(project)
+    if (paid < project.price) {
+      return { kind: 'due', project, amount: project.price - paid }
     }
   }
   return { kind: hasPriced ? 'allPaid' : 'none' }

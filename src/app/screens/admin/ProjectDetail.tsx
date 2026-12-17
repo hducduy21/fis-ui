@@ -5,11 +5,13 @@ import { Card, Button, StageBadge } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
 import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
+import { ownPaid } from '../../../data/projectBalance'
 import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { MoneyInput } from '../../../components/MoneyInput'
+import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stepLabel } from '../../../data/projectStep'
@@ -18,6 +20,7 @@ import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
+import { ChangeRequestSection } from '../../../components/changeRequests/ChangeRequestSection'
 import { FisSignPanel } from '../../../components/FisSignPanel'
 import { DownloadContractButton } from '../../../components/DownloadContractButton'
 import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
@@ -238,6 +241,11 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   }
 
   async function handleSave() {
+    // NaN would be sent as null and clear the stored amount.
+    if (fields.some((f) => !isLocked(f.key) && Number.isNaN(draft[f.key]))) {
+      setMessage({ ok: false, text: t(invalidAmountKey(currency)) })
+      return
+    }
     const changes = changedFields()
     if (Object.keys(changes).length === 0) {
       setEditing(false)
@@ -378,8 +386,9 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       case 'money':
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MoneyInput id={id} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
-              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle} />
+            <MoneyInput id={id} currency={currency} value={v as number | null | undefined} onChange={(amount) => setField(f.key, amount)}
+              label={t(`admin.projectDetail.f_${f.key}`)} style={inputStyle}
+              invalidText={t(invalidAmountKey(currency))} />
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{currency}</span>
           </div>
         )
@@ -401,7 +410,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   }
 
   const idx = stageIndex(p.stage)
-  const outstanding = p.price != null ? Math.max(p.price - p.paid, 0) : null
+  const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
   const canEstimate = !locked && canSetPrice(p)
 
@@ -467,6 +476,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           ))}
           <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
           <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
+          <ChangeRequestSection project={p} area="admin" t={t} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -531,8 +541,13 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
                   <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
                   {p.price != null && priceConfirmed && (
                     <>
-                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(p.paid, currency)}</span>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                    </>
+                  )}
+                  {!!p.crPaid && (
+                    <>
+                      <span className="text-(--app-ink2)">{t('cr.paidTotal')}</span><span className="text-right">{formatMoney(p.crPaid, currency)}</span>
                     </>
                   )}
                 </div>

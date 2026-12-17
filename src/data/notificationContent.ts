@@ -44,9 +44,11 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
   const days = p.developmentDays ?? p.daysLeft ?? p.daysOverdue
   const values = {
     amount: money(p.amount, p.currency, t),
+    deposit: money(p.deposit, p.currency, t),
     days,
     date: due ? formatUiDate(due, t) : undefined,
     contract: p.contractNumber,
+    code: p.crCode,
     invoice: p.invoiceNumber,
     kind: label('invoiceKind', p.invoiceKind, t),
     stage: label('stage', p.stage, t),
