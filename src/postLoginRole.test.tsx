@@ -78,7 +78,7 @@ describe('post-login landing (BUG-074)', () => {
 
   it.each(cases)('Google login as %s remembering %s lands on %s', async (as, from, landing) => {
     role = as
-    sessionStorage.setItem('fis_post_login', from)
+    sessionStorage.setItem('orivo_post_login', from)
     open({ pathname: '/auth/callback', search: '?code=abc' })
     await waitFor(() => expect(currentPath()).toBe(landing))
     expect(screen.queryByText(t('accessDenied.title'))).toBeNull()

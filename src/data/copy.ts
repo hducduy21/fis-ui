@@ -1,6 +1,6 @@
 export type Lang = 'en' | 'vi'
 
-export const FIS_COPY = {
+export const ORIVO_COPY = {
   en: {
     nav: {
       process: 'How it works',
@@ -21,7 +21,7 @@ export const FIS_COPY = {
     },
     why: {
       title: 'Built for everyone — from solo founders to enterprises',
-      sub: 'Three reasons individuals, shops, and businesses of all sizes pick FIS over freelancers, agencies, or DIY builders.',
+      sub: 'Three reasons individuals, shops, and businesses of all sizes pick Orivo over freelancers, agencies, or DIY builders.',
       items: [
         { t: 'Ships in days, not quarters', d: 'Our AI build pipeline drafts your product in hours. Senior engineers polish and ship in 5–10 days, end to end.', tag: 'Speed' },
         { t: 'Up to 80% cheaper', d: 'AI does the heavy lifting on layout, copy, and code. You pay for the human polish that actually matters — not for hours of boilerplate.', tag: 'Cost' },
@@ -42,7 +42,7 @@ export const FIS_COPY = {
     },
     audience: {
       title: 'Built for every scale',
-      sub: "Whether you're a solo creator or a 500-person company — FIS fits.",
+      sub: "Whether you're a solo creator or a 500-person company — Orivo fits.",
       items: [
         { t: 'Individuals', d: 'Portfolios, side projects, personal tools. Build your idea without a full team behind you.', icon: 'user' },
         { t: 'Shops & Stores', d: 'Get online fast. Bookings, e-commerce, and a site that truly represents your brand.', icon: 'bag' },
@@ -87,8 +87,8 @@ export const FIS_COPY = {
       sub: "We launched 18 products in our pilot. Here's what they say.",
       items: [
         { q: 'We described our café over coffee. Six days later we had a real website taking online orders. Felt like magic.', name: 'Mai Nguyen', role: 'Owner, Mai\'s Bakery', hue: 20 },
-        { q: "I'd quoted 150.000.000 VND from an agency for a site I got from FIS for 35.000.000 VND — and FIS was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
-        { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, FIS Studio', hue: 280 },
+        { q: "I'd quoted 150.000.000 VND from an agency for a site I got from Orivo for 35.000.000 VND — and Orivo was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
+        { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, Orivo Studio', hue: 280 },
       ],
     },
     team: {
@@ -98,7 +98,7 @@ export const FIS_COPY = {
         {
           name: 'Enzo Hoang',
           role: 'Founder & Full-stack Engineer',
-          bio: 'Full-stack engineer and product designer who builds digital products end-to-end — from the first wireframe to production deploy. Started FIS to make agency-quality products accessible to anyone, fast.',
+          bio: 'Full-stack engineer and product designer who builds digital products end-to-end — from the first wireframe to production deploy. Started Orivo to make agency-quality products accessible to anyone, fast.',
           stats: [
             { value: '3+', label: 'Years building' },
             { value: '20+', label: 'Products shipped' },
@@ -121,7 +121,7 @@ export const FIS_COPY = {
         { h: 'Company', items: ['About', 'Team', 'Careers', 'Contact'] },
         { h: 'Legal', items: ['Terms', 'Privacy', 'Security'] },
       ],
-      copyright: '© 2026 FIS Studio · Built in Ho Chi Minh City',
+      copyright: '© 2026 Orivo Studio · Built in Ho Chi Minh City',
     },
   },
 
@@ -145,7 +145,7 @@ export const FIS_COPY = {
     },
     why: {
       title: 'Dành cho tất cả — từ cá nhân đến doanh nghiệp lớn',
-      sub: 'Ba lý do cá nhân, cửa hàng và doanh nghiệp đủ quy mô chọn FIS thay vì freelancer, agency hay tự làm.',
+      sub: 'Ba lý do cá nhân, cửa hàng và doanh nghiệp đủ quy mô chọn Orivo thay vì freelancer, agency hay tự làm.',
       items: [
         { t: 'Giao trong vài ngày', d: 'Pipeline AI dựng bản đầu trong vài giờ. Kỹ sư senior hoàn thiện và bàn giao trong 5–10 ngày.', tag: 'Tốc độ' },
         { t: 'Rẻ hơn tới 80%', d: 'AI lo phần khung, layout và code lặp. Bạn chỉ trả cho phần thật sự cần con người — không trả cho việc cơ bản.', tag: 'Chi phí' },
@@ -166,7 +166,7 @@ export const FIS_COPY = {
     },
     audience: {
       title: 'Phù hợp mọi quy mô',
-      sub: 'Dù là cá nhân hay doanh nghiệp 500 người — FIS đều phù hợp.',
+      sub: 'Dù là cá nhân hay doanh nghiệp 500 người — Orivo đều phù hợp.',
       items: [
         { t: 'Cá nhân', d: 'Portfolio, side project, công cụ cá nhân. Xây ý tưởng mà không cần đội ngũ sau lưng.', icon: 'user' },
         { t: 'Cửa hàng & Shop', d: 'Online nhanh chóng. Đặt lịch, bán hàng, trang web đại diện đúng thương hiệu của bạn.', icon: 'bag' },
@@ -211,7 +211,7 @@ export const FIS_COPY = {
       sub: 'Chúng tôi đã ra mắt 18 sản phẩm trong giai đoạn pilot. Đây là những gì họ nói.',
       items: [
         { q: 'Mình mô tả quán cà phê trong bữa cà phê. Sáu ngày sau có website thật nhận đơn online. Như phép thuật.', name: 'Mai Nguyễn', role: 'Chủ tiệm bánh Mai', hue: 20 },
-        { q: 'Agency báo giá 150.000.000 VND cho website mà FIS làm được với 35.000.000 VND — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
+        { q: 'Agency báo giá 150.000.000 VND cho website mà Orivo làm được với 35.000.000 VND — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
         { q: 'Họ trả lời Slack thật. Sau hai tháng, họ vá bug lúc nửa đêm trước sự kiện. Đáng từng đồng.', name: 'Linh Phạm', role: 'Marketing lead', hue: 280 },
       ],
     },
@@ -222,7 +222,7 @@ export const FIS_COPY = {
         {
           name: 'Enzo Hoang',
           role: 'Founder & Full-stack Engineer',
-          bio: 'Kỹ sư full-stack kiêm product designer, xây dựng sản phẩm số từ A đến Z — từ wireframe đầu tiên đến lúc deploy production. Lập FIS để đưa chất lượng agency đến tay mọi người, nhanh hơn bao giờ hết.',
+          bio: 'Kỹ sư full-stack kiêm product designer, xây dựng sản phẩm số từ A đến Z — từ wireframe đầu tiên đến lúc deploy production. Lập Orivo để đưa chất lượng agency đến tay mọi người, nhanh hơn bao giờ hết.',
           stats: [
             { value: '3+', label: 'Năm kinh nghiệm' },
             { value: '20+', label: 'Sản phẩm đã ra mắt' },
@@ -245,7 +245,7 @@ export const FIS_COPY = {
         { h: 'Công ty', items: ['Giới thiệu', 'Đội ngũ', 'Tuyển dụng', 'Liên hệ'] },
         { h: 'Pháp lý', items: ['Điều khoản', 'Quyền riêng tư', 'Bảo mật'] },
       ],
-      copyright: '© 2026 FIS Studio · Sài Gòn',
+      copyright: '© 2026 Orivo Studio · Sài Gòn',
     },
   },
 } as const

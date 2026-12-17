@@ -35,7 +35,7 @@ function RevenueRow({
   return (
     <section aria-label={currency} className="mb-4">
       <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
-        <span className="fis-display text-2xl font-bold text-(--app-ink)">
+        <span className="orivo-display text-2xl font-bold text-(--app-ink)">
           {formatMoney(collected, currency)}
         </span>
         <span className="text-sm text-(--app-ink2)">/ {formatMoney(total, currency)}</span>
@@ -97,7 +97,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
   return (
     <div className="rsp-page">
       <div style={{ marginBottom: 22 }}>
-        <h1 className="fis-display" style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
+        <h1 className="orivo-display" style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
           {t('admin.dash.greeting')}, {firstName}.
         </h1>
         <p style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--app-ink2)' }}>
@@ -113,7 +113,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
               <span style={{ width: 7, height: 7, borderRadius: 4, background: s.accent }} />
               <span style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{s.label}</span>
             </div>
-            <div className="fis-display" style={{ fontSize: typeof s.value === 'number' ? 28 : 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
+            <div className="orivo-display" style={{ fontSize: typeof s.value === 'number' ? 28 : 20, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{s.sub}</div>
           </Card>
         ))}

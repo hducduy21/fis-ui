@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* FIS Design Tokens */
+/* Orivo Design Tokens */
 :root {
   --blue-50: #eff4ff;
   --blue-100: #dbe5ff;
@@ -105,19 +105,19 @@ body {
   min-height: 100vh;
 }
 
-.fis-display {
+.orivo-display {
   font-family: var(--font-display);
   letter-spacing: -0.035em;
 }
 
-.fis-mono {
+.orivo-mono {
   font-family: var(--font-mono);
   font-feature-settings:
     'ss01',
     'cv01';
 }
 
-.fis-pill {
+.orivo-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -166,7 +166,7 @@ body {
   width: 100%;
 }
 
-@keyframes fis-blink {
+@keyframes orivo-blink {
   0%,
   49% {
     opacity: 1;
@@ -177,7 +177,7 @@ body {
   }
 }
 
-@keyframes fis-fade {
+@keyframes orivo-fade {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -250,7 +250,7 @@ body {
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
     z-index: 99;
-    animation: fis-fade 0.2s ease;
+    animation: orivo-fade 0.2s ease;
     cursor: pointer;
   }
   .sidebar-backdrop.open { display: block; }
@@ -319,10 +319,10 @@ body {
 }
 
 /* Highlighted project links during the Build stage */
-.fis-link-tile {
+.orivo-link-tile {
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.fis-link-tile:hover {
+.orivo-link-tile:hover {
   border-color: var(--stage-build) !important;
   box-shadow: 0 6px 18px color-mix(in oklab, var(--stage-build) 18%, transparent);
   transform: translateY(-1px);

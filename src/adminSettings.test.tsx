@@ -29,7 +29,7 @@ const adapter: AxiosAdapter = async (config: InternalAxiosRequestConfig) => {
   requests.push(config)
   let data: unknown = null
   if (url === URL_PREFS) data = config.method === 'put' ? JSON.parse(config.data) : prefs
-  else if (url === '/api/users/me') data = { id: 'u', email: 'admin@fis.vn', fullName: 'A' }
+  else if (url === '/api/users/me') data = { id: 'u', email: 'admin@orivo.vn', fullName: 'A' }
   else if (url.includes('chat') || url === '/api/notifications') data = []
   return {
     config,
@@ -73,7 +73,7 @@ describe('admin settings (US-50)', () => {
     open('ADMIN')
     expect(screen.getByRole('button', { name: t('admin.nav.settings') })).toBeTruthy()
     expect(await screen.findByText(t('set.pref.progress.dAdmin'))).toBeTruthy()
-    expect(await screen.findByText(/admin@fis\.vn\./)).toBeTruthy()
+    expect(await screen.findByText(/admin@orivo\.vn\./)).toBeTruthy()
     const select = screen.getByLabelText(t('set.pref.language')) as HTMLSelectElement
     await waitFor(() => expect(select.disabled).toBe(false))
     fireEvent.change(select, { target: { value: 'en' } })

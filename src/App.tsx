@@ -98,8 +98,8 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   useEffect(() => { savePostLoginPath(from) }, [from])
   if (session) return <Navigate to={postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
-  const notice = sessionStorage.getItem('fis_session_expired')
-  if (notice) sessionStorage.removeItem('fis_session_expired')
+  const notice = sessionStorage.getItem('orivo_session_expired')
+  if (notice) sessionStorage.removeItem('orivo_session_expired')
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
   return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />

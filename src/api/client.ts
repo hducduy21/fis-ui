@@ -38,7 +38,7 @@ export function isAccountCode(code: unknown): code is LogoutReason {
  */
 export function forceLogout(reason?: LogoutReason): void {
   clearSession()
-  sessionStorage.setItem('fis_session_expired', reason ?? '1')
+  sessionStorage.setItem('orivo_session_expired', reason ?? '1')
   window.dispatchEvent(new Event('auth:logout'))
 }
 

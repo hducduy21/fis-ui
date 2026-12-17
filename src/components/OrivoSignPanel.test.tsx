@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminApi } from '../api/admin'
 import type { ProjectDetailResponse } from '../api/types'
 import { makeT } from '../data/i18n'
-import { FisSignPanel } from './FisSignPanel'
+import { OrivoSignPanel } from './OrivoSignPanel'
 
-vi.mock('../api/admin', () => ({ adminApi: { fisSign: vi.fn() } }))
+vi.mock('../api/admin', () => ({ adminApi: { orivoSign: vi.fn() } }))
 
 const t = makeT('en')
 const AT = '2026-12-15T03:00:00Z'
-const sign = vi.mocked(adminApi.fisSign)
+const sign = vi.mocked(adminApi.orivoSign)
 const onUpdated = vi.fn()
 
 function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailResponse {
@@ -32,7 +32,7 @@ class TestPointerEvent extends MouseEvent {
 
 const canvas = () => screen.getByRole('img', { name: t('contractView.sign.canvas') })
 const button = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: t('contractView.fisSign.submit') })
+  screen.getByRole<HTMLButtonElement>('button', { name: t('contractView.orivoSign.submit') })
 
 function draw() {
   fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
@@ -41,10 +41,10 @@ function draw() {
 }
 
 function renderPanel(p = project({ identityVerifiedAt: AT })) {
-  return render(<FisSignPanel project={p} t={t} onUpdated={onUpdated} />)
+  return render(<OrivoSignPanel project={p} t={t} onUpdated={onUpdated} />)
 }
 
-describe('FisSignPanel', () => {
+describe('OrivoSignPanel', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.stubGlobal('PointerEvent', TestPointerEvent)
@@ -67,14 +67,14 @@ describe('FisSignPanel', () => {
     const { container, rerender } = renderPanel(project({ step: 'CONFIRM_CONTRACT_SIGNED' }))
     expect(container.innerHTML).toBe('')
     rerender(
-      <FisSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />,
+      <OrivoSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />,
     )
     expect(container.innerHTML).toBe('')
   })
 
   it('is disabled with a hint until the identity is verified', () => {
     renderPanel(project())
-    expect(screen.getByText(t('contractView.fisSign.waiting'))).toBeTruthy()
+    expect(screen.getByText(t('contractView.orivoSign.waiting'))).toBeTruthy()
     draw()
     expect(button().disabled).toBe(true)
   })
@@ -105,7 +105,7 @@ describe('FisSignPanel', () => {
     draw()
     fireEvent.click(button())
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe(t('contractView.fisSign.errors.INVALID_STEP'))
+    expect(alert.textContent).toBe(t('contractView.orivoSign.errors.INVALID_STEP'))
     expect(onUpdated).toHaveBeenCalledWith()
   })
 
@@ -115,24 +115,24 @@ describe('FisSignPanel', () => {
     draw()
     fireEvent.click(button())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      t('contractView.fisSign.errors.generic'),
+      t('contractView.orivoSign.errors.generic'),
     )
     expect(onUpdated).not.toHaveBeenCalled()
   })
 })
 
-describe('FisSignPanel gate (US-23-FE-3)', () => {
+describe('OrivoSignPanel gate (US-23-FE-3)', () => {
   afterEach(() => cleanup())
 
   it('enables without reload once the project arrives verified', () => {
     const { rerender } = renderPanel(project())
-    expect(screen.getByText(t('contractView.fisSign.waiting')).textContent).toBe(
+    expect(screen.getByText(t('contractView.orivoSign.waiting')).textContent).toBe(
       "Verify the customer's identity first",
     )
     rerender(
-      <FisSignPanel project={project({ identityVerifiedAt: AT })} t={t} onUpdated={onUpdated} />,
+      <OrivoSignPanel project={project({ identityVerifiedAt: AT })} t={t} onUpdated={onUpdated} />,
     )
-    expect(screen.queryByText(t('contractView.fisSign.waiting'))).toBeNull()
+    expect(screen.queryByText(t('contractView.orivoSign.waiting'))).toBeNull()
   })
 
   it('maps IDENTITY_NOT_VERIFIED and reloads the project', async () => {
@@ -154,7 +154,7 @@ describe('FisSignPanel gate (US-23-FE-3)', () => {
     draw()
     fireEvent.click(button())
     expect((await screen.findByRole('alert')).textContent).toBe(
-      t('contractView.fisSign.errors.IDENTITY_NOT_VERIFIED'),
+      t('contractView.orivoSign.errors.IDENTITY_NOT_VERIFIED'),
     )
     expect(onUpdated).toHaveBeenCalledWith()
   })

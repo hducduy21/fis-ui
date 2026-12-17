@@ -30,7 +30,7 @@ async function openChannelAndType(text: string) {
       <ChatWidget />
     </ChatWidgetProvider>,
   )
-  fireEvent.click(screen.getByTitle('Chat with FIS team'))
+  fireEvent.click(screen.getByTitle('Chat with Orivo team'))
   act(() => h.fake.connect())
   fireEvent.click(await screen.findByText('Acme help'))
   const box = await screen.findByPlaceholderText('Message…')

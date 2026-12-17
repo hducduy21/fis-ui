@@ -1,4 +1,4 @@
-const KEY = 'fis.googleConsent'
+const KEY = 'orivo.googleConsent'
 
 export const PRIVACY_POLICY_NOT_ACCEPTED = 'PRIVACY_POLICY_NOT_ACCEPTED'
 

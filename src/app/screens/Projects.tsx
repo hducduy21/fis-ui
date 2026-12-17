@@ -59,7 +59,7 @@ export function ScreenProjects({ t }: { t: TFn }) {
     <div className="rsp-page">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
         <div>
-          <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{t('projects.title')}</h1>
+          <h1 className="orivo-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{t('projects.title')}</h1>
           <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{t('projects.sub')}</p>
         </div>
         <Button kind="primary" size="md" icon={<Ico.plus />} onClick={() => navigate('/app/projects/new')}>{t('nav.newProject')}</Button>
@@ -238,7 +238,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
               <StageBadge stage={idx} status={p.status} size="sm" t={t} />
               <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
             </div>
-            <h1 className="fis-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
+            <h1 className="orivo-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatMoney(p.price, p.currency) : ''}</p>
           </div>
         </div>
@@ -252,7 +252,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
-            <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
+            <div className="orivo-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
             {p.status === 'ACTIVE' && p.step && (
               <div className="mt-1 text-[13px] font-semibold text-(--app-ink)">{stepLabel(p.step, t)}</div>
             )}
@@ -293,11 +293,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--stage-build)', boxShadow: '0 0 0 4px color-mix(in oklab, var(--stage-build) 20%, transparent)' }} />
             <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--stage-build)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('stage.build')}</span>
           </div>
-          <h3 className="fis-display" style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--app-ink)' }}>{t('detail.buildLinksTitle')}</h3>
+          <h3 className="orivo-display" style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--app-ink)' }}>{t('detail.buildLinksTitle')}</h3>
           <p style={{ margin: '4px 0 18px', fontSize: 13, color: 'var(--app-ink2)' }}>{t('detail.buildLinksSub')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
             {projectLinks.map((l) => (
-              <a key={l.key} href={l.href} target="_blank" rel="noreferrer" className="fis-link-tile" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, background: 'var(--app-surface)', border: '1px solid var(--app-border)', textDecoration: 'none', minWidth: 0 }}>
+              <a key={l.key} href={l.href} target="_blank" rel="noreferrer" className="orivo-link-tile" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, background: 'var(--app-surface)', border: '1px solid var(--app-border)', textDecoration: 'none', minWidth: 0 }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--stage-build)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{l.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{l.label}</div>
@@ -434,7 +434,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
                 {canDecidePrice(p) && p.price != null && (
                   <>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
-                    <div className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatMoney(p.price, p.currency)}</div>
+                    <div className="orivo-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatMoney(p.price, p.currency)}</div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <Button size="sm" onClick={() => handlePriceDecision('CONFIRMED')} disabled={submittingPrice}>{t('detail.confirmPrice')}</Button>
                       <Button kind="secondary" size="sm" onClick={() => handlePriceDecision('RE_ESTIMATE')} disabled={submittingPrice}>{t('detail.reEstimate')}</Button>
@@ -446,7 +446,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
             {/* Outside the status box so it survives a refetch that removes the box. */}
             {priceError && <div role="alert" className="mb-4 text-[12.5px] text-red-600">{priceError}</div>}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
-              <span className="fis-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(ownPaid(p), p.currency)}</span>
+              <span className="orivo-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(ownPaid(p), p.currency)}</span>
               <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
             </div>
             {!!p.crPaid && (

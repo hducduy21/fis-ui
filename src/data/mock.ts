@@ -41,13 +41,13 @@ export const MOCK = {
     name: 'Linh Pham',
     email: 'linh@yumestudio.vn',
     role: 'Owner',
-    org: 'FIS Studio',
+    org: 'Orivo Studio',
     avatarHue: 280,
   },
   projects: [
     {
       id: 'P-2025-014',
-      name: 'FIS Studio · Marketing site',
+      name: 'Orivo Studio · Marketing site',
       type: 'Marketing website',
       stage: 2,
       progress: 75,
@@ -101,9 +101,9 @@ export const MOCK = {
     },
   ] as Project[],
   notifications: [
-    { id: 1, title: 'Your project has entered Build phase', body: 'FIS Studio · Marketing site is now in Design & Development.', when: '12 min ago', read: false, kind: 'build', project: 'FIS Studio' },
-    { id: 2, title: 'Deposit received', body: 'We received your deposit of 18.500.000 VND. Your project moves to Design.', when: '2h ago', read: false, kind: 'payment', project: 'FIS Studio' },
-    { id: 3, title: 'Mai uploaded 4 files', body: '4 product photos added to FIS Studio · Marketing site.', when: 'Yesterday', read: true, kind: 'upload', project: 'FIS Studio' },
-    { id: 4, title: 'Welcome to FIS', body: 'Get started by creating your first project.', when: '3 days ago', read: true, kind: 'system', project: null },
+    { id: 1, title: 'Your project has entered Build phase', body: 'Orivo Studio · Marketing site is now in Design & Development.', when: '12 min ago', read: false, kind: 'build', project: 'Orivo Studio' },
+    { id: 2, title: 'Deposit received', body: 'We received your deposit of 18.500.000 VND. Your project moves to Design.', when: '2h ago', read: false, kind: 'payment', project: 'Orivo Studio' },
+    { id: 3, title: 'Mai uploaded 4 files', body: '4 product photos added to Orivo Studio · Marketing site.', when: 'Yesterday', read: true, kind: 'upload', project: 'Orivo Studio' },
+    { id: 4, title: 'Welcome to Orivo', body: 'Get started by creating your first project.', when: '3 days ago', read: true, kind: 'system', project: null },
   ],
 }

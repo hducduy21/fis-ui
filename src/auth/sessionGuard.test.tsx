@@ -62,7 +62,7 @@ function renderAt(url: string) {
 }
 
 function store(value: unknown) {
-  localStorage.setItem('fis_session', typeof value === 'string' ? value : JSON.stringify(value))
+  localStorage.setItem('orivo_session', typeof value === 'string' ? value : JSON.stringify(value))
 }
 
 describe('route guard with a real stored session (BUG-066)', () => {
@@ -81,7 +81,7 @@ describe('route guard with a real stored session (BUG-066)', () => {
     renderAt(url)
     expect(screen.getByText(expected)).toBeTruthy()
     expect(screen.queryByText(/payos-success|app-shell|admin-shell/)).toBeNull()
-    expect(localStorage.getItem('fis_session')).toBeNull()
+    expect(localStorage.getItem('orivo_session')).toBeNull()
     expect(client.refresh).not.toHaveBeenCalled()
   })
 
@@ -89,7 +89,7 @@ describe('route guard with a real stored session (BUG-066)', () => {
     store('not json')
     renderAt('/app')
     expect(screen.getByText('login:/app')).toBeTruthy()
-    expect(localStorage.getItem('fis_session')).toBeNull()
+    expect(localStorage.getItem('orivo_session')).toBeNull()
   })
 
   it('renders with a usable access token, without refreshing', () => {
@@ -179,11 +179,11 @@ describe('session removed while signed in (TC-US48-027)', () => {
         </AuthProvider>
       </MemoryRouter>,
     )
-    localStorage.removeItem('fis_session')
+    localStorage.removeItem('orivo_session')
     fireEvent.click(screen.getByRole('link', { name: 'row' }))
 
     expect(await screen.findByText(`login:/${zone}/projects/p1`)).toBeTruthy()
     expect(mounted).not.toHaveBeenCalled()
-    expect(sessionStorage.getItem('fis_session_expired')).toBe('1')
+    expect(sessionStorage.getItem('orivo_session_expired')).toBe('1')
   })
 })

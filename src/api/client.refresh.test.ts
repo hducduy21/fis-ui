@@ -63,7 +63,7 @@ describe('refreshAccessToken network errors (BUG-048)', () => {
     await expect(p).resolves.toBe('new-t')
     expect(getSession()?.refreshToken).toBe('new-r')
     expect(onLogout).not.toHaveBeenCalled()
-    expect(sessionStorage.getItem('fis_session_expired')).toBeNull()
+    expect(sessionStorage.getItem('orivo_session_expired')).toBeNull()
   })
 
   it('retries at once when the browser goes back online', async () => {
@@ -92,7 +92,7 @@ describe('refreshAccessToken network errors (BUG-048)', () => {
     await expect(refreshAccessToken()).resolves.toBeNull()
     expect(calls).toHaveLength(1)
     expect(getSession()).toBeNull()
-    expect(sessionStorage.getItem('fis_session_expired')).toBe('1')
+    expect(sessionStorage.getItem('orivo_session_expired')).toBe('1')
     expect(onLogout).toHaveBeenCalledTimes(1)
   })
 
@@ -100,7 +100,7 @@ describe('refreshAccessToken network errors (BUG-048)', () => {
     mockRefresh([{ status: 403, data: { success: false, code: 'ACCOUNT_BANNED' } }])
     await expect(refreshAccessToken()).resolves.toBeNull()
     expect(getSession()).toBeNull()
-    expect(sessionStorage.getItem('fis_session_expired')).toBe('ACCOUNT_BANNED')
+    expect(sessionStorage.getItem('orivo_session_expired')).toBe('ACCOUNT_BANNED')
   })
 
   it('logs out once the session cap passes while offline', async () => {

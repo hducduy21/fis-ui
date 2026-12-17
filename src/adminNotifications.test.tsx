@@ -20,7 +20,7 @@ const row: NotificationResponse = {
   params: {},
   projectId: 'p1',
   projectName: 'Company website',
-  projectCode: 'FIS-2026-0001',
+  projectCode: 'ORV-2026-0001',
   customerName: 'Nguyen Van A',
   read: false,
   createdAt: '2026-12-01T00:00:00Z',
@@ -98,10 +98,18 @@ describe('admin notifications (US-49)', () => {
       name: new RegExp(t('notif.type.ADMIN_PROJECT_CREATED.title')),
     })
     expect(link.textContent).toContain('Nguyen Van A')
-    expect(link.textContent).toContain('FIS-2026-0001 · Company website')
+    expect(link.textContent).toContain('ORV-2026-0001 · Company website')
     expect(await screen.findByText('99+')).toBeTruthy()
     fireEvent.click(link)
     expect(path()).toBe('/admin/projects/p1')
+  })
+
+  it('still shows a project code issued before the rebrand', async () => {
+    signIn('ADMIN')
+    row.projectCode = 'FIS-2026-0001' // legacy codes keep the old prefix
+    open()
+    expect(await screen.findByText(/FIS-2026-0001/)).toBeTruthy()
+    row.projectCode = 'ORV-2026-0001'
   })
 
   it('opens admin payments from a payment row', async () => {

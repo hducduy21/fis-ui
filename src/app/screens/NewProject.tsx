@@ -434,7 +434,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           <div>
             <label htmlFor="newp-name" style={sectionLabel}>{t('newp.name_l')}{req}</label>
             <input {...fieldProps('name')} value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clearServerError('name') }}
-              placeholder="vd. Website bán hàng FIS Studio" style={inputStyle} />
+              placeholder="vd. Website bán hàng Orivo Studio" style={inputStyle} />
             {fieldError('name')}
           </div>
 
