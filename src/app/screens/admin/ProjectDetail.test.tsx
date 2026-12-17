@@ -12,7 +12,14 @@ import { ScreenAdminProjectDetail } from './ProjectDetail'
 vi.mock('../../../api/changeRequests', () => ({
   changeRequestsApi: { list: vi.fn(async () => ({ success: true, message: '', data: [] })) },
 }))
-vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn(), assignLead: vi.fn() } }))
+vi.mock('../../../api/admin', () => ({
+  adminApi: {
+    updateProject: vi.fn(),
+    setPrice: vi.fn(),
+    assignLead: vi.fn(),
+    invoices: vi.fn(async () => ({ success: true, message: '', data: [] })),
+  },
+}))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
 const t = makeT('en')

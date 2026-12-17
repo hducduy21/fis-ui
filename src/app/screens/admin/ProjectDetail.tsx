@@ -23,6 +23,7 @@ import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
 import { ContractPanel } from '../../../components/projectDetail/ContractPanel'
 import { ProgressPanel } from '../../../components/projectDetail/ProgressPanel'
+import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
 import { defaultTabFor } from '../../../components/projectDetail/tabs'
 import { useProjectTab } from '../../../components/projectDetail/useProjectTab'
@@ -583,6 +584,10 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             </div>
           </SectionCard>
 
+          <SectionCard title={t('invoicePaid.projectTitle')}>
+            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}`} onPaid={refreshAll} t={t} />
+          </SectionCard>
+
           <SectionCard title={t('admin.projectDetail.sec_files')}>
             {!p.references?.length ? (
               <div style={{ fontSize: 13, color: 'var(--app-ink3)' }}>{t('admin.projectDetail.noFiles')}</div>
@@ -634,7 +639,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             </ContractPanel>
           ),
           progress: <ProgressPanel t={t} />,
-          'change-requests': <ChangeRequestsPanel project={p} area="admin" crId={openCrId} t={t} />,
+          'change-requests': <ChangeRequestsPanel project={p} area="admin" crId={openCrId} t={t} onInvoicePaid={refreshAll} />,
         }}
       />
     </div>

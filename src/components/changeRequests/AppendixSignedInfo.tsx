@@ -4,13 +4,19 @@ import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
 import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
+import { MarkAsPaidButton } from '../invoices/MarkAsPaidButton'
 
-type Props = { cr: ChangeRequestDetail; t: TFn; area: 'app' | 'admin' }
+type Props = {
+  cr: ChangeRequestDetail
+  t: TFn
+  area: 'app' | 'admin'
+  onInvoicePaid: () => void
+}
 
 const STATUS_KEYS = { PENDING: 'statusPending', PAID: 'statusPaid', OVERDUE: 'statusOverdue' }
 
 /** The fully signed state of an appendix and its deposit invoice, if one was issued (US-30). */
-export function AppendixSignedInfo({ cr, t, area }: Props) {
+export function AppendixSignedInfo({ cr, t, area, onInvoicePaid }: Props) {
   if (!cr.orivoSignedAt) return null
   const date = (iso: string) => formatUiDate(parseServerDate(iso), t)
   const invoice = cr.depositInvoice
@@ -40,6 +46,17 @@ export function AppendixSignedInfo({ cr, t, area }: Props) {
           <dt className="text-(--app-ink2)">{t('cr.orivoSign.status')}</dt>
           <dd className="m-0 text-right">{t(`pay.${STATUS_KEYS[invoice.status]}`)}</dd>
         </dl>
+      )}
+      {invoice && area === 'admin' && invoice.status !== 'PAID' && (
+        <div className="mt-2.5">
+          <MarkAsPaidButton
+            invoice={invoice}
+            currency={cr.currency}
+            project={`${cr.projectCode} "${cr.projectName}" · ${cr.code}`}
+            onChanged={onInvoicePaid}
+            t={t}
+          />
+        </div>
       )}
       {invoice && (
         <Link

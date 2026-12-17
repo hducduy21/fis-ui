@@ -1,5 +1,7 @@
-import { useState } from 'react'
 import { Card } from '../../../components/shared'
+import { LoadError } from '../../../components/LoadError'
+import { MarkAsPaidButton } from '../../../components/invoices/MarkAsPaidButton'
+import { paidMethodLabel } from '../../../data/paymentMethod'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { formatDate } from '../../../data/utils'
@@ -24,8 +26,8 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
 
 const SECTION_COLS = 'minmax(0,1fr) 96px 110px 110px 120px'
 
-function Section({ t, title, rows, confirmingId, onConfirm }: {
-  t: TFn; title: string; rows: InvoiceResponse[]; confirmingId: string | null; onConfirm: (inv: InvoiceResponse) => void
+function Section({ t, title, rows, onChanged }: {
+  t: TFn; title: string; rows: InvoiceResponse[]; onChanged: () => void
 }) {
   function getStatusLabel(status: string): string {
     if (status === 'PAID') return t('admin.payments.statusPaid')
@@ -70,14 +72,16 @@ function Section({ t, title, rows, confirmingId, onConfirm }: {
                 <div style={{ marginTop: 2 }}><span style={{ padding: '2px 8px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 11, fontWeight: 600 }}>{getStatusLabel(iv.status)}</span></div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                {iv.status !== 'PAID' && (
-                  <button
-                    onClick={() => onConfirm(iv)}
-                    disabled={confirmingId === iv.id}
-                    style={{ padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: confirmingId === iv.id ? 'not-allowed' : 'pointer', opacity: confirmingId === iv.id ? 0.7 : 1 }}
-                  >
-                    {confirmingId === iv.id ? '…' : t('admin.payments.confirmPayment')}
-                  </button>
+                <MarkAsPaidButton
+                  invoice={iv}
+                  currency={iv.currency}
+                  project={`${iv.projectCode} "${iv.projectName}"`}
+                  customer={iv.customerName}
+                  onChanged={onChanged}
+                  t={t}
+                />
+                {iv.status === 'PAID' && (
+                  <span className="text-xs text-(--app-ink2)">{paidMethodLabel(iv, t)}</span>
                 )}
               </div>
             </div>
@@ -91,10 +95,13 @@ function Section({ t, title, rows, confirmingId, onConfirm }: {
 }
 
 export function ScreenAdminPayments({ t }: { t: TFn }) {
-  const { data: invoices, loading, refetch } = useAsync(adminApi.invoices)
-  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const { data: invoices, loading, error, refetch } = useAsync(adminApi.invoices)
 
-  if (loading) return <Spinner t={t} />
+  // A reload keeps the table (and an open dialog) on screen.
+  if (loading && !invoices) return <Spinner t={t} />
+  if (error) {
+    return <LoadError t={t} message={t('invoicePaid.loadError')} onRetry={refetch} />
+  }
 
   const list: InvoiceResponse[] = invoices ?? []
   const paid = list.filter((i) => i.status === 'PAID')
@@ -102,17 +109,6 @@ export function ScreenAdminPayments({ t }: { t: TFn }) {
   const overdue = list.filter((i) => i.status === 'OVERDUE')
   const collected = formatTotals(sumByCurrency(paid, (i) => i.amount))
   const outstanding = formatTotals(sumByCurrency(open, (i) => i.amount))
-
-  async function handleConfirm(inv: InvoiceResponse) {
-    if (!window.confirm(t('admin.payments.confirmPaymentConfirm', { n: inv.invoiceNumber }))) return
-    setConfirmingId(inv.id)
-    try {
-      await adminApi.confirmPayment(inv.id)
-      refetch()
-    } finally {
-      setConfirmingId(null)
-    }
-  }
 
   const kpis = [
     { label: t('admin.payments.kpi_collected'), value: collected, sub: t('admin.payments.kpi_collected_sub', { n: paid.length }) },
@@ -134,8 +130,8 @@ export function ScreenAdminPayments({ t }: { t: TFn }) {
         ))}
       </div>
 
-      <Section t={t} title={t('admin.payments.section_pending')} rows={open} confirmingId={confirmingId} onConfirm={handleConfirm} />
-      <Section t={t} title={t('admin.payments.section_history')} rows={paid} confirmingId={confirmingId} onConfirm={handleConfirm} />
+      <Section t={t} title={t('admin.payments.section_pending')} rows={open} onChanged={refetch} />
+      <Section t={t} title={t('admin.payments.section_history')} rows={paid} onChanged={refetch} />
     </div>
   )
 }

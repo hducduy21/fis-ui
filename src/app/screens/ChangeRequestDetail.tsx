@@ -34,9 +34,10 @@ type Props = {
   area: 'app' | 'admin'
   /** Set inside the project's CR tab, which stays mounted while the URL has no CR id. */
   embedded?: { projectId: string; crId: string }
+  onInvoicePaid?: () => void
 }
 
-export function ScreenChangeRequestDetail({ t, area, embedded }: Props) {
+export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: Props) {
   const params = useParams()
   const { projectId = '', crId = '' } = embedded ?? params
   const { data, loading, errorCause, refetch } = useAsync(() => changeRequestsApi.get(crId), [crId])
@@ -182,7 +183,15 @@ export function ScreenChangeRequestDetail({ t, area, embedded }: Props) {
         {/* Sibling keys must differ: duplicates leave stale copies of a block (BUG-089). */}
         {area === 'admin' && <AppendixIdentity key={`identity-${cr.id}`} cr={cr} {...actions} />}
         {area === 'admin' && <AppendixOrivoSign key={`orivo-${cr.id}`} cr={cr} {...actions} />}
-        <AppendixSignedInfo cr={cr} t={t} area={area} />
+        <AppendixSignedInfo
+          cr={cr}
+          t={t}
+          area={area}
+          onInvoicePaid={() => {
+            refetch()
+            onInvoicePaid?.()
+          }}
+        />
 
         {area === 'app' &&
           actionsAllowed &&

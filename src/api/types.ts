@@ -316,6 +316,7 @@ export interface InvoiceResponse {
   invoiceNumber: string
   projectName: string
   projectCode: string
+  customerName?: string | null
   kind: InvoiceKind
   amount: number
   currency?: string | null
