@@ -360,6 +360,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       return (
         <>
           <input id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value)} style={inputStyle}
+            placeholder={t('newp_extra.entityPositionPlaceholder')}
             aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? `${id}-error` : undefined} />
           {shownPositionError && <div id={`${id}-error`} role="alert" className="mt-1 text-[12.5px] text-red-600">{shownPositionError}</div>}
         </>

@@ -50,6 +50,22 @@ describe('ScreenNewProject entity position', () => {
   })
   afterEach(cleanup)
 
+  it.each([
+    ['vi', 'chức vụ của bạn'],
+    ['en', 'your position'],
+  ] as const)('hints the empty position input in %s without filling it', (lang, hint) => {
+    const tl = makeT(lang)
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={tl} />
+      </MemoryRouter>,
+    )
+    click(tl(`newp_extra.entityTypes.${entity}.l`))
+    const input = screen.getByPlaceholderText<HTMLInputElement>(hint)
+    expect(input.id).toBe('entity-position')
+    expect(input.value).toBe('')
+  })
+
   it('blocks 256 characters with an error', () => {
     fillEntity('a'.repeat(256))
     expect(document.getElementById('entity-position-error')?.textContent).toBe(t('newp_extra.entityPositionTooLong'))

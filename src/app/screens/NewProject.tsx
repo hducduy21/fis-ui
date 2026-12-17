@@ -355,6 +355,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 <div>
                   <label htmlFor="entity-position" style={sectionLabel}>{t('newp_extra.entityPositionLabel')}{ifAny}</label>
                   <input id="entity-position" value={entityUserPosition}
+                    placeholder={t('newp_extra.entityPositionPlaceholder')}
                     onChange={(e) => { setEntityUserPosition(e.target.value); clearServerError('entityUserPosition'); setStepError('') }}
                     aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined}
                     style={inputStyle} />

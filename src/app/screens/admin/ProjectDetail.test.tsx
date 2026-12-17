@@ -84,6 +84,28 @@ describe('ScreenAdminProjectDetail entity position', () => {
     expect((label as HTMLLabelElement).control).toBe(screen.getByDisplayValue('Director'))
   })
 
+  it.each([
+    ['vi', 'chức vụ của bạn'],
+    ['en', 'your position'],
+  ] as const)('hints the position edit input in %s without saving the hint', async (lang, hint) => {
+    const tl = makeT(lang)
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={tl} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: tl('admin.projectDetail.edit') }))
+    const input = screen.getByPlaceholderText<HTMLInputElement>(hint)
+    expect(input.value).toBe('Director')
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: tl('admin.projectDetail.save') }))
+    await waitFor(() =>
+      expect(adminApi.updateProject).toHaveBeenCalledWith('p1', { entityUserPosition: '' }),
+    )
+  })
+
   it('does not save 256 characters', async () => {
     await edit('a'.repeat(256))
     expect(screen.getAllByText(t('newp_extra.entityPositionTooLong')).length).toBeGreaterThan(0)
