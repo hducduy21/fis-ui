@@ -1,4 +1,4 @@
-import type { ChangeRequestStatus, ProjectStage, ProjectStatus } from '../api/types'
+import type { ChangeRequestStatus, ProjectStep, ProjectStatus } from '../api/types'
 import { errorCodeOf, fieldErrorsOf } from './authRules'
 import type { TFn } from './i18n'
 
@@ -16,11 +16,11 @@ export const CR_FILE_TYPES: readonly string[] = [
 export const CR_FILE_ACCEPT = '.png,.jpg,.jpeg,.pdf'
 
 export function canCreateChangeRequest(project: {
-  stage: ProjectStage
+  step: ProjectStep
   status: ProjectStatus
 }): boolean {
   return (
-    (project.stage === 'BUILD' || project.stage === 'HANDOVER') &&
+    (project.step === 'BUILD' || project.step === 'HANDOVER') &&
     (project.status === 'ACTIVE' || project.status === 'COMPLETED')
   )
 }

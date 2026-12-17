@@ -1,5 +1,6 @@
 import { Card, Avatar } from '../../../components/shared'
 import { stageIndex, formatDate, projectColor } from '../../../data/utils'
+import { stageFromStep } from '../../../data/projectStep'
 import { currencyRows } from '../../../data/money'
 import { MoneyTotals } from '../../../components/MoneyTotals'
 import { LoadError } from '../../../components/LoadError'
@@ -66,7 +67,7 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
               {(c.projects ?? []).length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
                   {(c.projects ?? []).map((p) => {
-                    const idx = stageIndex(p.stage)
+                    const idx = stageIndex(stageFromStep(p.step))
                     return (
                       <span key={p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 9px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 999, fontSize: 12, color: 'var(--app-ink)' }}>
                         <span style={{ width: 7, height: 7, borderRadius: 4, background: projectColor(idx, p.status) }} />{p.name}

@@ -44,7 +44,7 @@ describe.each(ZONES)('server dates in $zone', ({ zone, offset, localTime }) => {
     const project = {
       price: 100,
       paid: 100,
-      stage: 'BUILD',
+      step: 'BUILD',
       dueDate: '2026-12-31',
     } as ProjectSummaryResponse
     // 23:59 on 31 December in Vietnam

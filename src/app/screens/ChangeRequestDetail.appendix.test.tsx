@@ -25,7 +25,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'd',
-  stage: 'CONFIRM',
   step: 'CONFIRM_CONTRACT_GENERATING',
   status: 'ACTIVE',
   currency: 'VND',

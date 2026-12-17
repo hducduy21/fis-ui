@@ -22,7 +22,6 @@ function detail(step: ProjectStep) {
   const data = {
     id: 'p1',
     name: 'Shop',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step,
     price: 1000,

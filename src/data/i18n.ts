@@ -262,6 +262,8 @@ const APP_I18N = {
       CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION: 'Awaiting identity verification',
       CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN: 'Awaiting Orivo signature',
       CONFIRM_CONTRACT_SIGNED: 'Contract signed',
+      BUILD: 'Build',
+      HANDOVER: 'Handover',
     },
     stage: {
       requirements: 'Requirements', confirm: 'Confirm', build: 'Build', handover: 'Handover',
@@ -1550,6 +1552,8 @@ const APP_I18N = {
       CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION: 'Đang chờ xác minh danh tính',
       CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN: 'Chờ Orivo ký',
       CONFIRM_CONTRACT_SIGNED: 'Đã ký hợp đồng',
+      BUILD: 'Phát triển',
+      HANDOVER: 'Bàn giao',
     },
     stage: {
       requirements: 'Yêu cầu', confirm: 'Xác nhận', build: 'Phát triển', handover: 'Bàn giao',

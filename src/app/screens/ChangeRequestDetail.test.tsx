@@ -19,7 +19,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'line 1\nline 2',
-  stage: 'REQUIREMENTS',
   step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   currency: 'VND',

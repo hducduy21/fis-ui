@@ -15,7 +15,6 @@ const onUpdated = vi.fn()
 function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailResponse {
   return {
     id: 'p1',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
     ...extra,
@@ -64,7 +63,7 @@ describe('OrivoSignPanel', () => {
   })
 
   it('renders nothing outside the identity step or for a non-active project', () => {
-    const { container, rerender } = renderPanel(project({ step: 'CONFIRM_CONTRACT_SIGNED' }))
+    const { container, rerender } = renderPanel(project({ step: 'BUILD' }))
     expect(container.innerHTML).toBe('')
     rerender(
       <OrivoSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />,
@@ -87,7 +86,7 @@ describe('OrivoSignPanel', () => {
   })
 
   it('sends the PNG without the prefix and reports the refreshed project', async () => {
-    const updated = project({ stage: 'BUILD', step: 'CONFIRM_CONTRACT_SIGNED' })
+    const updated = project({ step: 'BUILD' })
     sign.mockResolvedValue({ success: true, message: '', data: updated })
     renderPanel()
     draw()

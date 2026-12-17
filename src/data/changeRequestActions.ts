@@ -17,7 +17,7 @@ export function canReject({ step }: Pick<ChangeRequestDetail, 'step'>): boolean 
 
 /** Until the appendix is signed by both parties; the status guard is applied by the caller. */
 export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
-  return step !== 'CONFIRM_CONTRACT_SIGNED'
+  return step !== 'CONFIRM_CONTRACT_SIGNED' && step !== 'BUILD' && step !== 'HANDOVER'
 }
 
 /** The price is confirmed but the appendix PDF is not there yet. */

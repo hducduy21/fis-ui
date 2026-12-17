@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
-import type { ProjectStage, ProjectStatus } from '../../api/types'
+import type { ProjectStep, ProjectStatus } from '../../api/types'
 import { canCreateChangeRequest } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
@@ -12,7 +12,7 @@ import { Card } from '../shared'
 import { ChangeRequestStatusBadge } from './ChangeRequestStatusBadge'
 
 interface Props {
-  project: { id: string; stage: ProjectStage; status: ProjectStatus }
+  project: { id: string; step: ProjectStep; status: ProjectStatus }
   /** `admin` is read-only. */
   area: 'app' | 'admin'
   t: TFn

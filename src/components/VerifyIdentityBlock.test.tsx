@@ -15,7 +15,6 @@ const STEP = 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
 function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailResponse {
   return {
     id: 'p1',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step: STEP,
     ...extra,

@@ -19,7 +19,13 @@ import { referenceUploadErrorMessage } from '../../data/uploadErrors'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
 import { ownPaid, paidPercent } from '../../data/projectBalance'
 import { depositOf, formatMoney } from '../../data/money'
-import { canDecidePrice, priceStateOf, stepLabel } from '../../data/projectStep'
+import {
+  addsToStageLabel,
+  canDecidePrice,
+  priceStateOf,
+  stageFromStep,
+  stepLabel,
+} from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
 
 const ALLOWED_REF_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
@@ -89,7 +95,7 @@ export function ScreenProjects({ t }: { t: TFn }) {
           <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>{t('common.noProjectsFound')}</div>
         )}
         {shown.map((p) => {
-          const idx = stageIndex(p.stage)
+          const idx = stageIndex(stageFromStep(p.step))
           const cover = COVER_BY_TYPE[p.type]
           return (
             <div key={p.id} onClick={() => navigate(`/app/projects/${p.id}`)} style={{ display: 'grid', gridTemplateColumns: '1fr 140px 200px 110px 140px 40px', gap: 16, padding: '14px 20px', borderBottom: '1px solid var(--app-border)', alignItems: 'center', cursor: 'pointer', transition: 'background .15s' }}
@@ -214,7 +220,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       setSubmittingPrice(false)
     }
   }
-  const idx = stageIndex(p.stage)
+  const idx = stageIndex(stageFromStep(p.step))
   const stage = STAGES[idx]
   const cover = COVER_BY_TYPE[p.type]
   const projectLinks = [
@@ -253,7 +259,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           <div>
             <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
             <div className="orivo-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
-            {p.status === 'ACTIVE' && p.step && (
+            {p.status === 'ACTIVE' && addsToStageLabel(p.step) && (
               <div className="mt-1 text-[13px] font-semibold text-(--app-ink)">{stepLabel(p.step, t)}</div>
             )}
             <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{p.progress}{t('detail.complete')} {formatDate(p.dueDate)}</div>

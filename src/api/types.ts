@@ -19,6 +19,7 @@ export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
+/** Never a response field (US-67): derived from `step` with `stageFromStep`; also the admin filter value. */
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 export type ProjectStep =
@@ -31,7 +32,10 @@ export type ProjectStep =
   | 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
   | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
   | 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
+  /** @deprecated unreachable since US-67, kept so old activity entries still have a label. */
   | 'CONFIRM_CONTRACT_SIGNED'
+  | 'BUILD'
+  | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
@@ -100,14 +104,13 @@ export interface ProjectSummaryResponse {
   type: ProjectType
   domain?: ProjectDomain
   market?: ProjectMarket
-  stage: ProjectStage
+  step: ProjectStep
   status: ProjectStatus
   progress: number
   budget: number | null
   /** Project currency of budget, price, paid and invoices; missing means VND. */
   currency?: string | null
   price: number | null
-  step?: ProjectStep | null
   /** Total paid, including CR deposits; use `ownPaid` to compare with `price`. */
   paid: number
   /** Share of `paid` from Change Request deposit invoices (US-30). */
@@ -456,8 +459,7 @@ export interface ClientProjectSummary {
   id: string
   code: string
   name: string
-  stage: ProjectStage
-  step?: ProjectStep | null
+  step: ProjectStep
   status: ProjectStatus
 }
 
@@ -505,8 +507,7 @@ export interface ChangeRequestSummary {
   /** `CR-01`, numbered per project. */
   code: string
   title: string
-  stage: ProjectStage
-  step?: ProjectStep | null
+  step: ProjectStep
   status: ChangeRequestStatus
   currency?: string | null
   /** Null until the first price is sent. */

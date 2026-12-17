@@ -18,7 +18,6 @@ const cr = {
   description: 'Text',
   status: 'ACTIVE',
   step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
-  stage: 'CONFIRM',
   price: 100,
   deposit: 0,
   currency: 'VND',

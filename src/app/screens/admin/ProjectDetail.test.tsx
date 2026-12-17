@@ -21,7 +21,7 @@ const project = {
   name: 'Shop',
   type: 'WEBSITE',
   description: 'd',
-  stage: 'REQUIREMENTS',
+  step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   price: null,
   paid: 0,
@@ -121,7 +121,7 @@ describe('ScreenAdminProjectDetail price', () => {
     vi.mocked(projectsApi.get).mockResolvedValue({
       success: true,
       message: '',
-      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+      data: { ...project, currency, step: 'CONFIRM_PRICE_ESTIMATING' },
     })
     vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
     render(
@@ -164,7 +164,7 @@ describe('ScreenAdminProjectDetail price', () => {
     vi.mocked(projectsApi.get).mockResolvedValue({
       success: true,
       message: '',
-      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+      data: { ...project, currency, step: 'CONFIRM_PRICE_ESTIMATING' },
     })
     vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
     render(
@@ -222,7 +222,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
       </MemoryRouter>,
     )
   }
-  const estimating = { stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' } as const
+  const estimating = { step: 'CONFIRM_PRICE_ESTIMATING' } as const
   const daysInput = () =>
     screen.findByLabelText<HTMLInputElement>(`${t('contractLock.daysInput')} *`)
   const typePrice = () =>
@@ -242,7 +242,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
   })
 
   it('prefills the days on re-estimate and sends them with the price', async () => {
-    open({ stage: 'CONFIRM', step: 'CONFIRM_PRICE_RE_ESTIMATE', price: 500, developmentDays: 30 })
+    open({ step: 'CONFIRM_PRICE_RE_ESTIMATE', price: 500, developmentDays: 30 })
     expect((await daysInput()).value).toBe('30')
     expect(screen.getByTestId('development-days').textContent).toBe('30')
     typePrice()
@@ -251,7 +251,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
   })
 
   it('renders contract fields read-only and never sends them when locked', async () => {
-    open({ stage: 'BUILD', step: null, price: 500, contractDataLocked: true, developmentDays: null })
+    open({ step: 'BUILD', price: 500, contractDataLocked: true, developmentDays: null })
     fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
     expect(
       screen.queryByRole('textbox', { name: t('admin.projectDetail.f_entityUserPosition') }),
@@ -297,8 +297,7 @@ describe('ScreenAdminProjectDetail balance with CR deposits (US-30)', () => {
       data: {
         ...project,
         currency: 'USD',
-        stage: 'BUILD',
-        step: null,
+        step: 'BUILD',
         price: 1000,
         paid: 700,
         crPaid: 200,

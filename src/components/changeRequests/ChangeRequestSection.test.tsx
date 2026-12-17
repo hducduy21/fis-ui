@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeRequestsApi } from '../../api/changeRequests'
-import type { ChangeRequestSummary, ProjectStage, ProjectStatus } from '../../api/types'
+import type { ChangeRequestSummary, ProjectStep, ProjectStatus } from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { ChangeRequestSection } from './ChangeRequestSection'
 
@@ -15,7 +15,6 @@ const cr: ChangeRequestSummary = {
   projectId: 'p1',
   code: 'CR-01',
   title: 'Export to Excel',
-  stage: 'REQUIREMENTS',
   step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   currency: 'USD',
@@ -26,12 +25,12 @@ const cr: ChangeRequestSummary = {
 
 function renderSection(
   area: 'app' | 'admin' = 'app',
-  stage: ProjectStage = 'BUILD',
+  step: ProjectStep = 'BUILD',
   status: ProjectStatus = 'ACTIVE',
 ) {
   return render(
     <MemoryRouter>
-      <ChangeRequestSection project={{ id: 'p1', stage, status }} area={area} t={t} />
+      <ChangeRequestSection project={{ id: 'p1', step, status }} area={area} t={t} />
     </MemoryRouter>,
   )
 }
@@ -71,11 +70,11 @@ describe('ChangeRequestSection', () => {
   it.each([
     ['app', 'BUILD', 'ACTIVE', true],
     ['app', 'HANDOVER', 'COMPLETED', true],
-    ['app', 'CONFIRM', 'ACTIVE', false],
+    ['app', 'CONFIRM_PRICE_ESTIMATING', 'ACTIVE', false],
     ['app', 'BUILD', 'CANCELLED', false],
     ['admin', 'BUILD', 'ACTIVE', false],
-  ] as const)('%s %s %s shows the create link: %s', async (area, stage, status, shown) => {
-    renderSection(area, stage, status)
+  ] as const)('%s %s %s shows the create link: %s', async (area, step, status, shown) => {
+    renderSection(area, step, status)
     await screen.findByText(t('cr.empty'))
     expect(screen.queryByRole('link', { name: t('cr.new') }) !== null).toBe(shown)
   })
