@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeRequestsApi } from '../../api/changeRequests'
+import { progressApi } from '../../api/progress'
 import { projectsApi } from '../../api/projects'
 import type { ChangeRequestDetail, ProjectDetailResponse, ProjectStep } from '../../api/types'
 import { makeT } from '../../data/i18n'
@@ -12,6 +13,9 @@ vi.mock('../../api/changeRequests', () => ({
 }))
 vi.mock('../../api/projects', () => ({
   projectsApi: { get: vi.fn(), references: vi.fn(), submitPriceDecision: vi.fn() },
+}))
+vi.mock('../../api/progress', () => ({
+  progressApi: { get: vi.fn() },
 }))
 vi.mock('../../components/ChatWidgetContext', () => ({
   useChatWidget: () => ({ openProjectChat: vi.fn() }),
@@ -64,6 +68,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(projectsApi.references).mockResolvedValue(ok([]))
   vi.mocked(changeRequestsApi.list).mockResolvedValue(ok([]))
+  vi.mocked(progressApi.get).mockResolvedValue(ok(null))
 })
 afterEach(() => {
   cleanup()

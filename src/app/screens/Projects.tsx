@@ -511,7 +511,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
             </>
           ),
           contract: <ContractPanel project={p} isOwner t={t} onChanged={refetchProject} />,
-          progress: <ProgressPanel t={t} />,
+          progress: <ProgressPanel projectId={p.id} t={t} />,
           'change-requests': <ChangeRequestsPanel project={p} area="app" crId={openCrId} t={t} />,
         }}
       />
