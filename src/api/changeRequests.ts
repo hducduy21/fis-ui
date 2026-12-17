@@ -4,7 +4,7 @@ import type {
   ChangeRequestDetail,
   ChangeRequestSummary,
   CustomerSignRequest,
-  FisSignRequest,
+  OrivoSignRequest,
   PriceDecision,
 } from './types'
 
@@ -96,11 +96,11 @@ export const changeRequestsApi = {
       >(`/api/admin/change-requests/${crId}/appendix/identity-verification`)
       .then((r) => r.data),
 
-  fisSign: (crId: string, data: FisSignRequest) =>
+  orivoSign: (crId: string, data: OrivoSignRequest) =>
     apiClient
       .post<
         ApiResult<ChangeRequestDetail>
-      >(`/api/admin/change-requests/${crId}/appendix/fis-sign`, data)
+      >(`/api/admin/change-requests/${crId}/appendix/orivo-sign`, data)
       .then((r) => r.data),
 
   /** Attachment download (US-30): raw PDF bytes plus the `Content-Disposition` header. */

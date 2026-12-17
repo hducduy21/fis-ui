@@ -21,7 +21,7 @@ export function findMissingEnvVars(
 export function formatMissingEnvMessage(missing: readonly string[]): string {
   return (
     `Missing or empty required env var(s): ${missing.join(', ')}. ` +
-    'Set them in fis-ui/.env (cp .env.example .env) or pass them as environment/build args.'
+    'Set them in orivo-ui/.env (cp .env.example .env) or pass them as environment/build args.'
   )
 }
 

@@ -3,7 +3,7 @@
  * (openapi `GET /api/invoices`). The PayOS modal remembers which invoice each created
  * `orderCode` belongs to, so the return page can poll that invoice (BUG-067).
  */
-const KEY = 'fis_payos_orders'
+const KEY = 'orivo_payos_orders'
 const MAX_ENTRIES = 20
 
 type OrderMap = Record<string, string>

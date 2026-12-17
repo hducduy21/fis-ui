@@ -20,7 +20,7 @@ export function IdentityVerification({ t, awaiting, verifiedAt, disabled, onVeri
   const inFlight = useRef(false)
 
   // BUG-075 lesson: after a stale-page failure the refetched record is no longer awaiting; keep the error visible.
-  // BUG-084: after FIS signs the step moves on, but the verification time stays visible as an audit trail.
+  // BUG-084: after Orivo signs the step moves on, but the verification time stays visible as an audit trail.
   if (!awaiting) {
     if (error) return <ErrorAlert text={error} />
     return verifiedAt ? <VerifiedBadge time={verifiedAt} t={t} /> : null

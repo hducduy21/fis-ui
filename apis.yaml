@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: FIS Ordering System API
+  title: Orivo Ordering System API
   description: |
-    REST API for the FIS website development ordering platform.
+    REST API for the Orivo website development ordering platform.
 
     ## Authentication
     Protected endpoints require a **Bearer JWT token** in the `Authorization` header:
@@ -406,7 +406,7 @@ paths:
       description: |
         Places a new project order for the currently authenticated customer.
         Automatically creates:
-        - A unique project code (`FIS-YYYY-NNNN`)
+        - A unique project code (`ORV-YYYY-NNNN`)
         - A deposit invoice for 50% of the package price
         - An initial activity log entry
       operationId: createProject
@@ -417,7 +417,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateProjectRequest'
             example:
-              name: FIS Studio · Marketing site
+              name: Orivo Studio · Marketing site
               type: MARKETING
               packageType: STANDARD
               description: We need a clean marketing site with blog and contact form.
@@ -1147,7 +1147,7 @@ components:
           description: In-app notification for messages from the project lead
         productUpdates:
           type: boolean
-          description: In-app notification for FIS product news
+          description: In-app notification for Orivo product news
         productUpdatesEmail:
           type: boolean
 
@@ -1157,7 +1157,7 @@ components:
       properties:
         name:
           type: string
-          example: FIS Studio · Marketing site
+          example: Orivo Studio · Marketing site
         type:
           $ref: '#/components/schemas/ProjectType'
         packageType:
@@ -1259,10 +1259,10 @@ components:
           properties:
             projectName:
               type: string
-              example: FIS Studio · Marketing site
+              example: Orivo Studio · Marketing site
             projectCode:
               type: string
-              example: FIS-2025-0001
+              example: ORV-2025-0001
 
     ClientProjectSummary:
       type: object
@@ -1273,7 +1273,7 @@ components:
           example: 14
         code:
           type: string
-          example: FIS-2025-0014
+          example: ORV-2025-0014
         name:
           type: string
           example: Trang marketing
@@ -1427,10 +1427,10 @@ components:
           example: 1
         code:
           type: string
-          example: FIS-2025-0001
+          example: ORV-2025-0001
         name:
           type: string
-          example: FIS Studio · Marketing site
+          example: Orivo Studio · Marketing site
         type:
           $ref: '#/components/schemas/ProjectType'
         packageType:
@@ -1590,10 +1590,10 @@ components:
           example: INV-2025-0142
         projectName:
           type: string
-          example: FIS Studio · Marketing site
+          example: Orivo Studio · Marketing site
         projectCode:
           type: string
-          example: FIS-2025-0001
+          example: ORV-2025-0001
         kind:
           $ref: '#/components/schemas/InvoiceKind'
         amount:
@@ -1661,7 +1661,7 @@ components:
         projectName:
           type: string
           nullable: true
-          example: FIS Studio · Marketing site
+          example: Orivo Studio · Marketing site
         read:
           type: boolean
           example: false

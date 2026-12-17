@@ -6,9 +6,9 @@ beforeEach(() => sessionStorage.clear())
 describe('googleConsent', () => {
   it('stores the choice, returns it once and clears it', () => {
     saveGoogleConsent(true)
-    expect(sessionStorage.getItem('fis.googleConsent')).toBe('1')
+    expect(sessionStorage.getItem('orivo.googleConsent')).toBe('1')
     expect(takeGoogleConsent()).toBe(true)
-    expect(sessionStorage.getItem('fis.googleConsent')).toBeNull()
+    expect(sessionStorage.getItem('orivo.googleConsent')).toBeNull()
     expect(takeGoogleConsent()).toBe(false)
   })
 

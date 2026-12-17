@@ -31,12 +31,12 @@ export function BuildMock({ step, dark, lang }: { step: number; dark: boolean; l
           <span key={c} style={{ width: 11, height: 11, borderRadius: 6, background: c }} />
         ))}
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-          <div className="fis-mono" style={{
+          <div className="orivo-mono" style={{
             fontSize: 12, padding: '4px 14px', borderRadius: 6,
             background: dark ? 'rgba(255,255,255,.04)' : '#fff',
             color: dark ? 'rgba(255,255,255,.55)' : 'var(--ink-500)',
             border: `1px solid ${border}`,
-          }}>fis.studio/build/mai-bakery</div>
+          }}>orivo.studio/build/mai-bakery</div>
         </div>
       </div>
 
@@ -47,7 +47,7 @@ export function BuildMock({ step, dark, lang }: { step: number; dark: boolean; l
         borderBottom: `1px solid ${border}`,
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: 12.5, fontWeight: 600 }}>
-          <span className="fis-mono" style={{ color: dark ? '#5C82FF' : 'var(--blue-600)' }}>● {labels[step]}</span>
+          <span className="orivo-mono" style={{ color: dark ? '#5C82FF' : 'var(--blue-600)' }}>● {labels[step]}</span>
           <span style={{ color: dark ? 'rgba(255,255,255,.5)' : 'var(--ink-500)', fontFamily: 'var(--font-mono)' }}>
             {Math.round(((step + 1) / 4) * 100)}%
           </span>
@@ -73,13 +73,13 @@ export function BuildMock({ step, dark, lang }: { step: number; dark: boolean; l
             <div key={i} style={{
               opacity: i === step ? 1 : 0.55,
               color: l.startsWith('✓') ? '#84CC16' : (i === step ? '#5C82FF' : 'rgba(255,255,255,.7)'),
-              animation: i === step ? 'fis-fade .4s ease' : 'none',
+              animation: i === step ? 'orivo-fade .4s ease' : 'none',
             }}>{l}</div>
           ))}
           {step < 3 && (
             <div style={{
               display: 'inline-block', width: 7, height: 13, background: '#5C82FF',
-              animation: 'fis-blink 1s steps(2) infinite', verticalAlign: '-2px', marginTop: 4,
+              animation: 'orivo-blink 1s steps(2) infinite', verticalAlign: '-2px', marginTop: 4,
             }} />
           )}
         </div>
@@ -98,7 +98,7 @@ export function BuildMock({ step, dark, lang }: { step: number; dark: boolean; l
           <div style={{ height: 8, borderRadius: 4, background: dark ? 'rgba(255,255,255,.14)' : 'var(--ink-200)', marginBottom: 14, width: '70%' }} />
           {step >= 2 && (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 6, marginBottom: 8, animation: 'fis-fade .5s ease' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 6, marginBottom: 8, animation: 'orivo-fade .5s ease' }}>
                 <div style={{ height: 34, borderRadius: 6, background: 'linear-gradient(135deg, #DBE5FF, #B8CBFF)' }} />
                 <div style={{ height: 34, borderRadius: 6, background: 'linear-gradient(135deg, #B8CBFF, #8AA8FF)' }} />
               </div>
@@ -112,7 +112,7 @@ export function BuildMock({ step, dark, lang }: { step: number; dark: boolean; l
               marginTop: 12, display: 'inline-block',
               padding: '6px 12px', fontSize: 10, fontWeight: 600,
               background: 'var(--accent-lime)', color: '#1a3a00',
-              borderRadius: 5, animation: 'fis-fade .4s ease',
+              borderRadius: 5, animation: 'orivo-fade .4s ease',
             }}>● LIVE</div>
           )}
         </div>

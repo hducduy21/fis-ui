@@ -63,7 +63,7 @@ describe('VerifyIdentityBlock', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('keeps the verified time after FIS signed (BUG-084)', () => {
+  it('keeps the verified time after Orivo signed (BUG-084)', () => {
     render(
       <VerifyIdentityBlock
         project={project({ step: 'CONFIRM_CONTRACT_SIGNED', identityVerifiedAt: '2026-12-15T03:00:00Z' })}

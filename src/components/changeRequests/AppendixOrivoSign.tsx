@@ -1,7 +1,7 @@
 import { changeRequestsApi } from '../../api/changeRequests'
 import { errorCodeOf } from '../../data/authRules'
 import { isStaleCrError } from '../../data/changeRequestActions'
-import { FisSigning } from '../FisSigning'
+import { OrivoSigning } from '../OrivoSigning'
 import { Card } from '../shared'
 import type { CrActionProps } from './useCrAction'
 
@@ -12,8 +12,8 @@ const KNOWN_CODES = [
   'CONTRACT_SIGNING_FAILED',
 ]
 
-/** Admin: sign the CR appendix for FIS once the owner's identity is verified (US-30). */
-export function AppendixFisSign(props: CrActionProps) {
+/** Admin: sign the CR appendix for Orivo once the owner's identity is verified (US-30). */
+export function AppendixOrivoSign(props: CrActionProps) {
   const { cr, t, reloading, onStart, onUpdated, onError } = props
   const awaiting =
     cr.status === 'ACTIVE' &&
@@ -22,12 +22,12 @@ export function AppendixFisSign(props: CrActionProps) {
   if (!awaiting) return null
 
   const failureText = (code?: string) =>
-    t(`cr.fisSign.errors.${code && KNOWN_CODES.includes(code) ? code : 'generic'}`)
+    t(`cr.orivoSign.errors.${code && KNOWN_CODES.includes(code) ? code : 'generic'}`)
 
   async function sign(signatureImage: string) {
     onStart()
     try {
-      const { data } = await changeRequestsApi.fisSign(cr.id, { signatureImage })
+      const { data } = await changeRequestsApi.orivoSign(cr.id, { signatureImage })
       if (!data) return failureText()
       onUpdated(data)
       return null
@@ -41,7 +41,7 @@ export function AppendixFisSign(props: CrActionProps) {
 
   return (
     <Card pad={20}>
-      <FisSigning t={t} verified={!!cr.identityVerifiedAt} locked={reloading} onSign={sign} />
+      <OrivoSigning t={t} verified={!!cr.identityVerifiedAt} locked={reloading} onSign={sign} />
     </Card>
   )
 }

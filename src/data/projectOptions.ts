@@ -6,7 +6,7 @@ export const ENTITY_TYPE_KEYS = [
 ] as const
 export type EntityTypeKey = typeof ENTITY_TYPE_KEYS[number]
 
-export const TIMELINE_KEYS = ['URGENT', 'FIS_ESTIMATE', 'LONG_TERM'] as const
+export const TIMELINE_KEYS = ['URGENT', 'ORIVO_ESTIMATE', 'LONG_TERM'] as const
 export type TimelineKey = typeof TIMELINE_KEYS[number]
 
 export const CONTRACT_KEYS = ['FIXED_PRICE', 'TIME_MATERIAL', 'RETAINER'] as const

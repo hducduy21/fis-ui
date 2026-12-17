@@ -1,6 +1,6 @@
 import type { ReactNode, JSX } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FisLockup, Avatar, Ico, LangSwitch } from '../components/shared'
+import { OrivoLockup, Avatar, Ico, LangSwitch } from '../components/shared'
 import { useAuth } from '../auth/AuthContext'
 import { useUserProfile } from '../auth/UserProfileContext'
 import { useAvatar } from '../hooks/useAvatar'
@@ -79,7 +79,7 @@ export function Sidebar({
 
       {/* Brand */}
       <div style={{ height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '0 20px', borderBottom: '1px solid var(--app-border)' }}>
-        <FisLockup dark={dark} height={28} />
+        <OrivoLockup dark={dark} height={28} />
         {orgName && <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{orgName}</div>}
       </div>
 

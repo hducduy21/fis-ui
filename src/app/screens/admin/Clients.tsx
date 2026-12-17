@@ -49,15 +49,15 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--app-border)' }}>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_projects')}</div>
-                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>{c.projectCount}</div>
+                  <div className="orivo-display" style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>{c.projectCount}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_active')}</div>
-                  <div className="fis-display" style={{ fontSize: 20, fontWeight: 700, color: c.activeProjectCount ? 'var(--blue-600)' : 'var(--app-ink3)', marginTop: 3 }}>{c.activeProjectCount}</div>
+                  <div className="orivo-display" style={{ fontSize: 20, fontWeight: 700, color: c.activeProjectCount ? 'var(--blue-600)' : 'var(--app-ink3)', marginTop: 3 }}>{c.activeProjectCount}</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t('admin.clients.col_spent')}</div>
-                  <div className="fis-display" style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>
+                  <div className="orivo-display" style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)', marginTop: 3 }}>
                     <MoneyTotals rows={currencyRows(c.byCurrency, (v) => v.totalPaid)} />
                   </div>
                 </div>

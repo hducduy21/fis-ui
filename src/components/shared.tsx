@@ -187,25 +187,17 @@ export const Ico = {
   ),
 }
 
-// ── FIS Logo Mark ──────────────────────────────────────────────────────────
+// ── Orivo logo ──────────────────────────────────────────────────────────────
 
-export function FisMark({ size = 32, color = 'var(--blue-600)', dark = false }: { size?: number; color?: string; dark?: boolean }) {
-  return (
-    <div style={{
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      width: size, height: size, borderRadius: size * 0.28,
-      background: dark ? 'rgba(255,255,255,.06)' : color,
-      color: dark ? color : '#fff',
-      fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: size * 0.5,
-      letterSpacing: '-0.02em',
-      boxShadow: dark ? `inset 0 0 0 1px ${color}55` : 'none',
-    }}>F</div>
-  )
+/** Decorative app icon; always shown next to the brand name. */
+export function OrivoMark({ size = 32 }: { size?: number }) {
+  return <img src="/logo/orivo-app-icon.svg" alt="" width={size} height={size} className="block" />
 }
 
-export function FisLockup({ dark = false, height = 28 }: { dark?: boolean; height?: number }) {
-  const src = dark ? '/logo/fis-lockup-reversed.png' : '/logo/fis-lockup.png'
-  return <img src={src} alt="FIS" height={height} style={{ display: 'block', objectFit: 'contain' }} />
+/** Wordmark; the brand minimum width is 72px (height >= 25px). */
+export function OrivoLockup({ dark = false, height = 28 }: { dark?: boolean; height?: number }) {
+  const src = dark ? '/logo/orivo-wordmark-on-dark.svg' : '/logo/orivo-wordmark-on-light.svg'
+  return <img src={src} alt="Orivo" height={height} className="block w-auto" style={{ height }} />
 }
 
 // ── Tech Logo placeholders ─────────────────────────────────────────────────
@@ -233,7 +225,7 @@ export function TechLogo({ name, mono = false }: { name: string; mono?: boolean 
 
 export function Pill({ children, dark = false, dot = false, style }: { children: ReactNode; dark?: boolean; dot?: boolean; style?: CSSProperties }) {
   return (
-    <span className="fis-pill" style={{
+    <span className="orivo-pill" style={{
       background: dark ? 'rgba(255,255,255,.06)' : 'var(--blue-50)',
       color: dark ? 'rgba(255,255,255,.85)' : 'var(--blue-700)',
       boxShadow: dark ? 'inset 0 0 0 1px rgba(255,255,255,.10)' : 'inset 0 0 0 1px var(--blue-100)',

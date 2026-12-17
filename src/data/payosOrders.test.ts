@@ -15,7 +15,7 @@ describe('payosOrders', () => {
     for (let i = 0; i < 25; i += 1) rememberPayOsOrder(i, `inv-${i}`)
     expect(invoiceIdForOrder('0')).toBeNull()
     expect(invoiceIdForOrder('24')).toBe('inv-24')
-    localStorage.setItem('fis_payos_orders', '[1,2]')
+    localStorage.setItem('orivo_payos_orders', '[1,2]')
     expect(invoiceIdForOrder('24')).toBeNull()
   })
 })

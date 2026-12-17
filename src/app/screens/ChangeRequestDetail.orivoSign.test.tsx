@@ -12,7 +12,7 @@ vi.mock('../../api/changeRequests', () => ({
     appendix: vi.fn(),
     downloadAppendix: vi.fn(),
     verifyIdentity: vi.fn(),
-    fisSign: vi.fn(),
+    orivoSign: vi.fn(),
   },
 }))
 
@@ -41,7 +41,7 @@ const signed: Partial<ChangeRequestDetail> = {
   stage: 'BUILD',
   step: 'CONFIRM_CONTRACT_SIGNED',
   identityVerifiedAt: AT,
-  fisSignedAt: AT,
+  orivoSignedAt: AT,
   depositInvoice: {
     id: 'i1',
     invoiceNumber: 'INV-2026-0007',
@@ -84,7 +84,7 @@ class TestPointerEvent extends MouseEvent {
   }
 }
 const signButton = () =>
-  screen.queryByRole<HTMLButtonElement>('button', { name: t('contractView.fisSign.submit') })
+  screen.queryByRole<HTMLButtonElement>('button', { name: t('contractView.orivoSign.submit') })
 function draw() {
   const canvas = screen.getByRole('img', { name: t('contractView.sign.canvas') })
   fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
@@ -113,16 +113,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('FIS signature of the appendix (US-30)', () => {
+describe('Orivo signature of the appendix (US-30)', () => {
   it('is disabled with a hint until verified, then enables without a reload', async () => {
     load()
     vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(ok({ identityVerifiedAt: AT }))
     await renderAs('admin')
-    expect(screen.getByText(t('contractView.fisSign.waiting'))).toBeTruthy()
+    expect(screen.getByText(t('contractView.orivoSign.waiting'))).toBeTruthy()
     expect(signButton()!.disabled).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: t('contractView.identity.button') }))
-    await waitFor(() => expect(screen.queryByText(t('contractView.fisSign.waiting'))).toBeNull())
+    await waitFor(() => expect(screen.queryByText(t('contractView.orivoSign.waiting'))).toBeNull())
     draw()
     expect(signButton()!.disabled).toBe(false)
     expect(changeRequestsApi.get).toHaveBeenCalledTimes(1)
@@ -130,14 +130,14 @@ describe('FIS signature of the appendix (US-30)', () => {
 
   it('signs and shows the signed state with the deposit invoice and payments link', async () => {
     load({ identityVerifiedAt: AT })
-    vi.mocked(changeRequestsApi.fisSign).mockResolvedValue(ok(signed))
+    vi.mocked(changeRequestsApi.orivoSign).mockResolvedValue(ok(signed))
     await renderAs('admin')
     draw()
     fireEvent.click(signButton()!)
     expect(await screen.findByText('INV-2026-0007')).toBeTruthy()
-    expect(changeRequestsApi.fisSign).toHaveBeenCalledWith('c1', { signatureImage: 'AAA' })
+    expect(changeRequestsApi.orivoSign).toHaveBeenCalledWith('c1', { signatureImage: 'AAA' })
     expect(signButton()).toBeNull()
-    const link = screen.getByRole('link', { name: t('cr.fisSign.payments') })
+    const link = screen.getByRole('link', { name: t('cr.orivoSign.payments') })
     expect(link.getAttribute('href')).toBe('/admin/payments')
   })
 
@@ -146,7 +146,7 @@ describe('FIS signature of the appendix (US-30)', () => {
     await renderAs('app')
     expect(screen.getByText('INV-2026-0007')).toBeTruthy()
     expect(signButton()).toBeNull()
-    const link = screen.getByRole('link', { name: t('cr.fisSign.payments') })
+    const link = screen.getByRole('link', { name: t('cr.orivoSign.payments') })
     expect(link.getAttribute('href')).toBe('/app/payments')
   })
 
@@ -158,11 +158,11 @@ describe('FIS signature of the appendix (US-30)', () => {
     'generic',
   ])('shows a localized message for %s', async (code) => {
     load({ identityVerifiedAt: AT })
-    vi.mocked(changeRequestsApi.fisSign).mockRejectedValue(failure(code))
+    vi.mocked(changeRequestsApi.orivoSign).mockRejectedValue(failure(code))
     await renderAs('admin')
     draw()
     fireEvent.click(signButton()!)
-    expect(await screen.findByText(t(`cr.fisSign.errors.${code}`))).toBeTruthy()
+    expect(await screen.findByText(t(`cr.orivoSign.errors.${code}`))).toBeTruthy()
     expect(screen.queryByText('raw backend text')).toBeNull()
     expect(changeRequestsApi.get).toHaveBeenCalledTimes(1)
   })
@@ -171,7 +171,7 @@ describe('FIS signature of the appendix (US-30)', () => {
     'shows %s and reloads the CR',
     async (code) => {
       load({ identityVerifiedAt: AT })
-      vi.mocked(changeRequestsApi.fisSign).mockRejectedValue(failure(code))
+      vi.mocked(changeRequestsApi.orivoSign).mockRejectedValue(failure(code))
       await renderAs('admin')
       draw()
       fireEvent.click(signButton()!)

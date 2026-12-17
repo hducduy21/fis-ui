@@ -30,7 +30,7 @@ function fillEntity(value: string) {
 }
 
 function submitRest() {
-  type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+  type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
   type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
   click(t('newp_extra.timelines.URGENT.l'))
   click(t('newp.types.website.l'))
@@ -109,7 +109,7 @@ describe('ScreenNewProject currency', () => {
 
   it('offers only VND and USD and sends a USD budget with decimals', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -143,7 +143,7 @@ describe('ScreenNewProject currency', () => {
 
   it('offers only VND and USD and sends a USD budget with decimals', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -160,7 +160,7 @@ describe('ScreenNewProject currency', () => {
   })
   function openBudget() {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -188,13 +188,13 @@ describe('ScreenNewProject currency', () => {
 
   it('limits the name and description length (SD §9)', () => {
     fillEntity('')
-    expect(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio').getAttribute('maxlength')).toBe('255')
+    expect(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio').getAttribute('maxlength')).toBe('255')
     expect(screen.getByPlaceholderText(t('newp_extra.descPh')).getAttribute('maxlength')).toBe('10000')
   })
 
   it('rejects a budget above DECIMAL(12,2) before sending', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -286,7 +286,7 @@ describe('ScreenNewProject accessibility and server field errors (BUG-062)', () 
     type(screen.getByPlaceholderText(vi_(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
     click(vi_('common.continue'))
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), 'Shop')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(vi_('newp_extra.descPh')), 'A shop')
     click(vi_('newp_extra.timelines.URGENT.l'))
     click(vi_('newp.types.website.l'))
@@ -326,7 +326,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
 
   it('shows the error under a blank project name', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng FIS Studio'), '   ')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), '   ')
     click(t('common.continue'))
     expect(document.getElementById('newp-err-name')?.textContent).toBe(t('projectErrors.field.name'))
   })
@@ -345,6 +345,6 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     expect(document.getElementById('newp-err-entityEmail')?.textContent).toBe(
       t('projectErrors.field.entityEmail'),
     )
-    expect(screen.queryByPlaceholderText('vd. Website bán hàng FIS Studio')).toBeNull()
+    expect(screen.queryByPlaceholderText('vd. Website bán hàng Orivo Studio')).toBeNull()
   })
 })

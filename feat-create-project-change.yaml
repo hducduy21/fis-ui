@@ -16,7 +16,7 @@
 
 openapi: 3.0.3
 info:
-  title: FIS Ordering System API — Change Document
+  title: Orivo Ordering System API — Change Document
   description: |
     **Feature:** Redesigned project creation form (4-step wizard).
 
@@ -134,16 +134,16 @@ paths:
                 contentType: image/png, image/jpeg, application/pdf
             example:
               data:
-                name: "Website bán hàng FIS Studio"
+                name: "Website bán hàng Orivo Studio"
                 type: WEBSITE
                 description: "Hiện tại chúng tôi bán qua Facebook, muốn có website riêng với giỏ hàng và thanh toán online."
                 entityType: small
-                entityName: "Công ty TNHH FIS Studio"
+                entityName: "Công ty TNHH Orivo Studio"
                 entityPhone: "+84901234567"
                 entityEmail: "contact@yumestudio.vn"
                 entityAddress: "123 Nguyễn Huệ, Q1, TP.HCM"
                 entityTaxId: "0123456789"
-                timeline: FIS_ESTIMATE
+                timeline: ORIVO_ESTIMATE
                 budget: 50000000
                 budgetCurrency: VND
                 features: [SHOP, PAYMENT, AUTH]
@@ -301,13 +301,13 @@ components:
 
     ProjectTimeline:
       type: string
-      enum: [URGENT, FIS_ESTIMATE, LONG_TERM]
+      enum: [URGENT, ORIVO_ESTIMATE, LONG_TERM]
       description: |
         Customer's expected delivery urgency.
         - `URGENT`    — Must be completed in < 10 days
-        - `FIS_ESTIMATE` — No fixed deadline; FIS proposes the timeline
+        - `ORIVO_ESTIMATE` — No fixed deadline; Orivo proposes the timeline
         - `LONG_TERM` — Ongoing / continuous development
-      example: FIS_ESTIMATE
+      example: ORIVO_ESTIMATE
 
     ProjectContractType:
       type: string
@@ -353,7 +353,7 @@ components:
           minLength: 1
           maxLength: 200
           description: Human-readable project name.
-          example: "Website bán hàng FIS Studio"
+          example: "Website bán hàng Orivo Studio"
 
         type:
           $ref: '#/components/schemas/ProjectType'
@@ -388,7 +388,7 @@ components:
           description: |
             Full legal name of the individual, shop, or company.
             Must match the entity type (e.g. company name for `small`/`medium`/`large`).
-          example: "Công ty TNHH FIS Studio"
+          example: "Công ty TNHH Orivo Studio"
 
         entityPhone:
           type: string
@@ -537,7 +537,7 @@ components:
               type: string
               nullable: true
               description: (new) Legal name of the entity.
-              example: "Công ty TNHH FIS Studio"
+              example: "Công ty TNHH Orivo Studio"
             entityPhone:
               type: string
               nullable: true
@@ -612,10 +612,10 @@ components:
           example: 1
         code:
           type: string
-          example: FIS-2025-0001
+          example: ORV-2025-0001
         name:
           type: string
-          example: "Website bán hàng FIS Studio"
+          example: "Website bán hàng Orivo Studio"
         type:
           $ref: '#/components/schemas/ProjectType'
         stage:
@@ -684,7 +684,7 @@ components:
           example: "2.4 MB"
         url:
           type: string
-          example: "https://storage.fis.studio/refs/brand-guide.pdf"
+          example: "https://storage.orivo.studio/refs/brand-guide.pdf"
 
     ProjectActivityResponse:
       type: object
@@ -775,7 +775,7 @@ security:
 #    `budget` is the customer's estimate; do not use it as the project price.
 #
 # 6. PROJECT CODE
-#    Auto-generated: FIS-{YYYY}-{zero-padded 4-digit sequence}.
+#    Auto-generated: ORV-{YYYY}-{zero-padded 4-digit sequence}.
 #    Sequence resets per calendar year.
 #
 # 7. GET /api/projects/{id} — RESPONSE MIGRATION

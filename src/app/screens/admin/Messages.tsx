@@ -428,7 +428,7 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
                         <div style={{ fontSize: 11, color: 'var(--app-ink3)', padding: '0 2px' }}>
                           {isMine ? t('admin.messages.you') : msg.senderName}
                           {!isMine && msg.senderRole === 'ADMIN' && (
-                            <span style={{ marginLeft: 4, color: 'var(--blue-600)', fontWeight: 600 }}>FIS</span>
+                            <span style={{ marginLeft: 4, color: 'var(--blue-600)', fontWeight: 600 }}>Orivo</span>
                           )}
                           <span style={{ marginLeft: 6 }}>{formatTime(msg.createdAt)}</span>
                         </div>
