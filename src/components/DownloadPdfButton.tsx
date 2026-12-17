@@ -3,16 +3,18 @@ import axios from 'axios'
 import { codeFromErrorBody, filenameFromDisposition } from '../data/contractDownload'
 
 interface Props {
-  /** Authenticated request for the PDF bytes and its `Content-Disposition` header. */
+  /** Authenticated request for the file bytes and its `Content-Disposition` header. */
   load: () => Promise<{ blob: Blob; disposition: string | null }>
   fallbackName: string
   label: string
   loadingLabel: string
   errorText: (code: string | undefined) => string
   className?: string
+  /** Type of the saved file; PDF unless stated. */
+  mimeType?: string
 }
 
-/** Authenticated PDF download (no plain link: the bearer token goes in the header). */
+/** Authenticated file download (PDF by default) (no plain link: the bearer token goes in the header). */
 export function DownloadPdfButton({
   load,
   fallbackName,
@@ -20,6 +22,7 @@ export function DownloadPdfButton({
   loadingLabel,
   errorText,
   className,
+  mimeType = 'application/pdf',
 }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -33,7 +36,7 @@ export function DownloadPdfButton({
     try {
       const { blob, disposition } = await load()
       const name = filenameFromDisposition(disposition, fallbackName)
-      const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
+      const url = URL.createObjectURL(new Blob([blob], { type: mimeType }))
       const a = document.createElement('a')
       a.href = url
       a.download = name

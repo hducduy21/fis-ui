@@ -554,3 +554,58 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   /** True when the project is CANCELLED: viewable, every action refused. */
   projectCancelled: boolean
 }
+
+export type ProgressTaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE'
+
+export interface ProgressTask {
+  id: string
+  title: string
+  status: ProgressTaskStatus
+  description?: string | null
+  epicId?: string | null
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW' | null
+  points?: number | null
+  assignee?: string | null
+  blockedReason?: string | null
+  crCode?: string | null
+}
+
+export interface ProgressSprint {
+  name: string
+  goal?: string | null
+  startDate?: string | null
+  endDate?: string | null
+  tasks: ProgressTask[]
+}
+
+export interface ProgressEpic {
+  id: string
+  title: string
+  summary?: string | null
+  /** Markdown; render without raw HTML. */
+  content?: string | null
+  status?: 'TODO' | 'IN_PROGRESS' | 'DONE' | null
+}
+
+/** A CR referenced by a task `crCode`, with its live status/step (US-66). */
+export interface ProgressChangeRequestRef {
+  code: string
+  id: string
+  title: string
+  status: string
+  step: string
+}
+
+export interface ProjectProgressResponse {
+  schemaVersion: number
+  uploadedAt: string
+  sprint?: ProgressSprint | null
+  backlog: ProgressTask[]
+  epics: ProgressEpic[]
+  changeRequests: ProgressChangeRequestRef[]
+}
+
+export interface ProgressFieldError {
+  path: string
+  message: string
+}

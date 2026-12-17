@@ -22,7 +22,7 @@ import { GenerateContractAction } from '../../../components/GenerateContractActi
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
 import { ContractPanel } from '../../../components/projectDetail/ContractPanel'
-import { ProgressPanel } from '../../../components/projectDetail/ProgressPanel'
+import { AdminProgressUpload } from '../../../components/projectDetail/AdminProgressUpload'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
 import { defaultTabFor } from '../../../components/projectDetail/tabs'
@@ -638,7 +638,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 onSettled={() => { refreshAll(); select('contract') }} />
             </ContractPanel>
           ),
-          progress: <ProgressPanel t={t} />,
+          progress: <AdminProgressUpload key={p.id} project={p} t={t} onUploaded={refetchActivity} />,
           'change-requests': <ChangeRequestsPanel project={p} area="admin" crId={openCrId} t={t} onInvoicePaid={refreshAll} />,
         }}
       />

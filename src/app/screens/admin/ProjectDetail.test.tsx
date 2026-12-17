@@ -20,6 +20,9 @@ vi.mock('../../../api/admin', () => ({
     invoices: vi.fn(async () => ({ success: true, message: '', data: [] })),
   },
 }))
+vi.mock('../../../api/progress', () => ({
+  progressApi: { get: vi.fn(async () => ({ success: true, message: '', data: null })) },
+}))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
 const t = makeT('en')
@@ -489,7 +492,7 @@ describe('ScreenAdminProjectDetail tabs (US-60)', () => {
     fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
     fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'Draft name' } })
     fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.progress') }))
-    expect(screen.getByText(t('projectTabs.progressEmpty'))).toBeTruthy()
+    expect(await screen.findByText(t('progressUpload.empty'))).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.info') }))
     expect(screen.getByDisplayValue('Draft name')).toBeTruthy()
   })
