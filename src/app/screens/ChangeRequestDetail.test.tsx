@@ -75,6 +75,15 @@ describe('ScreenChangeRequestDetail', () => {
     expect(screen.queryByRole('note')).toBeNull()
   })
 
+  it('shows its own stage and step (US-64)', async () => {
+    resolve({ step: 'CONFIRM_PRICE_ESTIMATING' })
+    renderAt()
+    await loaded()
+    const stage = screen.getByRole('region', { name: t('dash.currentStage') })
+    expect(stage.textContent).toContain(t('step.CONFIRM_PRICE_ESTIMATING'))
+    expect(stage.textContent).toContain(t('stage.confirm'))
+  })
+
   it('freezes a CR of a cancelled project', async () => {
     resolve({ projectCancelled: true })
     renderAt()

@@ -42,6 +42,11 @@ export function ChangeRequestSection({ project, area, t }: Props) {
             </Link>
           )}
         </div>
+        {area === 'app' && !canCreateChangeRequest(project) && (
+          <p className="m-0 border-b border-(--app-border) px-5 py-3 text-[13px] text-(--app-ink2)">
+            {t('cr.createUnavailable')}
+          </p>
+        )}
         {loading ? (
           <div role="status" className="p-5 text-center text-[13px] text-(--app-ink3)">
             {t('common.loading')}

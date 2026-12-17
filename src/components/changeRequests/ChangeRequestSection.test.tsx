@@ -77,5 +77,7 @@ describe('ChangeRequestSection', () => {
     renderSection(area, step, status)
     await screen.findByText(t('cr.empty'))
     expect(screen.queryByRole('link', { name: t('cr.new') }) !== null).toBe(shown)
+    // Only the owner is told why the button is missing.
+    expect(screen.queryByText(t('cr.createUnavailable')) !== null).toBe(!shown && area === 'app')
   })
 })

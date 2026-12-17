@@ -17,13 +17,14 @@ import { ChangeRequestStatusBadge } from '../../components/changeRequests/Change
 import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
 import { WithdrawAction } from '../../components/changeRequests/WithdrawAction'
 import { LoadError } from '../../components/LoadError'
-import { Card } from '../../components/shared'
+import { Card, StagePipeline } from '../../components/shared'
 import { isAccessDenied } from '../../data/accessDenied'
 import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
+import { stageFromStep, stepLabel } from '../../data/projectStep'
 import { parseServerDate } from '../../data/serverDate'
-import { formatUiDate } from '../../data/utils'
+import { formatUiDate, stageIndex } from '../../data/utils'
 import { useAsync } from '../../hooks/useAsync'
 
 /** The only cancel reason the server writes; shown translated. */
@@ -120,6 +121,8 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
           {[cr.projectCode, cr.projectName].filter(Boolean).join(' · ')}
         </p>
       </header>
+
+      <CrStageCard cr={cr} t={t} />
 
       {cr.projectCancelled && (
         <div
@@ -244,9 +247,29 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
           </dl>
         </Card>
 
-        <ChangeRequestAttachments key={`files-${cr.id}`} crId={cr.id} attachments={cr.attachments} t={t} />
+        <ChangeRequestAttachments
+          key={`files-${cr.id}`}
+          crId={cr.id}
+          attachments={cr.attachments}
+          t={t}
+        />
       </div>
     </div>
+  )
+}
+
+/** The CR's own stage, in the style of the project's (US-64). */
+function CrStageCard({ cr, t }: { cr: ChangeRequestDetail; t: TFn }) {
+  // A rejected CR stops where it is, like a cancelled one.
+  const status = cr.status === 'REJECTED' ? 'CANCELLED' : cr.status
+  return (
+    <Card pad={20} style={{ marginBottom: 16 }}>
+      <section aria-label={t('dash.currentStage')}>
+        <h2 className="m-0 text-sm font-semibold text-(--app-ink)">{t('dash.currentStage')}</h2>
+        <p className="mt-1 mb-4 text-[13px] text-(--app-ink2)">{stepLabel(cr.step, t)}</p>
+        <StagePipeline stage={stageIndex(stageFromStep(cr.step))} status={status} t={t} />
+      </section>
+    </Card>
   )
 }
 

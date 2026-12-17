@@ -1113,6 +1113,7 @@ const APP_I18N = {
       reconsider: 'Review Policy',
     },
     cr: {
+      createUnavailable: 'Change requests can be created once the project is in Build or Handover and has not been cancelled.',
       actions: {
         startAnalysis: 'Start analysis',
         reject: 'Reject',
@@ -2496,6 +2497,7 @@ const APP_I18N = {
       reconsider: 'Xem lại chính sách',
     },
     cr: {
+      createUnavailable: 'Chỉ có thể tạo yêu cầu thay đổi khi dự án đang ở giai đoạn Xây dựng hoặc Bàn giao và chưa bị huỷ.',
       actions: {
         startAnalysis: 'Bắt đầu phân tích',
         reject: 'Từ chối',
