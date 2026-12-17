@@ -315,8 +315,8 @@ export function ChatWidget() {
       {/* Floating button */}
       <button
         onClick={() => (open ? handleClose() : openWidget())}
-        title="Chat with FIS team"
-        aria-label="Chat with FIS team"
+        title="Chat with Orivo team"
+        aria-label="Chat with Orivo team"
         style={{
           position: 'fixed', bottom: 28, right: 28, zIndex: 1000,
           width: 56, height: 56, borderRadius: 28,
@@ -388,7 +388,7 @@ export function ChatWidget() {
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {inChat ? activeChannel?.name : 'FIS Chat'}
+                {inChat ? activeChannel?.name : 'Orivo Chat'}
               </div>
               <div style={{ fontSize: 11, opacity: 0.75, marginTop: 1 }}>
                 {connected ? 'Connected' : 'Connecting…'}
@@ -490,7 +490,7 @@ export function ChatWidget() {
                           <div style={{ fontSize: 10.5, color: 'var(--app-ink3)', paddingLeft: 2 }}>
                             {msg.senderName}
                             {msg.senderRole === 'ADMIN' && (
-                              <span style={{ marginLeft: 4, color: 'var(--blue-600)', fontWeight: 600 }}>FIS</span>
+                              <span style={{ marginLeft: 4, color: 'var(--blue-600)', fontWeight: 600 }}>Orivo</span>
                             )}
                           </div>
                         )}

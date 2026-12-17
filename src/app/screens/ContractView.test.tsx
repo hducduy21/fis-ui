@@ -159,7 +159,7 @@ describe('ScreenContractView', () => {
 
   it('keeps the message and drops the panel when the step has moved on', async () => {
     const moved = detail(false)
-    moved.data.step = 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
+    moved.data.step = 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
     vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(moved)
     vi.mocked(projectsApi.regenerateContract).mockRejectedValue(
       rejection(400, "This action is not allowed at the project's current step"),

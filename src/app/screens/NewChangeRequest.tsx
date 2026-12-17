@@ -10,7 +10,9 @@ export function ScreenNewChangeRequest({ t }: { t: TFn }) {
   return (
     <div className="rsp-page">
       <div className="mx-auto max-w-[720px]">
-        <h1 className="fis-display mt-0 mb-4 text-2xl font-bold text-(--app-ink)">{t('cr.new')}</h1>
+        <h1 className="orivo-display mt-0 mb-4 text-2xl font-bold text-(--app-ink)">
+          {t('cr.new')}
+        </h1>
         <ChangeRequestForm
           projectId={id}
           t={t}

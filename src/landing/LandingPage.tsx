@@ -1,6 +1,6 @@
 import { useState, useEffect, type JSX } from 'react'
-import { FIS_COPY, type Lang } from '../data/copy'
-import { Pill, Button, Avatar, TechLogo, Ico, LangSwitch, StagePipeline } from '../components/shared'
+import { ORIVO_COPY, type Lang } from '../data/copy'
+import { Pill, Button, Avatar, TechLogo, Ico, LangSwitch, StagePipeline, OrivoLockup } from '../components/shared'
 import { BuildMock } from './BuildMock'
 import { makeT, type AppLang } from '../data/i18n'
 import { STAGES } from '../data/mock'
@@ -10,7 +10,7 @@ import founderImg from '../assets/founder.png'
 const SHOW_TEAM_SECTION: boolean = false
 
 export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean; onOpenApp: () => void }) {
-  const t = FIS_COPY[lang]
+  const t = ORIVO_COPY[lang]
   const v = t.v2
   const ink = dark ? '#fff' : 'var(--ink-900)'
   const ink2 = dark ? 'rgba(255,255,255,.7)' : 'var(--ink-600)'
@@ -35,8 +35,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         backdropFilter: 'blur(12px)', position: 'sticky', top: 0, zIndex: 10, gap: 12,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/logo/fis-icon-blue.png" alt="FIS" width={30} height={30} style={{ display: 'block', objectFit: 'contain' }} />
-          <span style={{ fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: ink }}>FIS</span>
+          <OrivoLockup dark={dark} height={28} />
           <Pill style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px' }}>{t.badgeShort}</Pill>
         </div>
         <div className="lp-nav-links" style={{ alignItems: 'center', gap: 28, fontSize: 14, fontWeight: 500, color: ink2 }}>
@@ -62,7 +61,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div className="lp-hero">
           <div>
             <Pill dark={dark} dot style={{ marginBottom: 24 }}>{v.eyebrow}</Pill>
-            <h1 className="fis-display lp-h1" style={{ fontSize: 78, fontWeight: 700, lineHeight: 0.98, color: ink, margin: '0 0 24px', letterSpacing: '-0.045em' }}>
+            <h1 className="orivo-display lp-h1" style={{ fontSize: 78, fontWeight: 700, lineHeight: 0.98, color: ink, margin: '0 0 24px', letterSpacing: '-0.045em' }}>
               {v.h1a} <span style={{ color: 'var(--blue-600)' }}>{v.h1b}</span>
               <br />{v.h1c}
             </h1>
@@ -100,8 +99,8 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       <section className="lp-section" style={{ padding: '80px 64px', background: surface2 }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ maxWidth: 680, marginBottom: 48 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Why FIS</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.why.title}</h2>
+            <Pill dark={dark} style={{ marginBottom: 14 }}>Why Orivo</Pill>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.why.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.why.sub}</p>
           </div>
           <div className="lp-3col" style={{ gap: 1, background: border, borderRadius: 18, overflow: 'hidden', border: `1px solid ${border}` }}>
@@ -113,11 +112,11 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                     <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--blue-50)', color: 'var(--blue-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
                       {icons[i]}
                     </div>
-                    <span className="fis-mono" style={{ fontSize: 12, color: ink2, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                    <span className="orivo-mono" style={{ fontSize: 12, color: ink2, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                       {String(i + 1).padStart(2, '0')} · {it.tag}
                     </span>
                   </div>
-                  <h3 className="fis-display" style={{ fontSize: 22, fontWeight: 700, color: ink, margin: '0 0 10px', letterSpacing: '-0.02em' }}>{it.t}</h3>
+                  <h3 className="orivo-display" style={{ fontSize: 22, fontWeight: 700, color: ink, margin: '0 0 10px', letterSpacing: '-0.02em' }}>{it.t}</h3>
                   <p style={{ fontSize: 14.5, color: ink2, margin: 0, lineHeight: 1.55 }}>{it.d}</p>
                 </div>
               )
@@ -131,7 +130,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Chúng tôi xây gì' : 'What we build'}</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.platforms.title}</h2>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.platforms.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.platforms.sub}</p>
           </div>
           <div className="lp-3col" style={{ gap: 16 }}>
@@ -159,7 +158,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                   }}>
                     {platformIcons[item.icon]}
                   </div>
-                  <h3 className="fis-display" style={{ fontSize: 18, fontWeight: 700, color: ink, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{item.t}</h3>
+                  <h3 className="orivo-display" style={{ fontSize: 18, fontWeight: 700, color: ink, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{item.t}</h3>
                   <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
                 </div>
               )
@@ -173,7 +172,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ maxWidth: 680, marginBottom: 48 }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Dành cho ai' : 'Who we serve'}</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.audience.title}</h2>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.audience.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.audience.sub}</p>
           </div>
           <div className="lp-4col" style={{ gap: 14 }}>
@@ -208,7 +207,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                     {audienceIcons[item.icon]}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <h3 className="fis-display" style={{ fontSize: 17, fontWeight: 700, color: ink, margin: 0, letterSpacing: '-0.02em' }}>{item.t}</h3>
+                    <h3 className="orivo-display" style={{ fontSize: 17, fontWeight: 700, color: ink, margin: 0, letterSpacing: '-0.02em' }}>{item.t}</h3>
                   </div>
                   <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
                 </div>
@@ -223,7 +222,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 56 }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Process</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.process.title}</h2>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.process.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.process.sub}</p>
           </div>
 
@@ -278,7 +277,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 620, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Pricing</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 16px', letterSpacing: '-0.035em' }}>{t.pricing.title}</h2>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 16px', letterSpacing: '-0.035em' }}>{t.pricing.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0, lineHeight: 1.6 }}>{t.pricing.sub}</p>
           </div>
 
@@ -299,7 +298,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                   }}>
                     {icons[i]}
                   </div>
-                  <div className="fis-display" style={{ fontSize: 16, fontWeight: 700, color: ink, marginBottom: 8, letterSpacing: '-0.01em' }}>{f.label}</div>
+                  <div className="orivo-display" style={{ fontSize: 16, fontWeight: 700, color: ink, marginBottom: 8, letterSpacing: '-0.01em' }}>{f.label}</div>
                   <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{f.desc}</p>
                 </div>
               )
@@ -333,7 +332,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Phản hồi' : 'Testimonials'}</Pill>
-            <h2 className="fis-display lp-h2" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.testimonials.title}</h2>
+            <h2 className="orivo-display lp-h2" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.testimonials.title}</h2>
             <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.testimonials.sub}</p>
           </div>
           <div className="lp-3col" style={{ gap: 18 }}>
@@ -342,7 +341,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                 <div style={{ display: 'flex', gap: 2, color: 'var(--accent-amber)', fontSize: 14 }}>
                   {[0, 1, 2, 3, 4].map((s) => <Ico.star key={s} />)}
                 </div>
-                <blockquote className="fis-display" style={{ margin: 0, fontSize: 18, lineHeight: 1.4, color: ink, letterSpacing: '-0.015em', fontWeight: 500 }}>
+                <blockquote className="orivo-display" style={{ margin: 0, fontSize: 18, lineHeight: 1.4, color: ink, letterSpacing: '-0.015em', fontWeight: 500 }}>
                   "{q.q}"
                 </blockquote>
                 <figcaption style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 'auto' }}>
@@ -364,7 +363,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
           <div className="lp-2col" style={{ gap: 64, marginBottom: 64, alignItems: 'center' }}>
             <div>
               <Pill dark={dark} style={{ marginBottom: 14 }}>Add-ons</Pill>
-              <h2 className="fis-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.services.title}</h2>
+              <h2 className="orivo-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.services.title}</h2>
               <p style={{ fontSize: 16, color: ink2, margin: 0 }}>{t.services.sub}</p>
             </div>
             <div style={{ display: 'grid', gap: 12 }}>
@@ -402,7 +401,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginInline: 'auto' }}>
             <Pill dark={dark} style={{ marginBottom: 14 }}>Team</Pill>
-            <h2 className="fis-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.15, color: ink, margin: 0, letterSpacing: '-0.03em' }}>{t.team.title}</h2>
+            <h2 className="orivo-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.15, color: ink, margin: 0, letterSpacing: '-0.03em' }}>{t.team.title}</h2>
             {t.team.sub && <p style={{ fontSize: 16, color: ink2, margin: '14px 0 0', lineHeight: 1.6 }}>{t.team.sub}</p>}
           </div>
           {t.team.members.map((m, i) => (
@@ -439,7 +438,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
                       borderRight: si < m.stats.length - 1 ? `1px solid ${border}` : 'none',
                       background: dark ? '#0F1426' : 'var(--ink-50)',
                     }}>
-                      <div className="fis-display" style={{ fontSize: 26, fontWeight: 700, color: 'var(--blue-600)', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
+                      <div className="orivo-display" style={{ fontSize: 26, fontWeight: 700, color: 'var(--blue-600)', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
                       <div style={{ fontSize: 12, color: ink2, marginTop: 4, fontWeight: 500 }}>{s.label}</div>
                     </div>
                   ))}
@@ -474,7 +473,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
           <div style={{ position: 'absolute', right: -80, top: -80, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,.4), transparent 70%)', pointerEvents: 'none' }} />
           <div className="lp-cta-inner" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 48 }}>
             <div>
-              <h2 className="fis-display" style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.035em', margin: '0 0 12px' }}>{t.finalCta.title}</h2>
+              <h2 className="orivo-display" style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.035em', margin: '0 0 12px' }}>{t.finalCta.title}</h2>
               <p style={{ fontSize: 17, opacity: 0.85, margin: 0, maxWidth: 480 }}>{t.finalCta.sub}</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end' }}>
@@ -489,8 +488,7 @@ export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; se
       <footer className="lp-nav" style={{ padding: '40px 56px', borderTop: `1px solid ${border}`, background: dark ? 'var(--ink-950)' : '#fff', color: ink2 }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/logo/fis-icon-blue.png" alt="FIS" width={26} height={26} style={{ display: 'block', objectFit: 'contain' }} />
-            <span style={{ fontWeight: 700, color: ink }}>FIS</span>
+            <OrivoLockup dark={dark} height={28} />
             <span style={{ fontSize: 13, opacity: 0.6, marginLeft: 12 }}>{t.footer.tag}</span>
           </div>
           <div style={{ display: 'flex', gap: 24, fontSize: 13 }}>

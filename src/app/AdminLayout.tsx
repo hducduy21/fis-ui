@@ -1,6 +1,6 @@
 import type { ReactNode, JSX } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FisLockup, Avatar, Ico, LangSwitch } from '../components/shared'
+import { OrivoLockup, Avatar, Ico, LangSwitch } from '../components/shared'
 import { UnreadBadge } from '../components/notifications/UnreadBadge'
 import { useAuth } from '../auth/AuthContext'
 import { useUserProfile } from '../auth/UserProfileContext'
@@ -82,7 +82,7 @@ export function AdminSidebar({
 
       {/* Brand */}
       <div style={{ height: 'var(--app-topbar-h)', display: 'flex', alignItems: 'center', flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '0 20px', borderBottom: '1px solid var(--app-border)' }}>
-        <FisLockup dark={dark} height={28} />
+        <OrivoLockup dark={dark} height={28} />
         <div style={{ fontSize: 10.5, color: 'var(--blue-600)', fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase' }}>{t('admin.roleLabel')}</div>
       </div>
 

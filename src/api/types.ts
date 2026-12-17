@@ -16,7 +16,7 @@ export type ProjectDomain =
 
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
-export type ProjectTimeline = 'URGENT' | 'FIS_ESTIMATE' | 'LONG_TERM'
+export type ProjectTimeline = 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
@@ -30,7 +30,7 @@ export type ProjectStep =
   | 'CONFIRM_CONTRACT_GENERATING'
   | 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
   | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
-  | 'CONFIRM_CONTRACT_AWAITING_FIS_SIGN'
+  | 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
   | 'CONFIRM_CONTRACT_SIGNED'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
@@ -174,8 +174,8 @@ export interface CustomerSignRequest {
   signPlace: string
 }
 
-/** Body of `POST /api/admin/projects/{id}/contract/fis-sign`. */
-export interface FisSignRequest {
+/** Body of `POST /api/admin/projects/{id}/contract/orivo-sign`. */
+export interface OrivoSignRequest {
   /** Base64 PNG without the data URL prefix. */
   signatureImage: string
 }
@@ -525,7 +525,7 @@ export interface ChangeRequestAttachment {
 }
 
 /** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
-/** Deposit invoice issued when FIS signs the appendix (US-30). */
+/** Deposit invoice issued when Orivo signs the appendix (US-30). */
 export interface ChangeRequestDepositInvoice {
   id: string
   invoiceNumber: string
@@ -543,7 +543,7 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   appendixGeneratedAt?: string | null
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
-  fisSignedAt?: string | null
+  orivoSignedAt?: string | null
   depositInvoice?: ChangeRequestDepositInvoice | null
   rejectionReason?: string | null
   rejectedAt?: string | null

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FisMark, Ico, LangSwitch } from '../../components/shared'
+import { OrivoMark, Ico, LangSwitch } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import type { TFn, AppLang } from '../../data/i18n'
 import { authErrorMessage } from '../../data/authRules'
@@ -64,7 +64,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
       onSignIn()
     } else if (result.accountCode) {
       // The 403 interceptor stored the code for the next /login render; it is shown here instead.
-      sessionStorage.removeItem('fis_session_expired')
+      sessionStorage.removeItem('orivo_session_expired')
       setLoginAccountCode(result.accountCode)
     } else {
       setError(
@@ -81,12 +81,12 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 48 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <FisMark size={32} />
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
+              <OrivoMark size={32} />
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>Orivo Studio</div>
             </div>
             <LangSwitch lang={lang} setLang={setLang} />
           </div>
-          <h1 className="fis-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
+          <h1 className="orivo-display" style={{ margin: 0, fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>{t('signin.welcome')}</h1>
           <p style={{ margin: '10px 0 32px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>{t('signin.sub')}</p>
 
           {(sessionExpired || notice) && (
@@ -206,7 +206,7 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
           </FloatCard>
         </div>
         <div style={{ position: 'relative', color: '#fff' }}>
-          <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
+          <div className="orivo-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
             {t('signin.visualTitle')}
           </div>
           <div style={{ fontSize: 14, opacity: .85, marginTop: 14, maxWidth: 380 }}>{t('signin.visualSub')}</div>

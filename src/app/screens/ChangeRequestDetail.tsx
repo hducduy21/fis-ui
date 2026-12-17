@@ -6,7 +6,7 @@ import type { ChangeRequestDetail } from '../../api/types'
 import { AccessDenied } from '../../components/AccessDenied'
 import { AdminWorkflowActions } from '../../components/changeRequests/AdminWorkflowActions'
 import { AdminPricePanel } from '../../components/changeRequests/AdminPricePanel'
-import { AppendixFisSign } from '../../components/changeRequests/AppendixFisSign'
+import { AppendixOrivoSign } from '../../components/changeRequests/AppendixOrivoSign'
 import { AppendixGeneration } from '../../components/changeRequests/AppendixGeneration'
 import { AppendixIdentity } from '../../components/changeRequests/AppendixIdentity'
 import { AppendixSection } from '../../components/changeRequests/AppendixSection'
@@ -101,7 +101,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
           <ChangeRequestStatusBadge cr={cr} t={t} />
           <span>{t('cr.detail.created', { date: date(cr.createdAt) })}</span>
         </div>
-        <h1 className="fis-display m-0 text-[26px] font-bold wrap-anywhere text-(--app-ink)">
+        <h1 className="orivo-display m-0 text-[26px] font-bold wrap-anywhere text-(--app-ink)">
           {cr.title}
         </h1>
         <p className="mt-1 mb-0 text-[13px] wrap-anywhere text-(--app-ink2)">
@@ -170,7 +170,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
 
         {/* Sibling keys must differ: duplicates leave stale copies of a block (BUG-089). */}
         {area === 'admin' && <AppendixIdentity key={`identity-${cr.id}`} cr={cr} {...actions} />}
-        {area === 'admin' && <AppendixFisSign key={`fis-${cr.id}`} cr={cr} {...actions} />}
+        {area === 'admin' && <AppendixOrivoSign key={`orivo-${cr.id}`} cr={cr} {...actions} />}
         <AppendixSignedInfo cr={cr} t={t} area={area} />
 
         {area === 'app' &&
@@ -232,7 +232,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
 
 /** Changes whenever the stored PDF is rewritten, so the viewer fetches it again. */
 function appendixVersion(cr: ChangeRequestDetail) {
-  return [cr.id, cr.appendixGeneratedAt, cr.customerSignedAt, cr.fisSignedAt].join('|')
+  return [cr.id, cr.appendixGeneratedAt, cr.customerSignedAt, cr.orivoSignedAt].join('|')
 }
 
 function ClosedNote({

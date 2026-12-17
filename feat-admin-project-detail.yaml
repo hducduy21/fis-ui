@@ -14,7 +14,7 @@
 
 openapi: 3.0.3
 info:
-  title: FIS Ordering System API — Change Document
+  title: Orivo Ordering System API — Change Document
   description: |
     **Feature:** Admin project detail page — admins can open any project, edit every
     customer-supplied field, and audit who changed what.
@@ -24,7 +24,7 @@ info:
 
     **Audit requirement**
     - Every changed field MUST be logged as a project activity entry, e.g.
-      `changed Timeline from "URGENT" to "FIS_ESTIMATE"`, with the admin as actor.
+      `changed Timeline from "URGENT" to "ORIVO_ESTIMATE"`, with the admin as actor.
       These entries are shown in the page's "Audit log" (via `GET /api/projects/{id}/activity`).
   version: 3.1.0-feat-admin-project-detail
 
@@ -58,7 +58,7 @@ paths:
             schema:
               $ref: '#/components/schemas/AdminUpdateProjectRequest'
             example:
-              timeline: FIS_ESTIMATE
+              timeline: ORIVO_ESTIMATE
               budget: 50000000
               entityPhone: '+84912345678'
               styleReferenceUrl: null

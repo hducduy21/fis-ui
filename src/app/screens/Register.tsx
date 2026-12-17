@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FisMark, LangSwitch, Ico } from '../../components/shared'
+import { OrivoMark, LangSwitch, Ico } from '../../components/shared'
 import { useAuth } from '../../auth/AuthContext'
 import { ConsentCheckbox } from '../../components/ConsentCheckbox'
 import type { TFn, AppLang } from '../../data/i18n'
@@ -125,13 +125,13 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 36 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <FisMark size={32} />
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>FIS Studio</div>
+              <OrivoMark size={32} />
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>Orivo Studio</div>
             </div>
             <LangSwitch lang={lang} setLang={setLang} />
           </div>
 
-          <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>
+          <h1 className="orivo-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--app-ink)', lineHeight: 1.1 }}>
             {t('register.title')}
           </h1>
           <p style={{ margin: '10px 0 24px', fontSize: 15, color: 'var(--app-ink2)', lineHeight: 1.5 }}>
@@ -354,7 +354,7 @@ export function ScreenRegister({ onRegister, t, lang, setLang }: { onRegister: (
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '38%', background: 'linear-gradient(to bottom, transparent, rgba(2,44,34,.85))' }} />
 
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 48, color: '#fff' }}>
-          <div className="fis-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
+          <div className="orivo-display" style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15, maxWidth: 440 }}>
             {t('register.visualTitle')}
           </div>
           <div style={{ fontSize: 14, opacity: .85, marginTop: 14, maxWidth: 380 }}>

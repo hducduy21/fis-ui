@@ -89,12 +89,12 @@ describe('sign-in banned/disabled account (BUG-043)', () => {
 
   it('banned login shows only the localized message, not the raw backend text', async () => {
     vi.mocked(authApi.login).mockRejectedValue(httpError(403, { message: 'Account has been banned', code: 'ACCOUNT_BANNED' }))
-    sessionStorage.setItem('fis_session_expired', 'ACCOUNT_BANNED')
+    sessionStorage.setItem('orivo_session_expired', 'ACCOUNT_BANNED')
     await submit('vi')
     expect(await screen.findByText(makeT('vi')('signin.accountBanned'))).toBeTruthy()
     expect(screen.queryByText('Account has been banned')).toBeNull()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
-    expect(sessionStorage.getItem('fis_session_expired')).toBeNull()
+    expect(sessionStorage.getItem('orivo_session_expired')).toBeNull()
   })
 
   it('disabled login shows the localized disabled message', async () => {
@@ -147,10 +147,10 @@ describe('sign-in consent (US-13)', () => {
     const link = screen.getByRole('link', { name: new RegExp(makeT('vi')('signin.google')) })
     link.addEventListener('click', (e) => e.preventDefault())
     fireEvent.click(link)
-    expect(sessionStorage.getItem('fis.googleConsent')).toBe('0')
+    expect(sessionStorage.getItem('orivo.googleConsent')).toBe('0')
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(link)
-    expect(sessionStorage.getItem('fis.googleConsent')).toBe('1')
+    expect(sessionStorage.getItem('orivo.googleConsent')).toBe('1')
   })
 
   it('shows the localized refusal and highlights the checkbox', () => {

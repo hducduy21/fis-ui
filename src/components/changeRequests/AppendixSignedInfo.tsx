@@ -11,7 +11,7 @@ const STATUS_KEYS = { PENDING: 'statusPending', PAID: 'statusPaid', OVERDUE: 'st
 
 /** The fully signed state of an appendix and its deposit invoice, if one was issued (US-30). */
 export function AppendixSignedInfo({ cr, t, area }: Props) {
-  if (!cr.fisSignedAt) return null
+  if (!cr.orivoSignedAt) return null
   const date = (iso: string) => formatUiDate(parseServerDate(iso), t)
   const invoice = cr.depositInvoice
 
@@ -20,10 +20,12 @@ export function AppendixSignedInfo({ cr, t, area }: Props) {
       role="status"
       className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm text-(--app-ink)"
     >
-      <div className="font-semibold">{t('cr.fisSign.signed', { date: date(cr.fisSignedAt) })}</div>
+      <div className="font-semibold">
+        {t('cr.orivoSign.signed', { date: date(cr.orivoSignedAt) })}
+      </div>
       {invoice && (
         <dl className="mt-2.5 mb-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13.5px] tabular-nums">
-          <dt className="text-(--app-ink2)">{t('cr.fisSign.invoice')}</dt>
+          <dt className="text-(--app-ink2)">{t('cr.orivoSign.invoice')}</dt>
           <dd className="m-0 text-right font-mono">{invoice.invoiceNumber}</dd>
           <dt className="text-(--app-ink2)">{t('cr.deposit')}</dt>
           <dd className="m-0 text-right font-semibold">
@@ -31,11 +33,11 @@ export function AppendixSignedInfo({ cr, t, area }: Props) {
           </dd>
           {invoice.dueAt && (
             <>
-              <dt className="text-(--app-ink2)">{t('cr.fisSign.due')}</dt>
+              <dt className="text-(--app-ink2)">{t('cr.orivoSign.due')}</dt>
               <dd className="m-0 text-right">{date(invoice.dueAt)}</dd>
             </>
           )}
-          <dt className="text-(--app-ink2)">{t('cr.fisSign.status')}</dt>
+          <dt className="text-(--app-ink2)">{t('cr.orivoSign.status')}</dt>
           <dd className="m-0 text-right">{t(`pay.${STATUS_KEYS[invoice.status]}`)}</dd>
         </dl>
       )}
@@ -44,7 +46,7 @@ export function AppendixSignedInfo({ cr, t, area }: Props) {
           to={`/${area}/payments`}
           className="mt-2.5 inline-block text-[13px] font-semibold text-(--blue-600)"
         >
-          {t('cr.fisSign.payments')}
+          {t('cr.orivoSign.payments')}
         </Link>
       )}
     </div>

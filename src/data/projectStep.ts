@@ -68,7 +68,7 @@ export function contractNoticeStep({ step, status }: StagedProject & { status: P
     : null
 }
 
-/** CONFIRM -> BUILD happens only through the FIS contract signature, and HANDOVER is final. */
+/** CONFIRM -> BUILD happens only through the Orivo contract signature, and HANDOVER is final. */
 export function canAdvanceStage(stage: ProjectStage): boolean {
   return stage === 'REQUIREMENTS' || stage === 'BUILD'
 }

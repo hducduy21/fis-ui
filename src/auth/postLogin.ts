@@ -1,4 +1,4 @@
-const KEY = 'fis_post_login'
+const KEY = 'orivo_post_login'
 
 /** Only same-app relative paths are accepted (no open redirect). */
 export function safeAppPath(path: unknown): string | null {

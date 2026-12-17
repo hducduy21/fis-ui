@@ -54,7 +54,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
   if (!featuredProject) {
     return (
       <div className="rsp-page">
-        <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
+        <h1 className="orivo-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
           {t('dash.greeting')}, {firstName}.
         </h1>
         <p style={{ margin: '12px 0 24px', fontSize: 15, color: 'var(--app-ink2)' }}>{t('common.noProjectsYet')}</p>
@@ -72,7 +72,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
       <div style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 4, fontWeight: 500 }}>{today}</div>
-          <h1 className="fis-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
+          <h1 className="orivo-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
             {t('dash.greeting')}, {firstName}.
           </h1>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--app-ink2)' }}>
@@ -87,7 +87,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
         {stats.map((s, i) => (
           <Card key={i} pad={18}>
             <div style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.label}</div>
-            <div className="fis-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
+            <div className="orivo-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
             <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{s.sub}</div>
           </Card>
         ))}
@@ -103,7 +103,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
                   <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{featuredProject.code}</span>
                   <StageBadge stage={featuredStageIdx} status={featuredProject.status} size="sm" t={t} />
                 </div>
-                <h2 className="fis-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
+                <h2 className="orivo-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
                 <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · ' + formatMoney(featuredProject.price, featuredProject.currency) : ''}</div>
               </div>
               <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '8px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -136,7 +136,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
           <div style={{ padding: '24px 24px', display: 'flex', flexDirection: 'column', gap: 18, background: 'var(--ink-50)' }}>
             <div>
               <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontWeight: 500, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('common.estHandover')}</div>
-              <div className="fis-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{formatDate(featuredProject.dueDate)}</div>
+              <div className="orivo-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{formatDate(featuredProject.dueDate)}</div>
               <div style={{ fontSize: 12, color: 'var(--stage-handover)', marginTop: 4, fontWeight: 500 }}>● {t('common.onTrack')}</div>
             </div>
             <div className="divider" />

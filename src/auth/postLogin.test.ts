@@ -25,7 +25,7 @@ describe('postLogin', () => {
     savePostLoginPath('/app/payos/success?orderCode=1')
     expect(takePostLoginPath()).toBe('/app/payos/success?orderCode=1')
     expect(takePostLoginPath()).toBeNull()
-    sessionStorage.setItem('fis_post_login', 'https://evil.com')
+    sessionStorage.setItem('orivo_post_login', 'https://evil.com')
     expect(takePostLoginPath()).toBeNull()
   })
 

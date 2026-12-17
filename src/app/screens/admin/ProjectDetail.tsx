@@ -21,7 +21,7 @@ import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestSection } from '../../../components/changeRequests/ChangeRequestSection'
-import { FisSignPanel } from '../../../components/FisSignPanel'
+import { OrivoSignPanel } from '../../../components/OrivoSignPanel'
 import { DownloadContractButton } from '../../../components/DownloadContractButton'
 import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
 import { ContractSummary } from '../../../components/ContractSummary'
@@ -422,7 +422,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h1 className="fis-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{p.name}</h1>
+            <h1 className="orivo-display" style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{p.name}</h1>
             <StageBadge stage={idx} status={p.status} size="sm" t={t} />
             {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
@@ -501,7 +501,7 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
 
               <VerifyIdentityBlock key={p.id} project={p} t={t} onUpdated={refreshAll} />
 
-              <FisSignPanel key={p.id} project={p} t={t} onUpdated={refreshAll} />
+              <OrivoSignPanel key={p.id} project={p} t={t} onUpdated={refreshAll} />
 
               {p.contractAvailable && (
                 <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">

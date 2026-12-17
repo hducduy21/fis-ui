@@ -20,7 +20,7 @@ export function UpcomingPayment({ projects, t }: { projects: ProjectSummaryRespo
       <div className="mb-1.5 text-xs font-medium text-[var(--app-ink2)]">
         {t('dash.finalBalance', { p: balance.project.name })}
       </div>
-      <div className="fis-display text-[32px] font-bold leading-none tracking-tight text-[var(--app-ink)]">
+      <div className="orivo-display text-[32px] font-bold leading-none tracking-tight text-[var(--app-ink)]">
         {formatMoney(balance.amount, balance.project.currency)}
       </div>
       <div className="mt-2 text-xs text-[var(--app-ink2)]">
