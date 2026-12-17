@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type CSSProperties } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
-import { Card, Button, StageBadge } from '../../../components/shared'
+import { Card, Button, StageBadge, StagePipeline } from '../../../components/shared'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
 import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
@@ -20,11 +20,15 @@ import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
-import { ChangeRequestSection } from '../../../components/changeRequests/ChangeRequestSection'
+import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
+import { ContractPanel } from '../../../components/projectDetail/ContractPanel'
+import { ProgressPanel } from '../../../components/projectDetail/ProgressPanel'
+import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
+import { defaultTabFor } from '../../../components/projectDetail/tabs'
+import { useProjectTab } from '../../../components/projectDetail/useProjectTab'
+import { STAGES } from '../../../data/mock'
 import { OrivoSignPanel } from '../../../components/OrivoSignPanel'
-import { DownloadContractButton } from '../../../components/DownloadContractButton'
 import { VerifyIdentityBlock } from '../../../components/VerifyIdentityBlock'
-import { ContractSummary } from '../../../components/ContractSummary'
 import { useAsync } from '../../../hooks/useAsync'
 import { AccessDenied } from '../../../components/AccessDenied'
 import { isAccessDenied } from '../../../data/accessDenied'
@@ -176,8 +180,14 @@ function SectionCard({ title, children }: { title: string; children: ReactNode }
   )
 }
 
+/** Serves `projects/:id` and `projects/:projectId/change-requests/:crId`. */
 export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
-  const { id = '' } = useParams()
+  const params = useParams()
+  const id = params.id ?? params.projectId ?? ''
+  return <AdminProjectDetail key={id} id={id} crId={params.crId} t={t} />
+}
+
+function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn }) {
   const navigate = useNavigate()
   const { data: project, loading, error, errorCause, refetch } = useAsync(() => projectsApi.get(id), [id])
   const { data: activity, refetch: refetchActivity } = useAsync(() => projectsApi.activity(id), [id])
@@ -196,6 +206,11 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const [busy, setBusy] = useState(false)
   const [leadValue, setLeadValue] = useState('')
   const [opening, setOpening] = useState<string | null>(null)
+  const { tab, select, openCrId } = useProjectTab({
+    base: `/admin/projects/${id}`,
+    step: project?.step,
+    crId,
+  })
 
   if (loading && !project) {
     return <div style={{ padding: 80, textAlign: 'center', color: 'var(--app-ink3)' }}>{t('common.loading')}</div>
@@ -414,6 +429,8 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
   const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
   const canEstimate = !locked && canSetPrice(p)
+  // Where the admin has something to do at this step.
+  const actionTab = canEstimate || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
 
   return (
     <div className="rsp-page">
@@ -431,7 +448,50 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
             {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+      </div>
+
+      {message && (
+        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, whiteSpace: 'pre-line', background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
+          {message.text}
+        </div>
+      )}
+
+      <Card pad={24} style={{ marginBottom: 18 }}>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div style={labelStyle}>{t('dash.currentStage')}</div>
+            <div className="text-lg font-bold text-(--app-ink)">
+              {p.status === 'ACTIVE' ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
+            </div>
+            <div className="mt-1 text-[13px] text-(--app-ink2)">
+              {t('admin.projectDetail.f_progress')}: {p.progress}%
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {p.status === 'ACTIVE' && actionTab && actionTab !== tab && (
+              <button type="button" style={smallBtn} onClick={() => select(actionTab)}>
+                {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
+              </button>
+            )}
+            {canAdvanceStage(p.step) && (
+              <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
+                onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
+                {t('admin.projects.advanceStage')} →
+              </button>
+            )}
+          </div>
+        </div>
+        <StagePipeline stage={idx} status={p.status} t={t} />
+      </Card>
+
+      <ProjectDetailTabs
+        active={tab}
+        onSelect={select}
+        t={t}
+        panels={{
+          info: (
+            <>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginBottom: 16 }}>
           {editing ? (
             <>
               <Button kind="secondary" size="sm" onClick={() => { setEditing(false); setMessage(null) }} disabled={saving}>{t('admin.projects.cancel')}</Button>
@@ -441,13 +501,6 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
             <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
-      </div>
-
-      {message && (
-        <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, whiteSpace: 'pre-line', background: message.ok ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.08)', border: `1px solid ${message.ok ? 'rgba(16,185,129,.25)' : 'rgba(239,68,68,.2)'}`, color: message.ok ? '#047857' : '#DC2626' }}>
-          {message.text}
-        </div>
-      )}
 
       {locked && (
         <div role="note" className="mb-4 rounded-lg border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink2)">
@@ -477,45 +530,12 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           ))}
           <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
           <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
-          <ChangeRequestSection project={p} area="admin" t={t} />
         </div>
 
         {/* Side: management, money, files, audit */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           <SectionCard title={t('admin.projectDetail.sec_manage')}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              <div>
-                <div style={labelStyle}>{t('admin.projectDetail.f_stage')}</div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <StageBadge stage={idx} status={p.status} size="sm" t={t} />
-                  {canAdvanceStage(p.step) && (
-                    <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
-                      onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
-                      {t('admin.projects.advanceStage')} →
-                    </button>
-                  )}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 6 }}>{t('admin.projectDetail.f_progress')}: {p.progress}%</div>
-              </div>
-
-              <ContractSummary contract={p.contract} t={t} />
-
-              <VerifyIdentityBlock key={p.id} project={p} t={t} onUpdated={refreshAll} />
-
-              <OrivoSignPanel key={p.id} project={p} t={t} onUpdated={refreshAll} />
-
-              {p.contractAvailable && (
-                <Link to={`/admin/projects/${p.id}/contract`} className="self-start text-[13px] font-semibold text-(--blue-600)">
-                  {t('contractView.link')}
-                </Link>
-              )}
-
-              {p.contractAvailable && (
-                <DownloadContractButton projectId={p.id} contractNumber={p.contract?.number} t={t} className="self-start" />
-              )}
-
-              <GenerateContractAction key={p.id} project={p} t={t} onSettled={refreshAll} />
-
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
                 <div style={{ fontSize: 14, color: 'var(--app-ink)', marginBottom: 8 }}>{p.leadName ?? empty}</div>
@@ -603,6 +623,20 @@ export function ScreenAdminProjectDetail({ t }: { t: TFn }) {
           </SectionCard>
         </div>
       </div>
+            </>
+          ),
+          contract: (
+            <ContractPanel project={p} isOwner={false} t={t} onChanged={refreshAll}>
+              <VerifyIdentityBlock key={`identity-${p.id}`} project={p} t={t} onUpdated={refreshAll} />
+              <OrivoSignPanel key={`orivo-${p.id}`} project={p} t={t} onUpdated={refreshAll} />
+              <GenerateContractAction key={`generate-${p.id}`} project={p} t={t}
+                onSettled={() => { refreshAll(); select('contract') }} />
+            </ContractPanel>
+          ),
+          progress: <ProgressPanel t={t} />,
+          'change-requests': <ChangeRequestsPanel project={p} area="admin" crId={openCrId} t={t} />,
+        }}
+      />
     </div>
   )
 }

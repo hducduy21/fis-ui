@@ -215,7 +215,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
       data: { ...project, currency: 'VND', ...data },
     })
     render(
-      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+      <MemoryRouter initialEntries={['/admin/projects/p1?tab=info']}>
         <Routes>
           <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
         </Routes>
@@ -304,7 +304,7 @@ describe('ScreenAdminProjectDetail balance with CR deposits (US-30)', () => {
       },
     })
     render(
-      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+      <MemoryRouter initialEntries={['/admin/projects/p1?tab=info']}>
         <Routes>
           <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
         </Routes>
@@ -460,5 +460,30 @@ describe('ScreenAdminProjectDetail edit form (BUG-034, BUG-035, TC-US10-018)', (
     expect(document.getElementById(`field-${key}-error`)?.textContent).toBe(t(message))
     expect(field(key).getAttribute('aria-invalid')).toBe('true')
     expect(adminApi.updateProject).not.toHaveBeenCalled()
+  })
+})
+
+describe('ScreenAdminProjectDetail tabs (US-60)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: project })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  it('keeps unsaved edits while another tab is open', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'Draft name' } })
+    fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.progress') }))
+    expect(screen.getByText(t('projectTabs.progressEmpty'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.info') }))
+    expect(screen.getByDisplayValue('Draft name')).toBeTruthy()
   })
 })

@@ -29,8 +29,16 @@ import { useAsync } from '../../hooks/useAsync'
 /** The only cancel reason the server writes; shown translated. */
 const WITHDRAWN = 'Withdrawn by customer'
 
-export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | 'admin' }) {
-  const { projectId = '', crId = '' } = useParams()
+type Props = {
+  t: TFn
+  area: 'app' | 'admin'
+  /** Set inside the project's CR tab, which stays mounted while the URL has no CR id. */
+  embedded?: { projectId: string; crId: string }
+}
+
+export function ScreenChangeRequestDetail({ t, area, embedded }: Props) {
+  const params = useParams()
+  const { projectId = '', crId = '' } = embedded ?? params
   const { data, loading, errorCause, refetch } = useAsync(() => changeRequestsApi.get(crId), [crId])
   // An action response replaces the loaded CR until the next load.
   const [updated, setUpdated] = useState<{
@@ -43,15 +51,18 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
   const latest = updated && updated.base === data ? updated.cr : data
   const cr = latest?.id === crId ? latest : null
   const project = `/${area}/projects/${projectId}`
+  const list = `${project}?tab=change-requests`
+  const page = embedded ? 'min-w-0' : 'rsp-page'
+  const Title = embedded ? 'h2' : 'h1'
   const back = (
-    <Link to={project} className="text-[13px] font-semibold text-(--blue-600) no-underline">
+    <Link to={list} className="text-[13px] font-semibold text-(--blue-600) no-underline">
       {t('cr.detail.back')}
     </Link>
   )
   const notFound = (
-    <div className="rsp-page">
+    <div className={page}>
       {back}
-      <h1 className="mt-4 text-xl font-bold text-(--app-ink)">{t('cr.detail.notFound')}</h1>
+      <Title className="mt-4 text-xl font-bold text-(--app-ink)">{t('cr.detail.notFound')}</Title>
     </div>
   )
 
@@ -66,7 +77,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
   if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
   if (errorCause || !cr) {
     return (
-      <div className="rsp-page">
+      <div className={page}>
         {back}
         <LoadError t={t} message={t('cr.detail.loadError')} onRetry={refetch} />
       </div>
@@ -93,7 +104,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
   }
 
   return (
-    <div className="rsp-page">
+    <div className={page}>
       {back}
       <header className="mt-3 mb-5">
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5 text-[12px] text-(--app-ink2)">
@@ -101,9 +112,9 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
           <ChangeRequestStatusBadge cr={cr} t={t} />
           <span>{t('cr.detail.created', { date: date(cr.createdAt) })}</span>
         </div>
-        <h1 className="orivo-display m-0 text-[26px] font-bold wrap-anywhere text-(--app-ink)">
+        <Title className="orivo-display m-0 text-[26px] font-bold wrap-anywhere text-(--app-ink)">
           {cr.title}
-        </h1>
+        </Title>
         <p className="mt-1 mb-0 text-[13px] wrap-anywhere text-(--app-ink2)">
           {[cr.projectCode, cr.projectName].filter(Boolean).join(' · ')}
         </p>
@@ -134,7 +145,7 @@ export function ScreenChangeRequestDetail({ t, area }: { t: TFn; area: 'app' | '
 
       {area === 'app' && cr.status !== 'ACTIVE' && !cr.projectCancelled && (
         <p className="mt-0 mb-4">
-          <Link to={project} className="text-[13px] font-semibold text-(--blue-600)">
+          <Link to={list} className="text-[13px] font-semibold text-(--blue-600)">
             {t('cr.actions.createNew')}
           </Link>
         </p>

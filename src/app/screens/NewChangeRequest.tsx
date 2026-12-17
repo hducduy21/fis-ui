@@ -16,7 +16,7 @@ export function ScreenNewChangeRequest({ t }: { t: TFn }) {
         <ChangeRequestForm
           projectId={id}
           t={t}
-          onCancel={() => navigate(project)}
+          onCancel={() => navigate(`${project}?tab=change-requests`)}
           onCreated={(crId) => navigate(`${project}/change-requests/${crId}`, { replace: true })}
         />
       </div>

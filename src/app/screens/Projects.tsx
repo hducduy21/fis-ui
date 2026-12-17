@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { useNavigate, useParams, Navigate, Link } from 'react-router-dom'
+import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import axios from 'axios'
 import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
 import { STAGES } from '../../data/mock'
@@ -10,9 +10,12 @@ import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
-import { DownloadContractButton } from '../../components/DownloadContractButton'
-import { ContractSummary } from '../../components/ContractSummary'
-import { ChangeRequestSection } from '../../components/changeRequests/ChangeRequestSection'
+import { ChangeRequestsPanel } from '../../components/projectDetail/ChangeRequestsPanel'
+import { ContractPanel } from '../../components/projectDetail/ContractPanel'
+import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
+import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
+import { defaultTabFor } from '../../components/projectDetail/tabs'
+import { useProjectTab } from '../../components/projectDetail/useProjectTab'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
 import { referenceUploadErrorMessage } from '../../data/uploadErrors'
@@ -129,9 +132,14 @@ export function ScreenProjects({ t }: { t: TFn }) {
   )
 }
 
+/** Serves `projects/:id` and `projects/:projectId/change-requests/:crId`. */
 export function ScreenProjectDetail({ t }: { t: TFn }) {
-  const { id } = useParams<{ id: string }>()
-  const projectId = id ?? ''
+  const params = useParams()
+  const projectId = params.id ?? params.projectId ?? ''
+  return <ProjectDetail key={projectId} projectId={projectId} crId={params.crId} t={t} />
+}
+
+function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: string; t: TFn }) {
 
   const { data: project, loading, error, errorCause, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
   const { data: refList, loading: refsLoading, refetch: refetchRefs } = useAsync(() => projectsApi.references(projectId), [projectId])
@@ -148,6 +156,11 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   }, [uploadError])
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
+  const { tab, select, openCrId } = useProjectTab({
+    base: `/app/projects/${projectId}`,
+    step: project?.step,
+    crId,
+  })
 
   const handleOpenReference = useCallback(async (refId: string) => {
     setOpening((prev) => new Set(prev).add(refId))
@@ -194,7 +207,7 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
     }
   }, [projectId, refetchRefs, t])
 
-  if (loading) return <Spinner t={t} />
+  if (loading && !project) return <Spinner t={t} />
   if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
   if (error || !project) return <Navigate to="/app/projects" replace />
 
@@ -210,8 +223,10 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
     setSubmittingPrice(true)
     try {
       const result = await projectsApi.submitPriceDecision(p.id, status)
-      if (result.success) refetchProject()
-      else setPriceError(result.message || t('common.saveFailed'))
+      if (result.success) {
+        refetchProject()
+        if (status === 'CONFIRMED') select('contract')
+      } else setPriceError(result.message || t('common.saveFailed'))
     } catch (err) {
       setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
       // 409: the step moved on elsewhere (e.g. another tab), so reload it.
@@ -222,6 +237,8 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
   }
   const idx = stageIndex(stageFromStep(p.step))
   const stage = STAGES[idx]
+  // Where the customer has something to do at this step.
+  const actionTab = canDecidePrice(p) || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
   const cover = COVER_BY_TYPE[p.type]
   const projectLinks = [
     { key: 'board', href: p.links?.boardLink, hint: t('detail.linkHint.board'), label: t('detail.goToBoard'), icon: <Ico.grid /> },
@@ -279,19 +296,26 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
         </div>
         <StagePipeline stage={idx} status={p.status} t={t} />
         <ContractNotice project={p} t={t} />
-        <ContractSummary contract={p.contract} t={t} className="mt-4" />
-        {p.contractAvailable && (
-          <Link
-            to={`/app/projects/${p.id}/contract`}
-            className="mt-3 inline-block text-[13px] font-semibold text-(--blue-600)"
-          >
-            {t('contractView.link')}
-          </Link>
-        )}
-        {p.contractAvailable && (
-          <DownloadContractButton projectId={p.id} contractNumber={p.contract?.number} t={t} className="mt-3" />
+        {p.status === 'ACTIVE' && actionTab && actionTab !== tab && (
+          <Button kind="secondary" size="sm" style={{ marginTop: 12 }} onClick={() => select(actionTab)}>
+            {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
+          </Button>
         )}
       </Card>
+
+      <ProjectDetailTabs
+        active={tab}
+        onSelect={select}
+        t={t}
+        panels={{
+          info: (
+            <>
+      {p.description && (
+        <Card pad={20} style={{ marginBottom: 18 }}>
+          <h3 className="m-0 mb-2 text-sm font-semibold text-(--app-ink)">{t('projectTabs.description')}</h3>
+          <p className="m-0 text-[14px] leading-relaxed wrap-anywhere whitespace-pre-wrap text-(--app-ink)">{p.description}</p>
+        </Card>
+      )}
 
       {highlightLinks && (
         <Card pad={24} style={{ marginBottom: 18, border: '1px solid color-mix(in oklab, var(--stage-build) 35%, transparent)', background: 'linear-gradient(135deg, color-mix(in oklab, var(--stage-build) 9%, var(--app-surface)), var(--app-surface))' }}>
@@ -319,10 +343,6 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
       <div className="mb-[18px] flex flex-col gap-[18px]">
         <ProjectSpecList kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} />
         <ProjectSpecList kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} />
-      </div>
-
-      <div className="mb-[18px]">
-        <ChangeRequestSection project={p} area="app" t={t} />
       </div>
 
       <div className="rsp-grid-side" style={{ gap: 18 }}>
@@ -488,6 +508,13 @@ export function ScreenProjectDetail({ t }: { t: TFn }) {
           </Card>
         </div>
       </div>
+            </>
+          ),
+          contract: <ContractPanel project={p} isOwner t={t} onChanged={refetchProject} />,
+          progress: <ProgressPanel t={t} />,
+          'change-requests': <ChangeRequestsPanel project={p} area="app" crId={openCrId} t={t} />,
+        }}
+      />
     </div>
   )
 }

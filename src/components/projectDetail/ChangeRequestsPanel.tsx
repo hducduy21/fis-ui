@@ -1,0 +1,24 @@
+import { ScreenChangeRequestDetail } from '../../app/screens/ChangeRequestDetail'
+import type { ProjectStatus, ProjectStep } from '../../api/types'
+import type { TFn } from '../../data/i18n'
+import { ChangeRequestSection } from '../changeRequests/ChangeRequestSection'
+
+interface Props {
+  project: { id: string; step: ProjectStep; status: ProjectStatus }
+  area: 'app' | 'admin'
+  crId: string | undefined
+  t: TFn
+}
+
+/** The CR list, or the CR that is open. */
+export function ChangeRequestsPanel({ project, area, crId, t }: Props) {
+  if (!crId) return <ChangeRequestSection project={project} area={area} t={t} />
+  return (
+    <ScreenChangeRequestDetail
+      key={crId}
+      t={t}
+      area={area}
+      embedded={{ projectId: project.id, crId }}
+    />
+  )
+}

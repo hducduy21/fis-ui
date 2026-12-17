@@ -203,6 +203,18 @@ const APP_I18N = {
       col_due: 'Due',
       col_budget: 'Budget',
     },
+    projectTabs: {
+      label: 'Project sections',
+      info: 'Project info',
+      contract: 'Contract',
+      progress: 'Progress',
+      'change-requests': 'Change requests',
+      open: 'Open {tab}',
+      description: 'Description',
+      progressEmpty: 'Orivo has not published progress yet.',
+      contractEmpty: 'The contract is created after the price is confirmed.',
+      contractGenerating: 'The contract is being generated.',
+    },
     detail: {
       contractNotice: {
         CONFIRM_CONTRACT_GENERATING: 'Generating contract',
@@ -1492,6 +1504,18 @@ const APP_I18N = {
       col_progress: 'Tiến độ',
       col_due: 'Hạn',
       col_budget: 'Ngân sách',
+    },
+    projectTabs: {
+      label: 'Các phần của dự án',
+      info: 'Thông tin dự án',
+      contract: 'Hợp đồng',
+      progress: 'Tiến độ dự án',
+      'change-requests': 'CR',
+      open: 'Mở tab {tab}',
+      description: 'Mô tả',
+      progressEmpty: 'Orivo chưa công bố tiến độ.',
+      contractEmpty: 'Hợp đồng sẽ được tạo sau khi xác nhận giá.',
+      contractGenerating: 'Hợp đồng đang được tạo.',
     },
     detail: {
       contractNotice: {

@@ -215,7 +215,7 @@ describe('owner withdraw (US-25)', () => {
     expect(changeRequestsApi.withdraw).toHaveBeenCalledWith('c1')
     expect(screen.queryByTestId('cr-actions')).toBeNull()
     const link = screen.getByRole('link', { name: t('cr.actions.createNew') })
-    expect(link.getAttribute('href')).toBe('/app/projects/p1')
+    expect(link.getAttribute('href')).toBe('/app/projects/p1?tab=change-requests')
   })
 
   it('has no create link for a closed CR of a cancelled project', async () => {
