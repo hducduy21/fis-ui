@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ProgressTask, ProjectProgressResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { Card } from '../../shared'
+import { Epics } from './Epics'
 import { SprintBoard } from './SprintBoard'
 import { TaskCard } from './TaskCard'
 import { TaskDialog } from './TaskDialog'
@@ -42,6 +43,18 @@ export function ProgressView({ progress, t }: { progress: ProjectProgressRespons
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card pad={20}>
+        <h3 className="m-0 mb-3 text-sm font-semibold text-(--app-ink)">
+          {t('progressView.epics')}
+        </h3>
+        <Epics
+          epics={epics}
+          tasks={[...(sprint?.tasks ?? []), ...backlog]}
+          onOpenTask={setOpen}
+          t={t}
+        />
       </Card>
 
       {open && <TaskDialog task={open} epics={epics} onClose={() => setOpen(null)} t={t} />}
