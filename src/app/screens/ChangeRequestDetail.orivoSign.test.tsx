@@ -71,7 +71,7 @@ async function renderAs(area: 'app' | 'admin') {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { level: 1 })
+  await screen.findAllByRole('heading', { level: 2 })
 }
 
 class TestPointerEvent extends MouseEvent {

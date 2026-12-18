@@ -21,6 +21,11 @@ export function stageFromStep(step: ProjectStep): ProjectStage {
   return 'REQUIREMENTS'
 }
 
+/** BUG-134: a COMPLETED project always shows 100%; the stored value may be stale. */
+export function displayProgress(p: { status: ProjectStatus; progress: number }): number {
+  return p.status === 'COMPLETED' ? 100 : p.progress
+}
+
 /** False where the step only repeats the stage name shown beside it. */
 export function addsToStageLabel(step: ProjectStep): boolean {
   return step !== 'BUILD' && step !== 'HANDOVER'

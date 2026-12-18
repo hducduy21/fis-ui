@@ -20,4 +20,11 @@ describe('ActivityChanges', () => {
       expect(screen.getByText(text)).toBeTruthy()
     }
   })
+
+  it('BUG-139: struck-through old value uses the ink2 token (4.5:1 in light and dark)', () => {
+    render(<ActivityChanges t={makeT('en')} changes={[{ field: 'step', oldValue: 'REQUIREMENT_ANALYSIS', newValue: 'CONFIRM_PRICE_ESTIMATING' }]} />)
+    const old = screen.getByText('Requirement analysis')
+    expect(old.style.color).toBe('var(--app-ink2)')
+    expect(old.style.textDecoration).toBe('line-through')
+  })
 })

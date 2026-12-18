@@ -5,12 +5,13 @@ import { codeFromErrorBody } from '../../data/contractDownload'
 import { errorCodeOf } from '../../data/authRules'
 import type { TFn } from '../../data/i18n'
 import { Card } from '../shared'
+import { Card as V2Card } from '../ui'
 
 /** The only types a blob URL may carry: it runs in this origin, so nothing scriptable. */
 const SAFE_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
 const KNOWN_CODES = ['CHANGE_REQUEST_ATTACHMENT_NOT_FOUND', 'STORAGE_OBJECT_NOT_FOUND']
 const BUTTON =
-  'cursor-pointer rounded-[7px] border border-(--app-border) bg-transparent px-3 py-1.5 font-[inherit] text-[12.5px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60'
+  'inline-flex min-h-11 cursor-pointer items-center rounded-[7px] border border-(--app-border) bg-transparent px-3 py-1.5 font-[inherit] text-[12.5px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60'
 
 function sizeText(bytes: number): string {
   return bytes < 1024 * 1024
@@ -23,7 +24,9 @@ export function ChangeRequestAttachments({
   crId,
   attachments,
   t,
+  v2 = false,
 }: {
+  v2?: boolean
   crId: string
   attachments: ChangeRequestAttachment[]
   t: TFn
@@ -66,9 +69,15 @@ export function ChangeRequestAttachments({
     }
   }
 
-  return (
-    <Card pad={20}>
-      <h2 className="mt-0 mb-3 text-sm font-semibold text-(--app-ink)">
+  const body = (
+    <>
+      <h2
+        className={
+          v2
+            ? 'm-0 mb-3.5 text-lg font-bold tracking-[-0.02em]'
+            : 'mt-0 mb-3 text-sm font-semibold text-(--app-ink)'
+        }
+      >
         {t('cr.attachments.title')}
       </h2>
       {attachments.length === 0 ? (
@@ -115,6 +124,7 @@ export function ChangeRequestAttachments({
           {error}
         </div>
       )}
-    </Card>
+    </>
   )
+  return v2 ? <V2Card padded>{body}</V2Card> : <Card pad={20}>{body}</Card>
 }

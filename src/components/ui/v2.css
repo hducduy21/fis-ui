@@ -1,0 +1,617 @@
+/* UI v2 (epic-7). Every rule is scoped under .v2 so admin screens and the old-look login are unaffected. */
+
+@theme inline {
+  --color-v2-bg: var(--v2-bg);
+  --color-v2-surface: var(--v2-surface);
+  --color-v2-line: var(--v2-line);
+  --color-v2-line2: var(--v2-line2);
+  --color-v2-ink: var(--v2-ink);
+  --color-v2-ink2: var(--v2-ink2);
+  --color-v2-ink3: var(--v2-ink3);
+  --color-v2-fill: var(--v2-fill);
+  --color-v2-blue: var(--v2-bluetext);
+  --color-v2-blueink: var(--v2-blueink);
+  --color-v2-blue-solid: var(--v2-blue);
+  --color-v2-blue-bg: var(--v2-bluebg);
+  --color-v2-warn: var(--v2-warnink);
+  --color-v2-ok: var(--v2-okink);
+  --color-v2-violet: var(--v2-vioink);
+  --color-v2-red: var(--v2-redink);
+  --color-v2-solid: var(--v2-solid);
+  --radius-v2-sm: 10px;
+  --radius-v2-md: 12px;
+  --radius-v2-lg: 14px;
+  --radius-v2-xl: 16px;
+  --radius-v2-2xl: 20px;
+  --text-v2-xs: 12px;
+  --text-v2-sm: 13px;
+  --text-v2-base: 14px;
+  --text-v2-lg: 18px;
+  --text-v2-2xl: 32px;
+}
+
+.v2 {
+  --v2-bg: #f9fafb;
+  --v2-surface: #fff;
+  --v2-line: #e5e7eb;
+  --v2-line2: #d1d5db;
+  --v2-ink: #111827;
+  --v2-ink2: #374151;
+  --v2-ink3: #5f6673;
+  --v2-fill: #f3f4f6;
+  --v2-blue: #0b5fff;
+  --v2-blue-hover: #0a4acc;
+  --v2-bluebg: #eff4ff;
+  --v2-bluetint: #dbe5ff;
+  --v2-blueink: #0a4acc;
+  --v2-bluetext: #0b5fff;
+  --v2-focus: #0b5fff;
+  --v2-warnbg: #fffbeb;
+  --v2-warntint: #fef3c7;
+  --v2-warnline: #fde68a;
+  --v2-warnink: #78350f;
+  --v2-okbg: #d1fae5;
+  --v2-okink: #065f46;
+  --v2-viobg: #ede9fe;
+  --v2-vioink: #5b21b6;
+  --v2-redbg: #ffe4e6;
+  --v2-redink: #9f1239;
+  --v2-solid: #0a0e1a;
+  --v2-onsolid: #fff;
+  --v2-shadow-dlg: 0 24px 64px rgba(11, 17, 47, 0.3);
+  --v2-shadow-pop: 0 24px 64px rgba(11, 17, 47, 0.18), 0 8px 16px rgba(11, 17, 47, 0.08);
+
+  background: var(--v2-bg);
+  color: var(--v2-ink);
+  font-family: 'Inter Tight', 'Geist', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Dark-ready values (G6): defined, not switchable yet. */
+.v2.v2-dark {
+  --v2-bg: #0a0e1a;
+  --v2-surface: #0f1426;
+  --v2-line: rgba(255, 255, 255, 0.1);
+  --v2-line2: rgba(255, 255, 255, 0.22);
+  --v2-ink: #f3f4f6;
+  --v2-ink2: #d1d5db;
+  --v2-ink3: #9ca3af;
+  --v2-fill: #1b2138;
+  --v2-bluebg: rgba(46, 92, 255, 0.16);
+  --v2-bluetint: rgba(46, 92, 255, 0.3);
+  --v2-blueink: #a9bfff;
+  --v2-bluetext: #8aa8ff;
+  --v2-focus: #8aa8ff;
+  --v2-warnbg: rgba(245, 158, 11, 0.1);
+  --v2-warntint: rgba(245, 158, 11, 0.2);
+  --v2-warnline: rgba(245, 158, 11, 0.35);
+  --v2-warnink: #fcd34d;
+  --v2-okbg: rgba(16, 185, 129, 0.18);
+  --v2-okink: #6ee7b7;
+  --v2-viobg: rgba(139, 92, 246, 0.22);
+  --v2-vioink: #c4b5fd;
+  --v2-redbg: rgba(244, 63, 94, 0.18);
+  --v2-redink: #fda4af;
+  --v2-solid: #f3f4f6;
+  --v2-onsolid: #0a0e1a;
+  color-scheme: dark;
+}
+
+.v2 *,
+.v2 *::before,
+.v2 *::after {
+  box-sizing: border-box;
+}
+/* In the base layer so utility classes (text-v2-*) still win on buttons (BUG-104). */
+@layer base {
+  .v2 :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
+}
+.v2 :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+.v2 .v2-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.v2 .v2-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Button */
+.v2 .v2-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v2 .v2-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.v2 .v2-btn-primary {
+  background: var(--v2-blue);
+  color: #fff;
+}
+.v2 .v2-btn-primary:hover:not(:disabled) {
+  background: var(--v2-blue-hover);
+}
+.v2 .v2-btn-secondary {
+  background: var(--v2-surface);
+  border-color: var(--v2-line2);
+  color: var(--v2-ink);
+}
+.v2 .v2-btn-secondary:hover:not(:disabled) {
+  background: var(--v2-fill);
+}
+.v2 .v2-btn-solid {
+  background: var(--v2-solid);
+  color: var(--v2-onsolid);
+}
+
+/* Pill */
+.v2 .v2-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v2 .v2-pill-blue {
+  background: var(--v2-bluetint);
+  color: var(--v2-blueink);
+}
+.v2 .v2-pill-amber {
+  background: var(--v2-warntint);
+  color: var(--v2-warnink);
+}
+.v2 .v2-pill-green {
+  background: var(--v2-okbg);
+  color: var(--v2-okink);
+}
+.v2 .v2-pill-violet {
+  background: var(--v2-viobg);
+  color: var(--v2-vioink);
+}
+.v2 .v2-pill-red {
+  background: var(--v2-redbg);
+  color: var(--v2-redink);
+}
+.v2 .v2-pill-gray {
+  background: var(--v2-fill);
+  color: var(--v2-ink2);
+}
+
+/* Card */
+.v2 .v2-card {
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  border-radius: 14px;
+}
+.v2 .v2-card-pad {
+  padding: 22px 24px;
+}
+
+/* Fields */
+.v2 .v2-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.v2 .v2-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.v2 .v2-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--v2-line2);
+  border-radius: 10px;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+}
+.v2 .v2-input::placeholder {
+  color: var(--v2-ink3);
+}
+.v2 textarea.v2-input {
+  resize: vertical;
+  line-height: 1.5;
+}
+.v2 .v2-input:disabled {
+  background: var(--v2-fill);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.v2 .v2-input[aria-invalid='true'] {
+  border-color: var(--v2-redink);
+}
+/* Phones: 16 px inputs stop iOS Safari zooming on focus (BUG-130, contract signing page). */
+@media (max-width: 480px) {
+  .v2 .v2-mobile-16 .v2-input {
+    font-size: 16px;
+  }
+}
+.v2 .v2-error {
+  font-size: 13px;
+  color: var(--v2-redink);
+}
+.v2 .v2-hint {
+  font-size: 13px;
+  color: var(--v2-ink3);
+}
+
+/* Checkbox + switch (44 px hit area via the wrapping label) */
+.v2 .v2-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.v2 .v2-check input:not(.v2-switch) {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px 0 -12px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+/* BUG-129: the input itself is the 44x44 target; the 20 px box is drawn by ::before, the tick by ::after. */
+.v2 .v2-check input:not(.v2-switch)::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--v2-ink3);
+  border-radius: 4px;
+  background: var(--v2-surface, transparent);
+}
+.v2 .v2-check input:not(.v2-switch):checked::before {
+  background: var(--v2-blue);
+  border-color: var(--v2-blue);
+}
+.v2 .v2-check input:not(.v2-switch):checked::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.v2 .v2-check input:not(.v2-switch):focus-visible {
+  outline: 2px solid var(--v2-blue);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+/* Switch: the input itself is a 44x44 target; the 44x26 track is drawn by ::before, the knob by ::after. */
+.v2 .v2-check input.v2-switch {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+.v2 .v2-switch::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: #7b8291;
+}
+.v2 .v2-switch::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}
+.v2 .v2-switch:checked::before {
+  background: var(--v2-blue);
+}
+.v2 .v2-switch:checked::after {
+  left: 21px;
+}
+.v2 .v2-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Progress + avatar */
+.v2 .v2-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--v2-fill);
+  overflow: hidden;
+}
+.v2 .v2-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--v2-blue);
+}
+.v2 .v2-avatar {
+  border-radius: 50%;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: var(--v2-bluetint);
+  color: var(--v2-blueink);
+  overflow: hidden;
+}
+.v2 .v2-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Table */
+.v2 .v2-table-wrap {
+  position: relative; /* contains sr-only cells so they cannot widen the page (BUG-099) */
+  overflow-x: auto;
+}
+.v2 .v2-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.v2 .v2-table th,
+.v2 .v2-table td {
+  padding: 14px 12px;
+  border-top: 1px solid var(--v2-line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+.v2 .v2-table thead th {
+  border-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v2-ink3);
+  padding-top: 16px;
+}
+.v2 .v2-table :is(th, td):first-child {
+  padding-left: 24px;
+}
+.v2 .v2-table :is(th, td):last-child {
+  padding-right: 24px;
+}
+.v2 .v2-table tbody tr:hover > * {
+  background: var(--v2-bg);
+}
+
+/* Tabs */
+.v2 .v2-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  border-bottom: 1px solid var(--v2-line);
+}
+.v2 .v2-tab {
+  height: 48px;
+  min-width: 44px;
+  justify-content: center;
+  font-weight: 500;
+  color: var(--v2-ink3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  margin-bottom: -1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v2 .v2-tab[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--v2-ink);
+  border-bottom-color: var(--v2-blue);
+}
+
+/* Segmented */
+.v2 .v2-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--v2-fill);
+}
+.v2 .v2-seg-item {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-weight: 500;
+  color: var(--v2-ink2);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.v2 .v2-seg-item[aria-checked='true'] {
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(11, 17, 47, 0.1);
+}
+
+/* Stepper */
+.v2 .v2-steps {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+}
+.v2 .v2-steps > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.v2 .v2-steps > li:last-child {
+  flex: none;
+}
+.v2 .v2-step-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--v2-fill);
+  color: var(--v2-ink3);
+}
+.v2 .v2-step-done .v2-step-dot,
+.v2 .v2-step-current .v2-step-dot {
+  background: var(--v2-blue);
+  color: #fff;
+}
+.v2 .v2-step-current {
+  font-weight: 700;
+}
+.v2 .v2-step-line {
+  flex: 1;
+  min-width: 8px;
+  height: 2px;
+  margin: 0 6px;
+  background: var(--v2-line2);
+}
+.v2 .v2-step-line-done {
+  background: var(--v2-blue);
+}
+
+/* Narrow screens: stack dot above label so all four steps fit without clipping (BUG-106). */
+@media (max-width: 480px) {
+  .v2 .v2-steps {
+    padding: 6px 0;
+    overflow-x: visible;
+    align-items: flex-start;
+  }
+  .v2 .v2-steps > li,
+  .v2 .v2-steps > li:last-child {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    white-space: normal;
+    text-align: center;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .v2 .v2-step-line {
+    position: absolute;
+    top: 14px;
+    left: calc(50% + 20px);
+    width: calc(100% - 40px);
+    min-width: 0;
+    flex: none;
+    margin: 0;
+  }
+}
+
+/* Popover + dialog */
+.v2 .v2-popover-anchor {
+  position: relative;
+  display: inline-block;
+}
+.v2 .v2-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  border-radius: 16px;
+  box-shadow: var(--v2-shadow-pop);
+}
+.v2 .v2-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 14, 26, 0.55);
+  padding: 15vh 16px 40px;
+  overflow-y: auto;
+}
+.v2 .v2-dialog {
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: var(--v2-shadow-dlg);
+}
+
+/* Empty state + skeleton */
+.v2 .v2-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--v2-ink3);
+}
+.v2 .v2-skeleton {
+  display: block;
+  min-height: 14px;
+  border-radius: 8px;
+  background: var(--v2-fill);
+  animation: v2-pulse 1.4s ease-in-out infinite;
+}
+@keyframes v2-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .v2-skeleton {
+    animation: none;
+  }
+}

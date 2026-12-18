@@ -1,259 +1,115 @@
-import { useNavigate } from 'react-router-dom'
-import { Card, Avatar, StageBadge, StagePipeline, Button, Ico } from '../../components/shared'
-import { STAGES } from '../../data/mock'
-import { useAsync } from '../../hooks/useAsync'
-import { projectsApi } from '../../api/projects'
+import { Link } from 'react-router-dom'
 import { notificationsApi } from '../../api/notifications'
-import { notificationText } from '../../data/notificationContent'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, projectColor } from '../../data/utils'
-import { stageFromStep } from '../../data/projectStep'
-import { ownPaid } from '../../data/projectBalance'
-import { formatMoney, formatTotals, sumByCurrency } from '../../data/money'
+import { invoicesApi } from '../../api/invoices'
+import { projectsApi } from '../../api/projects'
 import { useAuth } from '../../auth/AuthContext'
-import { UpcomingPayment } from '../../components/UpcomingPayment'
+import { ActionList } from '../../components/dashboard/ActionList'
+import { DashboardHeader } from '../../components/dashboard/DashboardHeader'
+import { DashboardSkeleton } from '../../components/dashboard/DashboardSkeleton'
+import { FeaturedProject } from '../../components/dashboard/FeaturedProject'
+import { OtherProjects } from '../../components/dashboard/OtherProjects'
+import { PaymentTotals } from '../../components/dashboard/PaymentTotals'
+import { RecentUpdates } from '../../components/dashboard/RecentUpdates'
+import { Button, Card, EmptyState } from '../../components/ui'
+import { deriveActionItems, pickFeatured } from '../../data/dashboardActions'
 import type { TFn } from '../../data/i18n'
+import { useAsync } from '../../hooks/useAsync'
 
-function Spinner({ t }: { t: TFn }) {
+/** Customer dashboard (UI v2, US-75): data and endpoints are unchanged, only the presentation. */
+export function ScreenDashboard({ t }: { t: TFn }) {
+  // Same content gutter and width as Projects and Payments (BUG-138).
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 60, color: 'var(--app-ink3)' }}>
-      {t('common.loading')}
+    <div data-testid="dashboard-page" className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
+      <DashboardContent t={t} />
     </div>
   )
 }
 
-export function ScreenDashboard({ t }: { t: TFn }) {
-  const navigate = useNavigate()
+function DashboardContent({ t }: { t: TFn }) {
   const { session } = useAuth()
   const firstName = session?.fullName?.split(' ')[0] ?? ''
 
-  const { data: projects, loading: loadingProjects } = useAsync(projectsApi.list)
-  const { data: notifications, loading: loadingNotifs } = useAsync(notificationsApi.list)
+  const projectsState = useAsync(projectsApi.list)
+  const notifsState = useAsync(notificationsApi.list)
+  const statsState = useAsync(invoicesApi.stats)
 
-  // BUG-044: only fetch GET /api/projects/{id} once the id is known (an empty id requested /api/projects/ -> 404).
-  const featuredId = projects?.[0]?.id ?? ''
-  const { data: featuredDetail } = useAsync(() => projectsApi.get(featuredId), [featuredId], { enabled: featuredId !== '' })
+  if (projectsState.loading || notifsState.loading || (statsState.loading && statsState.data === null)) return <DashboardSkeleton t={t} />
 
-  if (loadingProjects || loadingNotifs) return <Spinner t={t} />
-
-  const projectList = projects ?? []
-  const notifList = notifications ?? []
-
-  const active = projectList.filter((p) => p.status === 'ACTIVE')
-  const totalSpent = formatTotals(sumByCurrency(projectList, ownPaid))
-  const totalBudget = formatTotals(sumByCurrency(projectList, (p) => p.price ?? 0))
-  const featuredProject = projectList[0]
-
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-
-  const stats = [
-    { label: t('dash.stat_active'), value: active.length, sub: t('dash.stat_active_sub', { n: projectList.length }) },
-    { label: t('dash.stat_progress'), value: featuredProject ? `${featuredProject.progress}%` : '—', sub: featuredProject?.name ?? '—' },
-    { label: t('dash.stat_budget'), value: totalSpent, sub: t('dash.stat_budget_sub', { n: totalBudget }) },
-    { label: t('dash.stat_avg'), value: '8 days', sub: t('dash.stat_avg_sub') },
-  ]
-
-  if (!featuredProject) {
+  if (projectsState.error || !projectsState.data) {
     return (
-      <div className="rsp-page">
-        <h1 className="orivo-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
-          {t('dash.greeting')}, {firstName}.
-        </h1>
-        <p style={{ margin: '12px 0 24px', fontSize: 15, color: 'var(--app-ink2)' }}>{t('common.noProjectsYet')}</p>
-        <Button kind="primary" size="md" icon={<Ico.plus />} onClick={() => navigate('/app/projects/new')}>{t('nav.newProject')}</Button>
+      <Card padded>
+        <div role="alert" className="flex flex-col items-center gap-3 p-4 text-center">
+          <span className="text-(--v2-ink2)">{t('dashboard.loadError')}</span>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              projectsState.refetch()
+              notifsState.refetch()
+            }}
+          >
+            {t('common.retry')}
+          </Button>
+        </div>
+      </Card>
+    )
+  }
+
+  const projects = projectsState.data
+  const notifications = notifsState.data ?? []
+
+  if (projects.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <DashboardHeader t={t} name={firstName} actionCount={0} activeCount={0} totalCount={0} />
+        <Card padded>
+          <EmptyState
+            title={t('emptyStates.dashboardTitle')}
+            description={t('emptyStates.dashboardMsg')}
+            action={
+              <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+                {t('emptyStates.createProject')}
+              </Link>
+            }
+          />
+        </Card>
       </div>
     )
   }
 
-  const featuredStageIdx = stageIndex(stageFromStep(featuredProject.step))
-  const recentActivity = featuredDetail?.recentActivity ?? []
+  const items = deriveActionItems(projects, notifications)
+  const featured = pickFeatured(projects, items) ?? projects[0]
+  const others = projects.filter((p) => p.id !== featured.id)
+  const activeCount = projects.filter((p) => p.status === 'ACTIVE').length
 
   return (
-    <div className="rsp-page">
-      {/* Greeting */}
-      <div style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-        <div>
-          <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 4, fontWeight: 500 }}>{today}</div>
-          <h1 className="orivo-display" style={{ margin: 0, fontSize: 32, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>
-            {t('dash.greeting')}, {firstName}.
-          </h1>
-          <p style={{ margin: '6px 0 0', fontSize: 15, color: 'var(--app-ink2)' }}>
-            {featuredProject.name} {t('dash.summary')} <span style={{ color: STAGES[featuredStageIdx].color, fontWeight: 600 }}>{t('stage.' + STAGES[featuredStageIdx].key)}</span> — {featuredProject.progress}{t('detail.complete')} {formatDate(featuredProject.dueDate)}.
-          </p>
+    <div className="flex flex-col gap-6">
+      <DashboardHeader
+        t={t}
+        name={firstName}
+        actionCount={items.length}
+        activeCount={activeCount}
+        totalCount={projects.length}
+      />
+      <ActionList t={t} items={items} />
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+          <FeaturedProject t={t} project={featured} />
+          <OtherProjects t={t} projects={others} />
         </div>
-        <Button kind="primary" size="md" icon={<Ico.plus />} onClick={() => navigate('/app/projects/new')}>{t('nav.newProject')}</Button>
-      </div>
-
-      {/* Stats */}
-      <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 24 }}>
-        {stats.map((s, i) => (
-          <Card key={i} pad={18}>
-            <div style={{ fontSize: 12, color: 'var(--app-ink2)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.label}</div>
-            <div className="orivo-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)', lineHeight: 1 }}>{s.value}</div>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{s.sub}</div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Featured project */}
-      <Card pad={0} style={{ marginBottom: 24, overflow: 'hidden' }}>
-        <div className="rsp-grid-feat">
-          <div style={{ padding: '24px 28px', borderRight: '1px solid var(--app-border)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                  <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{featuredProject.code}</span>
-                  <StageBadge stage={featuredStageIdx} status={featuredProject.status} size="sm" t={t} />
-                </div>
-                <h2 className="orivo-display" style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{featuredProject.name}</h2>
-                <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{getTypeLabel(featuredProject.type, t)}{featuredProject.price != null ? ' · ' + formatMoney(featuredProject.price, featuredProject.currency) : ''}</div>
-              </div>
-              <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '8px 14px', background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {t('common.openProject')} <Ico.arrow style={{ fontSize: 13 }} />
-              </button>
-            </div>
-            <div style={{ padding: '20px 0' }}>
-              <StagePipeline stage={featuredStageIdx} status={featuredProject.status} t={t} />
-            </div>
-            <div style={{ marginTop: 18 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('dash.recentActivity')}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {recentActivity.slice(0, 3).map((a, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={a.actorName} size={26} hue={nameHue(a.actorName)} />
-                    <div style={{ flex: 1, fontSize: 13.5, color: 'var(--app-ink)' }}>
-                      <span style={{ fontWeight: 600 }}>{a.actorName}</span> <span style={{ color: 'var(--app-ink2)' }}>{a.action}</span>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--app-ink3)' }}>{relativeTime(a.createdAt, t)}</div>
-                  </div>
-                ))}
-                {recentActivity.length === 0 && (
-                  <div style={{ fontSize: 13, color: 'var(--app-ink3)' }}>{t('common.noActivity')}</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Side panel */}
-          <div style={{ padding: '24px 24px', display: 'flex', flexDirection: 'column', gap: 18, background: 'var(--ink-50)' }}>
-            <div>
-              <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontWeight: 500, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('common.estHandover')}</div>
-              <div className="orivo-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{formatDate(featuredProject.dueDate)}</div>
-              <div style={{ fontSize: 12, color: 'var(--stage-handover)', marginTop: 4, fontWeight: 500 }}>● {t('common.onTrack')}</div>
-            </div>
-            <div className="divider" />
-            {featuredProject.leadName && (
-              <>
-                <div>
-                  <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontWeight: 500, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t('dash.projectLead')}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={featuredProject.leadName} size={36} hue={nameHue(featuredProject.leadName)} />
-                    <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)' }}>{featuredProject.leadName}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t('common.projectLeadRole')}</div>
-                    </div>
-                  </div>
-                  <button style={{ marginTop: 12, width: '100%', padding: '8px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8, color: 'var(--app-ink)', fontFamily: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <Ico.msg style={{ fontSize: 13 }} /> {t('dash.messageLead', { name: featuredProject.leadName.split(' ')[0] })}
-                  </button>
-                </div>
-                <div className="divider" />
-              </>
-            )}
-            <div style={{ padding: '14px 16px', borderRadius: 10, background: 'color-mix(in oklab, var(--blue-600) 8%, var(--app-surface))', border: '1px solid color-mix(in oklab, var(--blue-600) 25%, var(--app-border))' }}>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--blue-600)', marginBottom: 4, letterSpacing: '-0.005em' }}>{t('dash.nextAction')}</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 8, letterSpacing: '-0.01em' }}>{t('dash.viewProject')}</div>
-              <button onClick={() => navigate(`/app/projects/${featuredProject.id}`)} style={{ padding: '7px 12px', background: 'linear-gradient(180deg, #2E5CFF, #0B5FFF)', color: '#fff', border: 'none', borderRadius: 7, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {t('common.openProject')} <Ico.arrow style={{ fontSize: 12 }} />
-              </button>
-            </div>
-          </div>
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
+          <PaymentTotals
+            t={t}
+            stats={statsState.data}
+            failed={statsState.error !== null}
+            onRetry={statsState.refetch}
+          />
+          <RecentUpdates
+            t={t}
+            notifications={notifications}
+            failed={notifsState.error !== null}
+            onRetry={notifsState.refetch}
+          />
         </div>
-      </Card>
-
-      {/* Other projects */}
-      {projectList.length > 1 && (
-        <>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.01em' }}>{t('dash.otherProjects')}</h3>
-            <button onClick={() => navigate('/app/projects')} style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontFamily: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              {t('common.viewAll')} <Ico.arrow style={{ fontSize: 12 }} />
-            </button>
-          </div>
-
-          <div className="rsp-grid-2" style={{ gap: 14, marginBottom: 32 }}>
-            {projectList.slice(1).map((p) => {
-              const idx = stageIndex(stageFromStep(p.step))
-              const cover = COVER_BY_TYPE[p.type]
-              return (
-                <Card key={p.id} pad={0} onClick={() => navigate(`/app/projects/${p.id}`)} style={{ overflow: 'hidden' }}>
-                  <div style={{ height: 80, background: cover, position: 'relative' }}>
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.15))' }} />
-                    <div style={{ position: 'absolute', top: 12, left: 14, right: 14, display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: 11, color: 'rgba(255,255,255,.85)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-                      <StageBadge stage={idx} status={p.status} size="sm" t={t} />
-                    </div>
-                  </div>
-                  <div style={{ padding: '16px 18px' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-                      <div>
-                        <h4 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.01em' }}>{p.name}</h4>
-                        <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}>{getTypeLabel(p.type, t)}</div>
-                      </div>
-                      <StageBadge stage={idx} status={p.status} size="sm" t={t} />
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
-                      <div style={{ flex: 1, height: 6, background: 'var(--ink-100)', borderRadius: 3, overflow: 'hidden', position: 'relative' }}>
-                        <div style={{ position: 'absolute', inset: 0, width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 3 }} />
-                      </div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' }}>{p.progress}%</div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, fontSize: 12, color: 'var(--app-ink2)' }}>
-                      <span>{formatDate(p.dueDate)}</span>
-                      <span>{formatMoney(ownPaid(p), p.currency)} / {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>
-                    </div>
-                  </div>
-                </Card>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      {/* Bottom 2-col */}
-      <div className="rsp-grid-side" style={{ gap: 14 }}>
-        <Card pad={0}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('dash.recentUpdates')}</h3>
-            <button onClick={() => navigate('/app/notifications')} style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('common.seeAll')}</button>
-          </div>
-          <div>
-            {notifList.slice(0, 3).map((n, i) => (
-              <div key={n.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 20px', borderBottom: i < 2 ? '1px solid var(--app-border)' : 'none', background: !n.read ? 'rgba(11,95,255,.02)' : 'transparent' }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: n.kind === 'BUILD' ? 'color-mix(in oklab, var(--stage-build) 14%, transparent)' : n.kind === 'PAYMENT' ? 'color-mix(in oklab, var(--stage-handover) 14%, transparent)' : n.kind === 'UPLOAD' ? 'color-mix(in oklab, var(--stage-requirements) 14%, transparent)' : 'var(--ink-100)', color: n.kind === 'BUILD' ? 'var(--stage-build)' : n.kind === 'PAYMENT' ? 'var(--stage-handover)' : n.kind === 'UPLOAD' ? 'var(--stage-requirements)' : 'var(--app-ink2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  {n.kind === 'BUILD' ? <Ico.doc style={{ fontSize: 15 }} /> : n.kind === 'PAYMENT' ? <Ico.card style={{ fontSize: 15 }} /> : n.kind === 'UPLOAD' ? <Ico.upload style={{ fontSize: 15 }} /> : <Ico.spark style={{ fontSize: 15 }} />}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em' }}>{notificationText(n, t).title}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--app-ink2)', marginTop: 2, lineHeight: 1.45 }}>{notificationText(n, t).body}</div>
-                </div>
-                <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', flexShrink: 0 }}>{relativeTime(n.createdAt, t)}</div>
-              </div>
-            ))}
-            {notifList.length === 0 && (
-              <div style={{ padding: '24px 20px', fontSize: 13, color: 'var(--app-ink3)', textAlign: 'center' }}>{t('common.noNotifications')}</div>
-            )}
-          </div>
-        </Card>
-
-        <Card pad={0}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('dash.upcomingPayment')}</h3>
-            <button onClick={() => navigate('/app/payments')} style={{ background: 'transparent', border: 'none', color: 'var(--blue-600)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('common.details')}</button>
-          </div>
-          <div style={{ padding: '18px 20px' }}>
-            <UpcomingPayment projects={projectList} t={t} />
-          </div>
-        </Card>
       </div>
     </div>
   )

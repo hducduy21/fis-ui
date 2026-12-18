@@ -13,6 +13,8 @@ import {
   type SignerField,
   type SignerForm,
 } from '../data/signerInfo'
+import { fieldGrid, linkButton, stepLabel, stepTitle } from './sign/styles'
+import { Button, Input, Select, Textarea } from './ui'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
 const NOT_ACTIVE = 'The project is not active'
@@ -25,9 +27,6 @@ const ERRORS: Record<string, string> = {
   'Contract not found': 'contractView.notFound',
   'Invalid signer information': 'contractView.errorInvalid',
 }
-
-const inputClass =
-  'box-border w-full rounded-lg border border-(--app-border) bg-(--app-bg) px-3 py-2 text-[13.5px] text-(--app-ink) aria-invalid:border-red-600 disabled:opacity-60'
 
 type Props = {
   projectId: string
@@ -57,6 +56,7 @@ export function SignerInfoPanel({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState<1 | 2>(1)
 
   const errors = validateSigner(form)
   const valid = Object.keys(errors).length === 0
@@ -85,6 +85,7 @@ export function SignerInfoPanel({
       if (result.success) {
         setForm(values)
         onRegenerated()
+        setStep(2)
       } else {
         setError(result.message || t('contractView.errorGeneration'))
       }
@@ -109,40 +110,15 @@ export function SignerInfoPanel({
     return t(`contractView.error.${code}`)
   }
 
-  function field(name: SignerField, control: (props: ControlProps) => ReactNode, hint?: string) {
-    const message = errorOf(name)
-    const controlId = `${id}-${name}`
-    const describedBy = [hint && `${controlId}-hint`, message && `${controlId}-error`]
-      .filter(Boolean)
-      .join(' ')
-    return (
-      <div>
-        <label
-          htmlFor={controlId}
-          className="mb-1 block text-[12px] font-semibold text-(--app-ink2)"
-        >
-          {t(`contractView.field.${name}`)} *
-        </label>
-        {control({
-          id: controlId,
-          className: inputClass,
-          required: true,
-          disabled: busy,
-          'aria-invalid': !!message,
-          'aria-describedby': describedBy || undefined,
-        })}
-        {hint && (
-          <div id={`${controlId}-hint`} className="mt-1 text-[12px] text-(--app-ink2)">
-            {hint}
-          </div>
-        )}
-        {message && (
-          <div id={`${controlId}-error`} role="alert" className="mt-1 text-[12.5px] text-red-600">
-            {message}
-          </div>
-        )}
-      </div>
-    )
+  /** Shared props of the signer inputs: label, error, and the busy lock. */
+  function common(name: SignerField, hint?: string) {
+    return {
+      label: `${t(`contractView.field.${name}`)} *`,
+      error: errorOf(name) || undefined,
+      hint,
+      required: true,
+      disabled: busy,
+    }
   }
 
   function textField(
@@ -150,40 +126,63 @@ export function SignerInfoPanel({
     options: { type?: string; autoComplete: string; maxLength?: number; hint?: string },
   ) {
     const { hint, ...attrs } = options
-    return field(
-      name,
-      (props) => (
-        <input
-          {...props}
-          {...attrs}
-          value={form[name]}
-          onChange={(e) => set(name, e.target.value)}
-        />
-      ),
-      hint,
+    return (
+      <Input
+        {...common(name, hint)}
+        {...attrs}
+        value={form[name]}
+        onChange={(e) => set(name, e.target.value)}
+      />
     )
   }
+
+  if (step === 2)
+    return (
+      <div className="flex flex-col gap-4">
+        <div>
+          <div className={stepLabel}>{t('sign.step', { n: 2 })}</div>
+          <h2 className={stepTitle}>{t('sign.step2Title')}</h2>
+          <p className="m-0 mt-1 text-v2-ink3">
+            {t('sign.summary', {
+              name: form.name,
+              idType: t(`contractView.idType.${form.idType}`),
+              idNumber: form.idNumber,
+            })}{' '}
+            <button
+              type="button"
+              className={`${linkButton} inline-flex min-h-11 items-center`}
+              disabled={busy}
+              onClick={() => setStep(1)}
+            >
+              {t('sign.edit')}
+            </button>
+          </p>
+        </div>
+        {children?.(ready)}
+      </div>
+    )
 
   return (
     <form
       noValidate
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) p-5"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault()
         void regenerate()
       }}
     >
       <div>
-        <h2 id={`${id}-title`} className="m-0 text-sm font-semibold text-(--app-ink)">
+        <div className={stepLabel}>{t('sign.step', { n: 1 })}</div>
+        <h2 id={`${id}-title`} className={stepTitle}>
           {t('contractView.panelTitle')}
         </h2>
-        <p className="m-0 mt-1 text-[12.5px] text-(--app-ink2)">{t('contractView.panelHint')}</p>
+        <p className="m-0 mt-1 text-v2-ink3">{t('sign.step1Hint')}</p>
       </div>
       {textField('name', { autoComplete: 'name', maxLength: SIGNER_MAX.name })}
-      {field('idType', (props) => (
-        <select
-          {...props}
+      <div className={fieldGrid}>
+        <Select
+          {...common('idType')}
           value={form.idType}
           onChange={(e) => set('idType', e.target.value as ContractSignerIdType)}
         >
@@ -192,49 +191,33 @@ export function SignerInfoPanel({
               {t(`contractView.idType.${type}`)}
             </option>
           ))}
-        </select>
-      ))}
-      {textField('idNumber', {
-        autoComplete: 'off',
-        hint: t(`contractView.idHint.${form.idType}`),
-      })}
-      {textField('phone', { type: 'tel', autoComplete: 'tel' })}
-      {textField('email', { type: 'email', autoComplete: 'email', maxLength: SIGNER_MAX.email })}
-      {field('address', (props) => (
-        <textarea
-          {...props}
-          rows={3}
-          autoComplete="street-address"
-          maxLength={SIGNER_MAX.address}
-          value={form.address}
-          onChange={(e) => set('address', e.target.value)}
-        />
-      ))}
+        </Select>
+        {textField('idNumber', {
+          autoComplete: 'off',
+          // BUG-122: the CCCD rule hint is hidden; its validation and error message stay.
+          hint: form.idType === 'CCCD' ? undefined : t(`contractView.idHint.${form.idType}`),
+        })}
+      </div>
+      <div className={fieldGrid}>
+        {textField('phone', { type: 'tel', autoComplete: 'tel' })}
+        {textField('email', { type: 'email', autoComplete: 'email', maxLength: SIGNER_MAX.email })}
+      </div>
+      <Textarea
+        {...common('address')}
+        rows={3}
+        autoComplete="street-address"
+        maxLength={SIGNER_MAX.address}
+        value={form.address}
+        onChange={(e) => set('address', e.target.value)}
+      />
       {error && (
-        <div role="alert" className="text-[12.5px] text-red-600">
+        <div role="alert" className="v2-error">
           {error}
         </div>
       )}
-      <button
-        type="submit"
-        disabled={busy || !valid}
-        className="cursor-pointer rounded-[7px] border-0 bg-(--blue-600) px-3 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy ? t('contractView.regenerating') : t('contractView.regenerate')}
-      </button>
-      <div role="status" className="text-[12.5px] text-(--app-ink2)">
-        {ready ? t('contractView.ready') : t('contractView.notReady')}
-      </div>
-      {children?.(ready)}
+      <Button type="submit" disabled={busy || !valid} aria-busy={busy}>
+        {busy ? t('contractView.regenerating') : t('sign.updateAndSign')}
+      </Button>
     </form>
   )
-}
-
-type ControlProps = {
-  id: string
-  className: string
-  required: boolean
-  disabled: boolean
-  'aria-invalid': boolean
-  'aria-describedby': string | undefined
 }

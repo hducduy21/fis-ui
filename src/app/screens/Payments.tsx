@@ -1,32 +1,42 @@
 import { useState } from 'react'
-import { Card, Button, Ico } from '../../components/shared'
+import { Link } from 'react-router-dom'
+import { Button, Card, EmptyState, Pill, Skeleton, Table, TableCaption } from '../../components/ui'
+import type { PillTone } from '../../components/ui'
 import { PayOsModal } from '../../components/PayOsModal'
+import { LoadError } from '../../components/LoadError'
+import { MoneyTotals } from '../../components/MoneyTotals'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
-import { formatDate } from '../../data/utils'
+import { formatUiDateValue } from '../../data/utils'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { currencyOf, currencyRows, formatMoney } from '../../data/money'
-import { MoneyTotals } from '../../components/MoneyTotals'
-import { LoadError } from '../../components/LoadError'
+import { dueSoonInvoices, isInvoiceOverdue } from '../../data/dueSoon'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
-const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
-  PAID: { bg: '#ECFDF5', color: '#10B981' },
-  PENDING: { bg: '#FFF7ED', color: '#F59E0B' },
-  OVERDUE: { bg: '#FEF2F2', color: '#EF4444' },
-}
+const STATUS_TONE: Record<string, PillTone> = { PAID: 'green', PENDING: 'amber', OVERDUE: 'red' }
 
-function Spinner({ t }: { t: TFn }) {
+function PaymentsSkeleton({ t }: { t: TFn }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80, color: 'var(--app-ink3)' }}>
-      {t('common.loading')}
+    <div role="status" aria-label={t('common.loading')} className="flex flex-col gap-6">
+      <Skeleton width={180} height={32} />
+      <Card padded>
+        <Skeleton height={64} />
+      </Card>
+      <Card padded>
+        <Skeleton height={120} />
+      </Card>
     </div>
   )
 }
 
 export function ScreenPayments({ t }: { t: TFn }) {
-  const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
+  const {
+    data: invoices,
+    loading: loadingInvoices,
+    error: invoicesError,
+    refetch,
+  } = useAsync(invoicesApi.list)
   const {
     data: stats,
     loading: loadingStats,
@@ -35,34 +45,14 @@ export function ScreenPayments({ t }: { t: TFn }) {
   } = useAsync(invoicesApi.stats)
   const [payOsInvoiceId, setPayOsInvoiceId] = useState<string | null>(null)
 
-  if ((loadingInvoices && invoices === null) || (loadingStats && stats === null)) return <Spinner t={t} />
+  if ((loadingInvoices && invoices === null) || (loadingStats && stats === null))
+    return <PaymentsSkeleton t={t} />
 
   const list: InvoiceResponse[] = invoices ?? []
-  const pending = list.filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
-
+  const dueSoon = dueSoonInvoices(list)
   const paid = currencyRows(stats?.byCurrency, (c) => c.totalPaid)
-  const upcoming = currencyRows(stats?.byCurrency, (c) => c.upcomingAmount)
-  // `stats.totalInvoices` spans all currencies, so each average counts its own currency's invoices.
-  const averages = currencyRows(stats?.byCurrency, (c) => c.totalPaid + c.upcomingAmount).flatMap(
-    ([code, total]): [string, number][] => {
-      const count = list.filter((inv) => currencyOf(inv.currency) === code).length
-      return count ? [[code, total / count]] : []
-    },
-  )
-
-  const statCards = [
-    { label: t('pay.stat_paid'), value: <MoneyTotals rows={paid} />, sub: t('pay.lifetime') },
-    { label: t('pay.stat_outstanding'), value: <MoneyTotals rows={upcoming} />, sub: (stats?.upcomingCount ?? 0) !== 1 ? t('pay.stat_paid_sub', { n: stats?.upcomingCount ?? 0 }) : `1 ${t('pay.col_invoice')}`, accent: true },
-    { label: t('pay.stat_total'), value: String(stats?.totalInvoices ?? 0), sub: t('pay.allTime') },
-    { label: t('pay.stat_avg_inv'), value: averages.length ? <MoneyTotals rows={averages} /> : '—', sub: t('pay.perInvoice') },
-  ]
-
-  function getStatusLabel(status: string): string {
-    if (status === 'PAID') return t('pay.statusPaid')
-    if (status === 'PENDING') return t('pay.statusPending')
-    if (status === 'OVERDUE') return t('pay.statusOverdue')
-    return status
-  }
+  const outstanding = currencyRows(stats?.byCurrency, (c) => c.upcomingAmount)
+  const unpaidCount = stats?.upcomingCount ?? 0
 
   function typeLabel(inv: InvoiceResponse): string {
     const label = inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')
@@ -70,134 +60,155 @@ export function ScreenPayments({ t }: { t: TFn }) {
     return invoiceTypeLabel(inv, label, crLabel)
   }
 
+  function statusLabel(status: string): string {
+    if (status === 'PAID') return t('pay.statusPaid')
+    if (status === 'PENDING') return t('pay.statusPending')
+    if (status === 'OVERDUE') return t('pay.statusOverdue')
+    return status
+  }
+
+  const canPay = (inv: InvoiceResponse) => currencyOf(inv.currency) === 'VND'
+
   function handlePaid() {
     refetch()
     refetchStats()
   }
 
   return (
-    <div className="rsp-page-md">
-      {/* Stats */}
+    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 p-4 sm:p-6">
+      <h2 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
+        {t('payments.title')}
+      </h2>
+
       {statsError !== null && !stats ? (
-        <Card pad={0} style={{ marginBottom: 28 }}>
+        <Card>
           <LoadError t={t} message={statsError} onRetry={refetchStats} />
         </Card>
       ) : (
-        <div className="rsp-grid-4" style={{ gap: 14, marginBottom: 28 }}>
-          {statCards.map((s) => (
-            <Card key={s.label} pad={18}>
-              <div style={{ fontSize: 12, color: 'var(--app-ink3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.label}</div>
-              <div style={{ fontSize: typeof s.value === 'string' ? 26 : 20, fontWeight: 700, letterSpacing: '-0.025em', color: s.accent ? 'var(--accent-amber)' : 'var(--app-ink)' }}>{s.value}</div>
-              <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>{s.sub}</div>
-            </Card>
-          ))}
-        </div>
+        <Card padded className="flex flex-wrap gap-x-8 gap-y-5">
+          <div className="min-w-[220px] flex-1">
+            <div className="text-v2-sm text-v2-ink3">{t('payments.outstanding')}</div>
+            <div className="text-xl font-bold text-v2-warn">
+              <MoneyTotals rows={outstanding} />
+            </div>
+            <div className="text-v2-sm text-v2-ink3">
+              {t('payments.outstandingSub', { n: unpaidCount })}
+            </div>
+          </div>
+          <div className="min-w-[220px] flex-1">
+            <div className="text-v2-sm text-v2-ink3">{t('payments.paid')}</div>
+            <div className="text-xl font-bold text-v2-ink">
+              <MoneyTotals rows={paid} />
+            </div>
+            <div className="text-v2-sm text-v2-ink3">{t('payments.paidSub')}</div>
+          </div>
+        </Card>
       )}
 
-      <div className="rsp-grid-pay" style={{ gap: 20 }}>
-        {/* Invoice table */}
-        <div>
-          <Card pad={0}>
-            <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--app-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--app-ink)' }}>{t('pay.invoiceHistory')}</div>
-              <button style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 12, cursor: 'pointer', color: 'var(--app-ink2)' }}>
-                <Ico.download style={{ fontSize: 13 }} /> {t('pay.exportCsv')}
-              </button>
-            </div>
-            {list.length === 0 ? (
-              <div style={{ padding: '40px 20px', textAlign: 'center', fontSize: 14, color: 'var(--app-ink3)' }}>{t('pay.noInvoices')}</div>
-            ) : (
-              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-              <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--app-border)' }}>
-                    {[t('pay.col_invoice'), t('pay.col_project'), t('pay.col_date'), t('pay.col_type'), t('pay.col_amount'), t('pay.col_status'), ''].map((h) => (
-                      <th key={h} style={{ padding: '10px 20px', textAlign: 'left', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((inv) => {
-                    const st = STATUS_COLORS[inv.status] ?? STATUS_COLORS.PENDING
-                    return (
-                      <tr key={inv.id} style={{ borderBottom: '1px solid var(--app-border)' }}>
-                        <td style={{ padding: '14px 20px', fontSize: 13, fontWeight: 600, color: 'var(--blue-600)', fontFamily: 'var(--font-mono)' }}>{inv.invoiceNumber}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 13, color: 'var(--app-ink2)' }}>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 12, color: 'var(--app-ink2)' }}>{typeLabel(inv)}</td>
-                        <td style={{ padding: '14px 20px', fontSize: 14, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(inv.amount, inv.currency)}</td>
-                        <td style={{ padding: '14px 20px' }}>
-                          <span style={{ padding: '3px 10px', background: st.bg, color: st.color, borderRadius: 6, fontSize: 12, fontWeight: 600 }}>{getStatusLabel(inv.status)}</span>
-                        </td>
-                        <td style={{ padding: '14px 20px' }}>
-                          {inv.status === 'PAID' ? (
-                            <button style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink2)', cursor: 'pointer' }}>
-                              <Ico.download style={{ fontSize: 12 }} /> PDF
-                            </button>
-                          ) : currencyOf(inv.currency) === 'VND' && (
-                            <button
-                              onClick={() => setPayOsInvoiceId(inv.id)}
-                              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', background: 'var(--blue-600)', border: 'none', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: '#fff', cursor: 'pointer' }}
-                            >
-                              {t('pay.payBtn')}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              </div>
-            )}
-          </Card>
-        </div>
-
-        {/* Right panel */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Pending payments */}
-          <Card pad={18}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>{t('pay.upcomingPayments')}</div>
-            {pending.map((inv) => (
-              <div key={inv.id} style={{ padding: '14px 16px', background: '#FFF7ED', borderRadius: 12, marginBottom: 10, border: '1px solid #FDE68A' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.projectName}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#F59E0B' }}>{formatMoney(inv.amount, inv.currency)}</div>
+      {dueSoon.length > 0 && (
+        <Card>
+          <h2 className="m-0 px-6 pt-4 pb-2 text-v2-lg font-semibold text-v2-ink">
+            {t('payments.dueSoon')}
+          </h2>
+          <ul className="m-0 list-none p-0">
+            {dueSoon.map((inv) => (
+              <li
+                key={inv.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-v2-line px-6 py-3"
+              >
+                <div className="min-w-[200px] flex-1">
+                  <div className="font-semibold text-v2-ink">{inv.projectName}</div>
+                  <div className="text-v2-sm text-v2-ink3">{typeLabel(inv)}</div>
                 </div>
-                <div style={{ fontSize: 12, color: '#92400E' }}>{typeLabel(inv)}{inv.dueAt ? ` · ${formatDate(inv.dueAt)}` : ''}</div>
-                {currencyOf(inv.currency) === 'VND' && (
+                <span className="text-v2-sm text-v2-ink3">
+                  {inv.dueAt
+                    ? t('payments.dueOn', { d: formatUiDateValue(inv.dueAt, t) })
+                    : t('payments.noDue')}
+                </span>
+                {isInvoiceOverdue(inv) && <Pill tone="red">{t('pay.statusOverdue')}</Pill>}
+                <span className="min-w-[120px] text-right font-bold tabular-nums text-v2-ink">
+                  {formatMoney(inv.amount, inv.currency)}
+                </span>
+                {canPay(inv) && (
                   <Button
-                    size="sm"
-                    style={{ marginTop: 12, width: '100%' }}
+                    aria-label={`${t('pay.payNow')} ${inv.invoiceNumber}`}
                     onClick={() => setPayOsInvoiceId(inv.id)}
                   >
                     {t('pay.payNow')}
                   </Button>
                 )}
-              </div>
+              </li>
             ))}
-            {pending.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '20px 0', fontSize: 13, color: 'var(--app-ink3)' }}>{t('pay.noUpcoming')}</div>
-            )}
-          </Card>
+          </ul>
+        </Card>
+      )}
 
-          {/* Payment method placeholder */}
-          <Card pad={18}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 14 }}>{t('pay.paymentMethodLabel')}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: '1px solid var(--app-border)', borderRadius: 10 }}>
-              <div style={{ width: 36, height: 24, background: 'linear-gradient(135deg, #1a56db, #0b5fff)', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: '#fff' }}>VISA</div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>•••• •••• •••• 4242</div>
-                <div style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t('pay.expires', { d: '12/2027' })}</div>
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', background: '#ECFDF5', color: '#10B981', borderRadius: 4 }}>{t('pay.defaultBadge')}</span>
-            </div>
-            <button style={{ marginTop: 10, width: '100%', padding: '8px', background: 'transparent', border: '1px dashed var(--app-border)', borderRadius: 8, fontFamily: 'inherit', fontSize: 12.5, color: 'var(--app-ink2)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Ico.plus style={{ fontSize: 14 }} /> {t('set.addMethod')}
-            </button>
-          </Card>
-        </div>
-      </div>
+      <Card>
+        <h2 className="m-0 px-6 pt-4 pb-1 text-v2-lg font-semibold text-v2-ink">
+          {t('payments.history')}
+        </h2>
+        {invoicesError !== null && !invoices ? (
+          <LoadError t={t} message={invoicesError} onRetry={refetch} />
+        ) : list.length === 0 ? (
+          <EmptyState
+            title={t('emptyStates.paymentsTitle')}
+            description={t('emptyStates.paymentsMsg')}
+            action={
+              <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+                {t('emptyStates.createProject')}
+              </Link>
+            }
+          />
+        ) : (
+          <Table>
+            <TableCaption>{t('payments.history')}</TableCaption>
+            <thead>
+              <tr>
+                <th scope="col">{t('pay.col_invoice')}</th>
+                <th scope="col">{t('pay.col_project')}</th>
+                <th scope="col">{t('pay.col_date')}</th>
+                <th scope="col">{t('pay.col_type')}</th>
+                <th scope="col" className="text-right">
+                  {t('pay.col_amount')}
+                </th>
+                <th scope="col">{t('pay.col_status')}</th>
+                <th scope="col">
+                  <span className="sr-only">{t('pay.payBtn')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((inv) => (
+                <tr key={inv.id}>
+                  <th scope="row">
+                    <span className="v2-mono text-v2-sm">{inv.invoiceNumber}</span>
+                  </th>
+                  <td>{inv.projectName}</td>
+                  <td>{formatUiDateValue(inv.paidAt ?? inv.createdAt, t)}</td>
+                  <td>{typeLabel(inv)}</td>
+                  <td className="text-right font-bold tabular-nums">
+                    {formatMoney(inv.amount, inv.currency)}
+                  </td>
+                  <td>
+                    <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
+                  </td>
+                  <td className="text-right">
+                    {inv.status !== 'PAID' && canPay(inv) && (
+                      <Button
+                        variant="secondary"
+                        aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
+                        onClick={() => setPayOsInvoiceId(inv.id)}
+                      >
+                        {t('pay.payBtn')}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
 
       {payOsInvoiceId && (
         <PayOsModal

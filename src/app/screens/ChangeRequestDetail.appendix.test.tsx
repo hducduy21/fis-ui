@@ -61,7 +61,7 @@ async function renderAs(area: 'app' | 'admin') {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { level: 1 })
+  await screen.findAllByRole('heading', { level: 2 })
 }
 const button = (key: string) => screen.queryByRole('button', { name: t(key) })
 const click = (key: string) => fireEvent.click(screen.getByRole('button', { name: t(key) }))
@@ -135,7 +135,7 @@ describe('appendix (US-27)', () => {
 })
 
 describe('owner signs the appendix (US-28)', () => {
-  const sign = () => screen.getByRole('button', { name: t('contractView.sign.submit') })
+  const sign = () => screen.getByRole('button', { name: t('cr.sign.title') })
   const agree = () => screen.getByRole('checkbox', { name: t('cr.sign.agree') })
   const place = () => screen.getByRole('textbox', { name: `${t('contractView.sign.place')} *` })
 
@@ -212,6 +212,10 @@ describe('owner signs the appendix (US-28)', () => {
       t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
     )
     expect(screen.queryByRole('checkbox')).toBeNull()
+    // BUG-127: a success state replaces the signing form.
+    expect(screen.getByTestId('appendix-sign-success').textContent).toContain(
+      t('cr.sign.successTitle'),
+    )
   })
 
   it.each([

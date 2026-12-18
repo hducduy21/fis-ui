@@ -106,3 +106,21 @@ describe('ScreenNotifications click', () => {
     expect(screen.getByText('payments page')).toBeTruthy()
   })
 })
+
+describe('ScreenNotifications empty state (US-91)', () => {
+  it('shows the empty state with the create-project action', async () => {
+    vi.mocked(notificationsApi.list).mockResolvedValue({ success: true, message: '', data: [] })
+    const t = makeT('en')
+    render(
+      <MemoryRouter initialEntries={['/app/notifications']}>
+        <Routes>
+          <Route path="/app/notifications" element={<ScreenNotifications t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText(t('emptyStates.notificationsTitle'))).toBeTruthy()
+    expect(
+      screen.getByRole('link', { name: t('emptyStates.createProject') }).getAttribute('href'),
+    ).toBe('/app/projects/new')
+  })
+})

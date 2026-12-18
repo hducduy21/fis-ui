@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { projectsApi } from '../../api/projects'
@@ -42,7 +42,8 @@ async function confirmPrice(status: number, message: string) {
       </Routes>
     </MemoryRouter>,
   )
-  fireEvent.click(await screen.findByRole('button', { name: t('detail.confirmPrice') }))
+  fireEvent.click(await screen.findByRole('button', { name: t('projectDetail.action.confirmPrice') }))
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t('detail.confirmPrice') }))
 }
 
 describe('ScreenProjectDetail price decision errors (BUG-015)', () => {
@@ -62,7 +63,7 @@ describe('ScreenProjectDetail price decision errors (BUG-015)', () => {
   it('refetches on 409 and keeps the message while the buttons disappear', async () => {
     await confirmPrice(409, 'Not awaiting confirmation')
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: t('detail.confirmPrice') })).toBeNull(),
+      expect(screen.queryByRole('button', { name: t('projectDetail.action.confirmPrice') })).toBeNull(),
     )
     await screen.findAllByText(t('step.CONFIRM_CONTRACT_GENERATING'))
     expect(screen.getByRole('alert').textContent).toBe('Not awaiting confirmation')

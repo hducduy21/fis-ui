@@ -11,13 +11,12 @@ import { AppendixGeneration } from '../../components/changeRequests/AppendixGene
 import { AppendixIdentity } from '../../components/changeRequests/AppendixIdentity'
 import { AppendixSection } from '../../components/changeRequests/AppendixSection'
 import { AppendixSignedInfo } from '../../components/changeRequests/AppendixSignedInfo'
-import { AppendixSigning } from '../../components/changeRequests/AppendixSigning'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
+import { CustomerCrView } from '../../components/changeRequests/CustomerCrView'
 import { CrLifecycleActions } from '../../components/changeRequests/CrLifecycleActions'
-import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
-import { WithdrawAction } from '../../components/changeRequests/WithdrawAction'
 import { LoadError } from '../../components/LoadError'
+import { SkeletonBlock } from '../../components/ui'
 import { Card, StagePipeline } from '../../components/shared'
 import { isAccessDenied } from '../../data/accessDenied'
 import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
@@ -71,8 +70,8 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
 
   if (loading && !cr) {
     return (
-      <div role="status" className="p-20 text-center text-(--app-ink3)">
-        {t('common.loading')}
+      <div className="rsp-page">
+        <SkeletonBlock lines={6} label={t('common.loading')} />
       </div>
     )
   }
@@ -104,6 +103,59 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
       setFailure({ crId, text: crActionError(err, t) })
       if (isStaleCrError(err)) refetch()
     },
+  }
+
+  if (area === 'app') {
+    return (
+      <CustomerCrView
+        cr={cr}
+        t={t}
+        actions={actions}
+        actionsAllowed={actionsAllowed}
+        failure={failure?.crId === crId ? failure.text : null}
+        embedded={Boolean(embedded)}
+        back={back}
+        createdAt={t('cr.detail.created', { date: date(cr.createdAt) })}
+        notes={
+          <>
+            {cr.projectCancelled && (
+              <div
+                role="note"
+                className="rounded-v2-md border border-v2-line bg-v2-warn/10 px-4 py-3 text-v2-ink"
+              >
+                {t('cr.detail.frozen')}
+              </div>
+            )}
+            {cr.status === 'REJECTED' && (
+              <ClosedNote
+                title={t('cr.detail.rejectionReason')}
+                reason={cr.rejectionReason}
+                date={cr.rejectedAt ? date(cr.rejectedAt) : null}
+              />
+            )}
+            {cr.status === 'CANCELLED' && (
+              <ClosedNote
+                title={t('cr.detail.cancelReason')}
+                reason={cr.cancelReason === WITHDRAWN ? t('cr.detail.withdrawn') : cr.cancelReason}
+                date={cr.cancelledAt ? date(cr.cancelledAt) : null}
+              />
+            )}
+            {cr.status === 'COMPLETED' && cr.completedAt && (
+              <div className="v2-card v2-card-pad font-semibold">
+                {t('cr.detail.completed', { date: date(cr.completedAt) })}
+              </div>
+            )}
+          </>
+        }
+        showCreateNew={cr.status !== 'ACTIVE' && !cr.projectCancelled}
+        createNewHref={list}
+        onRefresh={refetch}
+        onInvoicePaid={() => {
+          refetch()
+          onInvoicePaid?.()
+        }}
+      />
+    )
   }
 
   return (
@@ -154,14 +206,6 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
         </div>
       )}
 
-      {area === 'app' && cr.status !== 'ACTIVE' && !cr.projectCancelled && (
-        <p className="mt-0 mb-4">
-          <Link to={list} className="text-[13px] font-semibold text-(--blue-600)">
-            {t('cr.actions.createNew')}
-          </Link>
-        </p>
-      )}
-
       <div className="flex flex-col gap-4">
         {/* Action panels of US-25..30 go here; `refetch` reloads the CR after an action. */}
         {failure?.crId === crId && (
@@ -174,26 +218,18 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
         )}
         {actionsAllowed && (
           <div data-testid="cr-actions" className="flex flex-col gap-4 empty:hidden">
-            {area === 'admin' ? (
-              <Fragment key={cr.id}>
-                <AdminPricePanel cr={cr} {...actions} />
-                <AdminWorkflowActions cr={cr} {...actions} />
-                <CrLifecycleActions cr={cr} {...actions} />
-                <AppendixGeneration cr={cr} {...actions} admin onRefresh={refetch} />
-              </Fragment>
-            ) : (
-              <Fragment key={cr.id}>
-                <CustomerPriceReview cr={cr} {...actions} />
-                <AppendixGeneration cr={cr} {...actions} admin={false} onRefresh={refetch} />
-                <WithdrawAction cr={cr} {...actions} />
-              </Fragment>
-            )}
+            <Fragment key={cr.id}>
+              <AdminPricePanel cr={cr} {...actions} />
+              <AdminWorkflowActions cr={cr} {...actions} />
+              <CrLifecycleActions cr={cr} {...actions} />
+              <AppendixGeneration cr={cr} {...actions} admin onRefresh={refetch} />
+            </Fragment>
           </div>
         )}
 
         {/* Sibling keys must differ: duplicates leave stale copies of a block (BUG-089). */}
-        {area === 'admin' && <AppendixIdentity key={`identity-${cr.id}`} cr={cr} {...actions} />}
-        {area === 'admin' && <AppendixOrivoSign key={`orivo-${cr.id}`} cr={cr} {...actions} />}
+        {<AppendixIdentity key={`identity-${cr.id}`} cr={cr} {...actions} />}
+        {<AppendixOrivoSign key={`orivo-${cr.id}`} cr={cr} {...actions} />}
         <AppendixSignedInfo
           cr={cr}
           t={t}
@@ -204,31 +240,7 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
           }}
         />
 
-        {area === 'app' &&
-          actionsAllowed &&
-          cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
-            <div
-              role="status"
-              className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
-            >
-              {t(`step.${cr.step}`)}
-            </div>
-          )}
-
-        {cr.appendixAvailable && (
-          <AppendixSection
-            key={appendixVersion(cr)}
-            cr={cr}
-            t={t}
-            aside={
-              area === 'app' &&
-              actionsAllowed &&
-              cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
-                ? (viewable) => <AppendixSigning viewable={viewable} cr={cr} {...actions} />
-                : undefined
-            }
-          />
-        )}
+        {cr.appendixAvailable && <AppendixSection key={appendixVersion(cr)} cr={cr} t={t} />}
 
         <Card pad={20}>
           <h2 className="mt-0 mb-2 text-sm font-semibold text-(--app-ink)">

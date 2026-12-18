@@ -58,7 +58,7 @@ async function renderAs(area: 'app' | 'admin') {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { level: 1 })
+  await screen.findAllByRole('heading', { level: 2 })
 }
 const button = (key: string) => screen.queryByRole('button', { name: t(key) })
 const click = (key: string) => fireEvent.click(screen.getByRole('button', { name: t(key) }))
@@ -326,8 +326,21 @@ describe('owner price review (US-26)', () => {
     )
     await renderAs('app')
     click(key)
+    // The re-estimate asks for a confirmation (G4: no reason field).
+    if (status === 'RE_ESTIMATE') click('changeRequest.reEstimateSend')
     await waitFor(() => expect(button('cr.actions.confirm')).toBeNull())
     expect(changeRequestsApi.decidePrice).toHaveBeenCalledWith('c1', status, 5000000, 1000000)
+  })
+
+  it('re-estimate dialog has no reason field and can be cancelled', async () => {
+    load(waiting)
+    await renderAs('app')
+    click('cr.actions.reEstimate')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    click('cr.form.cancel')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(changeRequestsApi.decidePrice).not.toHaveBeenCalled()
   })
 
   it('reloads on PRICE_CHANGED and needs a new click with the new values', async () => {

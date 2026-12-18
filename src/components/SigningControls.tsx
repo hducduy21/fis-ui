@@ -60,6 +60,8 @@ export function SigningControls({ projectId, ready, t, onSigned, onStale }: Prop
       title={t('contractView.sign.title')}
       agreeLabel={t('contractView.sign.agree')}
       lockedHint={t('contractView.sign.locked')}
+      submitLabel={t('sign.submitContract')}
+      hideTitle
       t={t}
       onSubmit={submit}
     />

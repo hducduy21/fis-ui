@@ -23,15 +23,14 @@ import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
 import { MarkReadNotice } from './components/notifications/MarkReadNotice'
-import { Sidebar, Topbar } from './app/AppLayout'
+import { CustomerShell } from './app/shell/CustomerShell'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
-import { ProtectedRoute, AdminRoute, ZoneFallback } from './auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, CustomerRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
-import { ChatWidget } from './components/ChatWidget'
 import { ChatLinkRedirect } from './components/ChatLinkRedirect'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
@@ -119,8 +118,6 @@ function AppShell({ dark, setDark, lang, setLang }: {
   const location = useLocation()
   const { logout } = useAuth()
   const t = makeT(lang)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-
   const { count: unread, refetch: refetchNotifs } = useUnreadCount()
 
   const { profile, loading: profileLoading, refetch: refetchProfile } = useUserProfile()
@@ -150,67 +147,38 @@ function AppShell({ dark, setDark, lang, setLang }: {
 
   return (
     <ChatWidgetProvider>
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--app-bg)' }}>
-      <div
-        className={`sidebar-backdrop${mobileMenuOpen ? ' open' : ''}`}
-        onClick={() => setMobileMenuOpen(false)}
-      />
-      <Sidebar
-        dark={dark}
-        unread={unread}
+      <CustomerShell
         t={t}
-        onLogout={handleLogout}
-        mobileOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-      />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Topbar
-          title={topbarMeta.title}
-          sub={topbarMeta.sub}
-          breadcrumbs={topbarMeta.breadcrumbs}
-          searchPlaceholder={t('topbar.search')}
-          dark={dark}
-          unread={unread}
-          lang={lang}
-          setLang={setLang}
-          onBell={() => navigate('/app/notifications')}
-          bellLabel={t('nav.notifications')}
-          onMenuOpen={() => setMobileMenuOpen(true)}
-          actions={
-            routeKey === 'dashboard' ? (
-              <button
-                onClick={() => setDark(!dark)}
-                style={{ width: 36, height: 36, borderRadius: 8, background: 'transparent', border: '1px solid var(--app-border)', color: 'var(--app-ink)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}
-              >
-                {dark ? '☀' : '☾'}
-              </button>
-            ) : undefined
-          }
-        />
-        <main style={{ flex: 1, overflowY: 'auto' }}>
-          <Routes>
-            <Route index element={<ZoneFallback zone="app" />} />
-            <Route path="dashboard" element={<ScreenDashboard t={t} />} />
-            <Route path="projects" element={<ScreenProjects t={t} />} />
-            <Route path="projects/new" element={<ScreenNewProject t={t} />} />
-            <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
-            <Route path="projects/:id/contract" element={<ScreenContractView t={t} />} />
-            <Route path="projects/:id/change-requests/new" element={<ScreenNewChangeRequest t={t} />} />
-            <Route path="projects/:projectId/change-requests/:crId" element={<ScreenProjectDetail t={t} />} />
-            <Route path="messages" element={<ChatLinkRedirect />} />
-            <Route path="payments" element={<ScreenPayments t={t} />} />
-            <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
-            <Route path="settings" element={<ScreenSettings t={t} />} />
-            <Route path="*" element={<ZoneFallback zone="app" />} />
-          </Routes>
-        </main>
-      </div>
+        title={topbarMeta.title}
+        breadcrumbs={topbarMeta.breadcrumbs}
+        unread={unread}
+        onNotificationsChange={refetchNotifs}
+        onSignOut={handleLogout}
+        lang={lang}
+        setLang={setLang}
+        dark={dark}
+        setDark={setDark}
+      >
+        <Routes>
+          <Route index element={<ZoneFallback zone="app" />} />
+          <Route path="dashboard" element={<ScreenDashboard t={t} />} />
+          <Route path="projects" element={<ScreenProjects t={t} />} />
+          <Route path="projects/new" element={<ScreenNewProject t={t} />} />
+          <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
+          <Route path="projects/:id/contract" element={<ScreenContractView t={t} />} />
+          <Route path="projects/:id/change-requests/new" element={<ScreenNewChangeRequest t={t} />} />
+          <Route path="projects/:projectId/change-requests/:crId" element={<ScreenProjectDetail t={t} />} />
+          <Route path="messages" element={<ChatLinkRedirect />} />
+          <Route path="payments" element={<ScreenPayments t={t} />} />
+          <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
+          <Route path="settings" element={<ScreenSettings t={t} />} />
+          <Route path="*" element={<ZoneFallback zone="app" />} />
+        </Routes>
+      </CustomerShell>
       {showConsentModal && (
         <PrivacyPolicyModal t={t} onAccept={handleConsentAccept} onDecline={handleConsentDecline} />
       )}
-      <ChatWidget />
       <MarkReadNotice t={t} />
-    </div>
     </ChatWidgetProvider>
   )
 }
@@ -312,7 +280,7 @@ export default function App() {
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
-        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
+        <Route path="/app/*" element={<CustomerRoute t={makeT(lang)}><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></CustomerRoute>} />
         <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

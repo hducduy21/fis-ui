@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { CustomerSignRequest } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { canSign, SIGN_PLACE_MAX, toSignRequest, validatePlace } from '../data/signature'
+import { Button, Checkbox, Input } from './ui'
 import { SignaturePad } from './SignaturePad'
 
 export type SignOutcome =
@@ -15,6 +16,10 @@ type Props = {
   agreeLabel: string
   /** Says why signing is not possible yet, while `ready` is false. */
   lockedHint?: string
+  /** Overrides the default "Sign" button text (e.g. "Sign the contract"). */
+  submitLabel?: string
+  /** The caller already shows a heading; keep the title for assistive tech only. */
+  hideTitle?: boolean
   t: TFn
   /** Sends the signature; must resolve, not reject. */
   onSubmit: (request: CustomerSignRequest) => Promise<SignOutcome>
@@ -24,7 +29,16 @@ type Props = {
  * Signature, agreement and place of signing (project contract and CR appendix). It may be rendered
  * inside another form, so it has none of its own and Enter must not submit the outer one.
  */
-export function SigningForm({ ready, title, agreeLabel, lockedHint, t, onSubmit }: Props) {
+export function SigningForm({
+  ready,
+  title,
+  agreeLabel,
+  lockedHint,
+  submitLabel,
+  hideTitle = false,
+  t,
+  onSubmit,
+}: Props) {
   const id = useId()
   const [signature, setSignature] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
@@ -71,7 +85,7 @@ export function SigningForm({ ready, title, agreeLabel, lockedHint, t, onSubmit 
 
   const fieldError = (message: string | undefined, errorId?: string) =>
     message && (
-      <div id={errorId} role="alert" className="mt-1 text-[12.5px] text-red-600">
+      <div id={errorId} role="alert" className="v2-error mt-1">
         {message}
       </div>
     )
@@ -80,18 +94,24 @@ export function SigningForm({ ready, title, agreeLabel, lockedHint, t, onSubmit 
     <div
       role="group"
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-3 border-0 border-t border-solid border-(--app-border) pt-3"
+      className="flex flex-col gap-[18px]"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault()
       }}
     >
-      <h2 id={`${id}-title`} className="m-0 text-sm font-semibold text-(--app-ink)">
+      <h2
+        id={`${id}-title`}
+        className={
+          hideTitle ? 'sr-only' : 'm-0 text-[18px] leading-[1.3] font-bold tracking-[-0.02em]'
+        }
+      >
         {title}
       </h2>
       {!ready && !signed && lockedHint && (
-        <p className="m-0 text-[12.5px] text-(--app-ink2)">{lockedHint}</p>
+        <p className="m-0 text-v2-sm text-v2-ink3">{lockedHint}</p>
       )}
-      <div>
+      <div className="v2-field">
+        <span className="v2-label">{t('sign.signatureLabel')}</span>
         <SignaturePad
           t={t}
           disabled={disabled}
@@ -103,55 +123,42 @@ export function SigningForm({ ready, title, agreeLabel, lockedHint, t, onSubmit 
         />
         {fieldError(serverErrors.signatureImage)}
       </div>
+      <Input
+        label={`${t('contractView.sign.place')} *`}
+        value={place}
+        required
+        maxLength={SIGN_PLACE_MAX}
+        disabled={disabled}
+        autoComplete="off"
+        placeholder={t('sign.placePlaceholder')}
+        error={placeError || undefined}
+        onChange={(e) => {
+          setPlace(e.target.value)
+          setTouched(true)
+          forget('signPlace')
+        }}
+      />
       <div>
-        <label
-          htmlFor={`${id}-place`}
-          className="mb-1 block text-[12px] font-semibold text-(--app-ink2)"
-        >
-          {t('contractView.sign.place')} *
-        </label>
-        <input
-          id={`${id}-place`}
-          value={place}
-          required
-          maxLength={SIGN_PLACE_MAX}
+        <Checkbox
+          checked={agreed}
           disabled={disabled}
-          autoComplete="off"
-          aria-invalid={!!placeError}
-          aria-describedby={placeError ? `${id}-place-error` : undefined}
-          className="box-border w-full rounded-lg border border-(--app-border) bg-(--app-bg) px-3 py-2 text-[13.5px] text-(--app-ink) aria-invalid:border-red-600 disabled:opacity-60"
+          label={agreeLabel}
           onChange={(e) => {
-            setPlace(e.target.value)
-            setTouched(true)
-            forget('signPlace')
+            setAgreed(e.target.checked)
+            forget('agreed')
           }}
         />
-        {fieldError(placeError, `${id}-place-error`)}
-      </div>
-      <div>
-        <label className="flex items-start gap-2 text-[13px] text-(--app-ink)">
-          <input
-            type="checkbox"
-            checked={agreed}
-            disabled={disabled}
-            onChange={(e) => {
-              setAgreed(e.target.checked)
-              forget('agreed')
-            }}
-          />
-          {agreeLabel}
-        </label>
         {fieldError(serverErrors.agreed)}
       </div>
       {fieldError(error)}
-      <button
-        type="button"
+      <Button
         onClick={() => void sign()}
         disabled={disabled || !canSign({ ready, signature, agreed, place })}
-        className="cursor-pointer rounded-[7px] border-0 bg-(--blue-600) px-3 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={busy}
+        className="self-start"
       >
-        {busy ? t('contractView.sign.submitting') : t('contractView.sign.submit')}
-      </button>
+        {busy ? t('contractView.sign.submitting') : (submitLabel ?? t('contractView.sign.submit'))}
+      </Button>
     </div>
   )
 }

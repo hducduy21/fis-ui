@@ -87,6 +87,13 @@ export function formatDate(iso: string | null | undefined): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+/** List/table date per UI language (`20/12/2026` vi, `20 Dec 2026` en); accepts date-only values and timestamps. */
+export function formatUiDateValue(value: string | null | undefined, t: TFn): string {
+  if (!value) return '—'
+  const date = parseCalendarDate(value) ?? parseServerDate(value)
+  return Number.isNaN(date.getTime()) ? value : formatUiDate(date, t)
+}
+
 /** For date-only values (`YYYY-MM-DD`): includes the year and never shifts with the time zone. */
 export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'

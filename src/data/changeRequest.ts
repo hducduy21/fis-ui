@@ -60,6 +60,35 @@ export function changeRequestFilesError(files: readonly File[], t: TFn): string 
   return null
 }
 
+export interface RejectedFile {
+  name: string
+  message: string
+}
+
+/**
+ * BUG-118: validates a pick file by file. Valid files are accepted (in order, up to the limit of
+ * CR_FILES_MAX in total with the ones already chosen); each invalid file gets its own message
+ * (empty, over 20 MB, wrong type, or no room left) and the rest of the pick is kept.
+ */
+export function splitPickedFiles(
+  existing: readonly File[],
+  incoming: readonly File[],
+  t: TFn,
+): { accepted: File[]; rejected: RejectedFile[] } {
+  const accepted: File[] = []
+  const rejected: RejectedFile[] = []
+  for (const file of incoming) {
+    let message: string | null = null
+    if (file.size === 0) message = t('cr.errors.NO_FILES_PROVIDED')
+    else if (file.size > CR_FILE_SIZE_MAX) message = t('cr.errors.FILE_TOO_LARGE')
+    else if (!CR_FILE_TYPES.includes(file.type)) message = t('cr.errors.INVALID_FILE_TYPE')
+    else if (existing.length + accepted.length >= CR_FILES_MAX) message = t('cr.errors.TOO_MANY_FILES')
+    if (message) rejected.push({ name: file.name, message })
+    else accepted.push(file)
+  }
+  return { accepted, rejected }
+}
+
 const FILE_CODES = ['NO_FILES_PROVIDED', 'TOO_MANY_FILES', 'FILE_TOO_LARGE', 'INVALID_FILE_TYPE']
 const FORM_CODES = [
   'CHANGE_REQUEST_NOT_ALLOWED',

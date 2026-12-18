@@ -1,17 +1,18 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { changeRequestsApi } from '../../api/changeRequests'
 import {
   CR_DESCRIPTION_MAX,
   CR_FILE_ACCEPT,
   CR_TITLE_MAX,
-  changeRequestFilesError,
+  splitPickedFiles,
   changeRequestSubmitErrors,
   textLength,
   validateChangeRequestText,
   type ChangeRequestSubmitErrors,
+  type RejectedFile,
 } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
-import { Button, Card } from '../shared'
+import { Button, Card, Input, Textarea } from '../ui'
 
 interface Props {
   projectId: string
@@ -20,31 +21,33 @@ interface Props {
   onCancel: () => void
 }
 
-const INPUT =
-  'box-border w-full rounded-lg border border-(--app-border) bg-(--app-bg) px-3 py-2 font-[inherit] text-[14px] text-(--app-ink)'
-const LABEL = 'mb-1.5 block text-[12px] font-semibold text-(--app-ink2)'
-const ERROR = 'mt-1 text-[12.5px] text-red-600'
-
+/** Customer form for a new change request (UI v2). Limits and server errors are shown inline. */
 export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [errors, setErrors] = useState<ChangeRequestSubmitErrors>({})
   const [busy, setBusy] = useState(false)
-  // A rejected pick blocks sending until it is resolved, so files are never dropped unnoticed (BUG-088).
-  const [pickError, setPickError] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Files refused by a pick, listed per file; the valid ones of the same pick are kept (BUG-118).
+  const [rejected, setRejected] = useState<RejectedFile[]>([])
   const inFlight = useRef(false)
   const filesInput = useRef<HTMLInputElement>(null)
-  const filesError = pickError ?? errors.files
+  const filesError = errors.files
 
   function addFiles(list: FileList | null) {
     if (!list?.length) return
     const incoming = Array.from(list)
-    // A rejected pick leaves the files already chosen as they are.
-    const problem = changeRequestFilesError([...files, ...incoming], t)
-    if (!problem) setFiles([...files, ...incoming])
-    setPickError(problem)
+    const { accepted, rejected: refused } = splitPickedFiles(files, incoming, t)
+    if (accepted.length) setFiles([...files, ...accepted])
+    setRejected(refused)
     setErrors((prev) => ({ ...prev, files: undefined }))
+  }
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    if (!busy) addFiles(event.dataTransfer.files)
   }
 
   async function submit(event: FormEvent) {
@@ -53,10 +56,6 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
     const invalid = validateChangeRequestText(title, description, t)
     setErrors(invalid)
     if (invalid.title || invalid.description) return
-    if (pickError) {
-      filesInput.current?.focus()
-      return
-    }
     inFlight.current = true
     setBusy(true)
     try {
@@ -76,106 +75,107 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
   }
 
   return (
-    <Card pad={24}>
-      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
-        <p className="m-0 text-[13px] text-(--app-ink2)">{t('cr.form.intro')}</p>
-        <div>
-          <label htmlFor="cr-title" className={LABEL}>
-            {t('cr.form.title')} *
-          </label>
-          <input
-            id="cr-title"
-            required
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value)
-              setErrors((prev) => ({ ...prev, title: undefined }))
+    <Card className="min-w-0 flex-[999_1_480px] p-[30px_clamp(18px,3vw,34px)]">
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-[22px]">
+        <Input
+          id="cr-title"
+          label={`${t('cr.form.title')} *`}
+          required
+          value={title}
+          placeholder={t('changeRequest.titlePh')}
+          hint={`${t('changeRequest.titleHint')} · ${textLength(title)}/${CR_TITLE_MAX}`}
+          error={errors.title}
+          onChange={(e) => {
+            setTitle(e.target.value)
+            setErrors((prev) => ({ ...prev, title: undefined }))
+          }}
+        />
+        <Textarea
+          id="cr-description"
+          label={`${t('cr.form.description')} *`}
+          required
+          rows={9}
+          value={description}
+          placeholder={t('changeRequest.descriptionPh')}
+          hint={`${t('changeRequest.descriptionHint')} · ${textLength(description)}/${CR_DESCRIPTION_MAX}`}
+          error={errors.description}
+          onChange={(e) => {
+            setDescription(e.target.value)
+            setErrors((prev) => ({ ...prev, description: undefined }))
+          }}
+        />
+        <div className="v2-field">
+          <span className="v2-label">{t('cr.form.files')}</span>
+          <label
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
             }}
-            aria-invalid={errors.title ? true : undefined}
-            aria-describedby={errors.title ? 'cr-title-error' : undefined}
-            className={INPUT}
-          />
-          <div className="mt-1 flex justify-between gap-3">
-            <span id="cr-title-error" className="text-[12.5px] text-red-600">
-              {errors.title}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+            className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-v2-lg border-[1.5px] border-dashed px-4 py-6 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-v2-blue-solid ${
+              dragging ? 'border-v2-blue-solid bg-v2-blue-bg' : 'border-v2-line2'
+            } ${busy ? 'cursor-default opacity-60' : ''}`}
+          >
+            <input
+              id="cr-files"
+              ref={filesInput}
+              type="file"
+              multiple
+              accept={CR_FILE_ACCEPT}
+              disabled={busy}
+              aria-label={t('cr.form.files')}
+              onChange={(e) => {
+                addFiles(e.target.files)
+                e.target.value = ''
+              }}
+              aria-invalid={filesError ? true : undefined}
+              aria-describedby={filesError ? 'cr-files-hint cr-files-error' : 'cr-files-hint'}
+              className="sr-only"
+            />
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-[22px] fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+            >
+              <path d="M12 16V4m0 0-4 4m4-4 4 4M5 20h14" />
+            </svg>
+            <b className="font-semibold">{t('changeRequest.dropTitle')}</b>
+            <span id="cr-files-hint" className="text-v2-sm text-v2-ink3">
+              {t('cr.form.filesHint')}
             </span>
-            <span className="text-[11.5px] text-(--app-ink3) tabular-nums">
-              {textLength(title)}/{CR_TITLE_MAX}
-            </span>
-          </div>
-        </div>
-        <div>
-          <label htmlFor="cr-description" className={LABEL}>
-            {t('cr.form.description')} *
           </label>
-          <textarea
-            id="cr-description"
-            required
-            rows={8}
-            value={description}
-            onChange={(e) => {
-              setDescription(e.target.value)
-              setErrors((prev) => ({ ...prev, description: undefined }))
-            }}
-            aria-invalid={errors.description ? true : undefined}
-            aria-describedby={errors.description ? 'cr-description-error' : undefined}
-            className={`${INPUT} resize-y`}
-          />
-          <div className="mt-1 flex justify-between gap-3">
-            <span id="cr-description-error" className="text-[12.5px] text-red-600">
-              {errors.description}
-            </span>
-            <span className="text-[11.5px] text-(--app-ink3) tabular-nums">
-              {textLength(description)}/{CR_DESCRIPTION_MAX}
-            </span>
-          </div>
-        </div>
-        <div>
-          <label htmlFor="cr-files" className={LABEL}>
-            {t('cr.form.files')}
-          </label>
-          <input
-            id="cr-files"
-            ref={filesInput}
-            type="file"
-            multiple
-            accept={CR_FILE_ACCEPT}
-            disabled={busy}
-            onChange={(e) => {
-              addFiles(e.target.files)
-              e.target.value = ''
-            }}
-            aria-invalid={filesError ? true : undefined}
-            aria-describedby={filesError ? 'cr-files-hint cr-files-error' : 'cr-files-hint'}
-            className="block max-w-full text-[13px] text-(--app-ink2)"
-          />
-          <div id="cr-files-hint" className="mt-1 text-[11.5px] text-(--app-ink3)">
-            {t('cr.form.filesHint')}
-          </div>
           {filesError && (
-            <div id="cr-files-error" role="alert" className={ERROR}>
+            <div id="cr-files-error" role="alert" className="v2-error">
               {filesError}
             </div>
           )}
-          {pickError && (
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-(--app-ink2)">
+          {rejected.length > 0 && (
+            <div role="alert" className="flex flex-col gap-1 text-v2-sm text-v2-ink2">
               <span>{t('cr.form.pickRejected')}</span>
+              <ul className="m-0 list-disc pl-5">
+                {rejected.map((r, i) => (
+                  <li key={`${i}-${r.name}`} className="wrap-anywhere">
+                    <b className="font-semibold">{r.name}</b>: {r.message}
+                  </li>
+                ))}
+              </ul>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setPickError(null)}
-                className="cursor-pointer border-none bg-transparent p-0 font-[inherit] text-[12.5px] font-semibold text-(--blue-600)"
+                onClick={() => setRejected([])}
+                className="min-h-11 cursor-pointer self-start border-none bg-transparent p-0 font-[inherit] text-v2-sm font-semibold text-v2-blue"
               >
                 {t('cr.form.dismissPick')}
               </button>
             </div>
           )}
           {files.length > 0 && (
-            <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+            <ul className="m-0 mt-1 flex list-none flex-col gap-1.5 p-0">
               {files.map((file, index) => (
                 <li
                   key={`${index}-${file.name}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-(--app-border) px-3 py-1.5 text-[13px] text-(--app-ink)"
+                  className="flex items-center justify-between gap-3 rounded-v2-sm border border-v2-line px-3 py-1.5 text-v2-sm text-v2-ink"
                 >
                   <span className="min-w-0 wrap-anywhere">{file.name}</span>
                   <button
@@ -183,11 +183,10 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
                     disabled={busy}
                     onClick={() => {
                       setFiles(files.filter((_, i) => i !== index))
-                      setPickError(null)
                       setErrors((prev) => ({ ...prev, files: undefined }))
                     }}
                     aria-label={t('cr.form.removeFile', { name: file.name })}
-                    className="cursor-pointer border-none bg-transparent font-[inherit] text-[12.5px] font-semibold text-(--blue-600)"
+                    className="min-h-[44px] cursor-pointer border-none bg-transparent px-1 font-[inherit] text-v2-sm font-semibold text-v2-blue"
                   >
                     {t('cr.form.remove')}
                   </button>
@@ -197,15 +196,15 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
           )}
         </div>
         {errors.form && (
-          <div role="alert" className={ERROR}>
+          <div role="alert" className="v2-error">
             {errors.form}
           </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" kind="secondary" size="sm" onClick={onCancel} disabled={busy}>
+        <div className="flex flex-wrap justify-end gap-2.5">
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
             {t('cr.form.cancel')}
           </Button>
-          <Button type="submit" size="sm" disabled={busy}>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? t('cr.form.submitting') : t('cr.form.submit')}
           </Button>
         </div>

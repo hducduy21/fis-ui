@@ -46,7 +46,7 @@ export function PdfViewer({ pdf, onRetry, t, title, notFound, error, fileName }:
       <a
         href={pdf.url}
         download={fileName}
-        className="mb-2 block py-2 text-center text-sm font-semibold text-(--blue-600) sm:hidden"
+        className="mb-2 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-(--blue-600) sm:hidden"
       >
         {t('contractView.download')}
       </a>
