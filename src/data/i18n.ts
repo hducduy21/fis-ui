@@ -609,6 +609,10 @@ const APP_I18N = {
       value: 'value',
       progress: 'Project progress',
       stages: 'Project stages',
+      loadError: 'Could not load your dashboard.',
+      awaitingQuote: 'Awaiting quote',
+      paid: 'Paid',
+      paidOf: 'of {n}',
       action: {
         confirmPrice: { title: 'Confirm the price of {p}', desc: 'The quote is ready for your decision.', cta: 'Review quote' },
         sign: { title: 'Sign the contract of {p}', desc: 'The contract is ready for your signature.', cta: 'Sign contract' },
@@ -2157,6 +2161,10 @@ const APP_I18N = {
       value: 'giá trị',
       progress: 'Tiến độ dự án',
       stages: 'Các giai đoạn của dự án',
+      loadError: 'Không tải được tổng quan.',
+      awaitingQuote: 'Chờ báo giá',
+      paid: 'Đã thanh toán',
+      paidOf: 'trên {n}',
       action: {
         confirmPrice: { title: 'Xác nhận báo giá {p}', desc: 'Báo giá đã sẵn sàng để bạn quyết định.', cta: 'Xem báo giá' },
         sign: { title: 'Ký hợp đồng {p}', desc: 'Hợp đồng đã sẵn sàng để bạn ký.', cta: 'Ký hợp đồng' },

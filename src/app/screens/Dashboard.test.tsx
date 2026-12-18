@@ -1,8 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../api/client'
-import type { ProjectSummaryResponse } from '../../api/types'
+import type { NotificationResponse, ProjectSummaryResponse } from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { ScreenDashboard } from './Dashboard'
 
@@ -11,26 +11,41 @@ vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({ session: { fullName: 'Ann Lee' } }),
 }))
 
-const t = makeT('en')
+const t = makeT('vi')
 
-const project = {
-  id: 'p1',
-  name: 'Shop',
-  step: 'CONFIRM_PRICE_ESTIMATING',
-  status: 'ACTIVE',
-  progress: 40,
-  price: 1000,
-  paid: 0,
-  currency: 'USD',
-  dueDate: '2027-01-01',
-} as unknown as ProjectSummaryResponse
+function make(over: Partial<ProjectSummaryResponse>): ProjectSummaryResponse {
+  return {
+    id: 'p1',
+    code: 'ORV-1',
+    name: 'Shop',
+    type: 'WEBSITE',
+    step: 'BUILD',
+    status: 'ACTIVE',
+    progress: 40,
+    price: 1000,
+    paid: 500,
+    currency: 'USD',
+    dueDate: '2027-01-01',
+    ...over,
+  } as ProjectSummaryResponse
+}
 
-function mockApi(projects: ProjectSummaryResponse[]) {
+const usd = make({})
+const vnd = make({
+  id: 'p2',
+  name: 'Blog',
+  currency: 'VND',
+  price: 2000000,
+  paid: 1000000,
+  progress: 10,
+  step: 'REQUIREMENT_ANALYSIS',
+})
+
+function mockApi(projects: ProjectSummaryResponse[], notifications: NotificationResponse[] = []) {
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
     const ok = (data: unknown) => Promise.resolve({ data: { success: true, message: '', data } })
     if (url === '/api/projects') return ok(projects)
-    if (url === '/api/notifications') return ok([])
-    if (url === `/api/projects/${project.id}`) return ok({ ...project, recentActivity: [] })
+    if (url === '/api/notifications') return ok(notifications)
     return Promise.reject({ response: { status: 404, data: { message: `404 ${url}` } } })
   })
 }
@@ -47,26 +62,64 @@ function renderDashboard() {
   )
 }
 
-describe('ScreenDashboard requests (BUG-044)', () => {
-  afterEach(() => {
-    cleanup()
-    vi.clearAllMocks()
-  })
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
 
-  it('never requests /api/projects/ with an empty id and loads the featured project by id', async () => {
-    mockApi([project])
+describe('ScreenDashboard', () => {
+  it('loads only the project and notification lists (no project-detail call, BUG-044)', async () => {
+    mockApi([usd])
     renderDashboard()
 
-    await waitFor(() => expect(requestedUrls()).toContain('/api/projects/p1'))
-    expect(requestedUrls()).not.toContain('/api/projects/')
-    expect(requestedUrls().every((u) => u === '/api/projects' || u === '/api/notifications' || u === '/api/projects/p1')).toBe(true)
+    await screen.findByRole('heading', { name: 'Shop' })
+    expect(requestedUrls().sort()).toEqual(['/api/notifications', '/api/projects'])
   })
 
-  it('makes no project-detail request when the user has no projects', async () => {
+  it('shows VND and USD paid totals separately', async () => {
+    mockApi([usd, vnd])
+    renderDashboard()
+
+    await screen.findByText('1.000.000 VND')
+    expect(screen.getByText('500,00 USD')).toBeTruthy()
+    expect(screen.getByText('trên 2.000.000 VND')).toBeTruthy()
+    expect(screen.getByText('trên 1.000,00 USD')).toBeTruthy()
+  })
+
+  it('lists other projects with a link to each', async () => {
+    mockApi([usd, vnd])
+    renderDashboard()
+
+    const link = await screen.findByRole('link', { name: /Blog/ })
+    expect(link.getAttribute('href')).toBe('/app/projects/p2')
+  })
+
+  it('shows the placeholder empty state without projects and makes no detail request', async () => {
     mockApi([])
     renderDashboard()
 
     await screen.findByText(t('common.noProjectsYet'))
     expect(requestedUrls().filter((u) => u.startsWith('/api/projects/'))).toEqual([])
+  })
+
+  it('shows an inline error with retry when the project call fails', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue({
+      response: { status: 500, data: { message: 'boom' } },
+    })
+    renderDashboard()
+
+    await screen.findByRole('alert')
+    mockApi([usd])
+    fireEvent.click(screen.getByRole('button', { name: t('common.retry') }))
+    await screen.findByRole('heading', { name: 'Shop' })
+  })
+
+  it('lists a contract awaiting signature as an action linking to the contract', async () => {
+    mockApi([make({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })])
+    renderDashboard()
+
+    const cta = await screen.findByRole('link', { name: 'Ký hợp đồng' })
+    expect(cta.getAttribute('href')).toBe('/app/projects/p1/contract')
+    await waitFor(() => expect(screen.queryByText(/vòng lặp/i)).toBeNull())
   })
 })
