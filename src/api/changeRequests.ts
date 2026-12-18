@@ -47,6 +47,22 @@ export const changeRequestsApi = {
       .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/reject`, { reason })
       .then((r) => r.data),
 
+  /** BUILD -> HANDOVER (admin, US-65). */
+  advance: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/advance`)
+      .then((r) => r.data),
+
+  complete: (crId: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/complete`)
+      .then((r) => r.data),
+
+  cancel: (crId: string, reason: string) =>
+    apiClient
+      .post<ApiResult<ChangeRequestDetail>>(`/api/admin/change-requests/${crId}/cancel`, { reason })
+      .then((r) => r.data),
+
   withdraw: (crId: string) =>
     apiClient
       .post<ApiResult<ChangeRequestDetail>>(`/api/change-requests/${crId}/withdraw`)

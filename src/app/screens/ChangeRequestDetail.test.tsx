@@ -19,7 +19,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'line 1\nline 2',
-  stage: 'REQUIREMENTS',
   step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   currency: 'VND',
@@ -74,6 +73,15 @@ describe('ScreenChangeRequestDetail', () => {
     expect(screen.getByText('0 VND')).toBeTruthy()
     expect(screen.getByTestId('cr-actions')).toBeTruthy()
     expect(screen.queryByRole('note')).toBeNull()
+  })
+
+  it('shows its own stage and step (US-64)', async () => {
+    resolve({ step: 'CONFIRM_PRICE_ESTIMATING' })
+    renderAt()
+    await loaded()
+    const stage = screen.getByRole('region', { name: t('dash.currentStage') })
+    expect(stage.textContent).toContain(t('step.CONFIRM_PRICE_ESTIMATING'))
+    expect(stage.textContent).toContain(t('stage.confirm'))
   })
 
   it('freezes a CR of a cancelled project', async () => {

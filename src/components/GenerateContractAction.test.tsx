@@ -16,7 +16,6 @@ function project(step: ProjectStep): ProjectDetailResponse {
   const contract = contractAvailable ? { number: 'FP-2026-0001', type: 'FIXED_PRICE' } : null
   return {
     id: 'p1',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step,
     contract,

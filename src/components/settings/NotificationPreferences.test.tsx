@@ -15,6 +15,7 @@ const prefs: NotificationPreferenceResponse = {
   paymentReceipts: true,
   paymentReceiptsEmail: true,
   teamMessages: true,
+  teamMessagesEmail: true,
   productUpdates: false,
   productUpdatesEmail: false,
   emailLanguage: 'vi',
@@ -44,7 +45,7 @@ describe('NotificationPreferences', () => {
   it('shows the account email and keeps Save disabled while unchanged', async () => {
     await setup()
     expect(screen.getByText(/a@b\.co/)).toBeTruthy()
-    expect(screen.getAllByRole('switch')).toHaveLength(7)
+    expect(screen.getAllByRole('switch')).toHaveLength(8)
     expect(saveButton().disabled).toBe(true)
     fireEvent.click(emailSwitch())
     expect(saveButton().disabled).toBe(false)
@@ -87,6 +88,20 @@ describe('NotificationPreferences', () => {
     expect(emailSwitch().getAttribute('aria-checked')).toBe('false')
     expect(screen.getByText('Choose Vietnamese or English.')).toBeTruthy()
     expect(saveButton().disabled).toBe(false)
+  })
+
+  it('has an email switch for team messages, sent in the PUT, with the batching helper', async () => {
+    await setup()
+    expect(screen.getByText(/about 5 minutes later/)).toBeTruthy()
+    const sw = screen.getByRole('switch', { name: 'Team messages: Email' })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(sw)
+    fireEvent.click(saveButton())
+    expect(await screen.findByText(makeT('en')('common.saved'))).toBeTruthy()
+    expect(userApi.updateNotificationPreferences).toHaveBeenCalledWith({
+      ...prefs,
+      teamMessagesEmail: false,
+    })
   })
 
   it('describes project progress for admins', async () => {

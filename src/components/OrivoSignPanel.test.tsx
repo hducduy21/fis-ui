@@ -15,7 +15,6 @@ const onUpdated = vi.fn()
 function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailResponse {
   return {
     id: 'p1',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
     ...extra,
@@ -64,7 +63,7 @@ describe('OrivoSignPanel', () => {
   })
 
   it('renders nothing outside the identity step or for a non-active project', () => {
-    const { container, rerender } = renderPanel(project({ step: 'CONFIRM_CONTRACT_SIGNED' }))
+    const { container, rerender } = renderPanel(project({ step: 'BUILD' }))
     expect(container.innerHTML).toBe('')
     rerender(
       <OrivoSignPanel project={project({ status: 'CANCELLED' })} t={t} onUpdated={onUpdated} />,
@@ -79,6 +78,16 @@ describe('OrivoSignPanel', () => {
     expect(button().disabled).toBe(true)
   })
 
+  it('counts a stroke released away from its last move, but not a tap in place (BUG-096)', () => {
+    renderPanel()
+    fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(canvas(), { pointerId: 1, clientX: 5, clientY: 5 })
+    expect(button().disabled).toBe(true)
+    fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(canvas(), { pointerId: 1, clientX: 80, clientY: 60 })
+    expect(button().disabled).toBe(false)
+  })
+
   it('blocks an empty drawing and enables after drawing', () => {
     renderPanel()
     expect(button().disabled).toBe(true)
@@ -87,7 +96,7 @@ describe('OrivoSignPanel', () => {
   })
 
   it('sends the PNG without the prefix and reports the refreshed project', async () => {
-    const updated = project({ stage: 'BUILD', step: 'CONFIRM_CONTRACT_SIGNED' })
+    const updated = project({ step: 'BUILD' })
     sign.mockResolvedValue({ success: true, message: '', data: updated })
     renderPanel()
     draw()

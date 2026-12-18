@@ -6,18 +6,31 @@ import type {
 } from '../api/types'
 import type { TFn } from './i18n'
 
-/** What the price UI shows; derived from `stage` + `step`. */
+/** What the price UI shows; derived from `step`. */
 export type PriceState = 'ESTIMATING' | 'WAITING_CONFIRMATION' | 'RE_ESTIMATE' | 'CONFIRMED'
 
 interface StagedProject {
-  stage: ProjectStage
-  step?: ProjectStep | null
+  step: ProjectStep
+}
+
+/** The stage is the prefix of the step (US-67). An unknown future step reads as requirements. */
+export function stageFromStep(step: ProjectStep): ProjectStage {
+  if (step.startsWith('CONFIRM')) return 'CONFIRM'
+  if (step.startsWith('BUILD')) return 'BUILD'
+  if (step.startsWith('HANDOVER')) return 'HANDOVER'
+  return 'REQUIREMENTS'
+}
+
+/** False where the step only repeats the stage name shown beside it. */
+export function addsToStageLabel(step: ProjectStep): boolean {
+  return step !== 'BUILD' && step !== 'HANDOVER'
 }
 
 /** The price is locked from CONFIRM_PRICE_CONFIRMED on, including every later stage. */
-export function priceStateOf({ stage, step }: StagedProject): PriceState {
+export function priceStateOf({ step }: StagedProject): PriceState {
+  const stage = stageFromStep(step)
   if (stage === 'BUILD' || stage === 'HANDOVER') return 'CONFIRMED'
-  if (step === 'CONFIRM_PRICE_CONFIRMED' || step?.startsWith('CONFIRM_CONTRACT_'))
+  if (step === 'CONFIRM_PRICE_CONFIRMED' || step.startsWith('CONFIRM_CONTRACT_'))
     return 'CONFIRMED'
   if (step === 'CONFIRM_PRICE_WAITING_CONFIRMATION') return 'WAITING_CONFIRMATION'
   if (step === 'CONFIRM_PRICE_RE_ESTIMATE') return 'RE_ESTIMATE'
@@ -69,8 +82,8 @@ export function contractNoticeStep({ step, status }: StagedProject & { status: P
 }
 
 /** CONFIRM -> BUILD happens only through the Orivo contract signature, and HANDOVER is final. */
-export function canAdvanceStage(stage: ProjectStage): boolean {
-  return stage === 'REQUIREMENTS' || stage === 'BUILD'
+export function canAdvanceStage(step: ProjectStep): boolean {
+  return step === 'REQUIREMENT_ANALYSIS' || step === 'BUILD'
 }
 
 /** Translated step name; unknown values are shown as they are. */

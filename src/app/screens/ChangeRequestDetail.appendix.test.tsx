@@ -25,7 +25,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'd',
-  stage: 'CONFIRM',
   step: 'CONFIRM_CONTRACT_GENERATING',
   status: 'ACTIVE',
   currency: 'VND',
@@ -76,8 +75,18 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('appendix (US-27)', () => {
-  it('shows the owner a waiting state without retry', async () => {
+  it('shows the owner a failed message (no retry) when generation did not complete', async () => {
     load()
+    await renderAs('app')
+    expect(screen.getByText(t('cr.appendix.failedTitle'))).toBeTruthy()
+    expect(screen.getByText(t('cr.appendix.failedOwner'))).toBeTruthy()
+    expect(screen.queryByText(t('cr.appendix.generatingOwner'))).toBeNull()
+    expect(button('cr.appendix.retry')).toBeNull()
+    expect(button('cr.appendix.refresh')).toBeTruthy()
+  })
+
+  it('shows the owner a waiting state without retry', async () => {
+    load({ step: 'CONFIRM_PRICE_CONFIRMED' })
     await renderAs('app')
     expect(screen.getByText(t('cr.appendix.generating'))).toBeTruthy()
     expect(button('cr.appendix.retry')).toBeNull()

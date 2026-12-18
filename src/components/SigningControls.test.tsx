@@ -87,7 +87,7 @@ describe('SigningControls', () => {
     fireEvent.change(place(), { target: { value: 'Hue' } })
     fireEvent.click(agree())
     fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
-    fireEvent.pointerUp(canvas(), { pointerId: 1 })
+    fireEvent.pointerUp(canvas(), { pointerId: 1, clientX: 5, clientY: 5 })
     expect(signButton().disabled).toBe(true)
 
     draw('touch')

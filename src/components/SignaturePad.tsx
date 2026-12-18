@@ -33,13 +33,14 @@ export function SignaturePad({ t, disabled, empty, onChange }: Props) {
     stroke.current = { pointerId: e.pointerId, ...point(e), moved: false }
   }
 
-  function move(e: PointerEvent<HTMLCanvasElement>) {
+  /** Draws a segment to the pointer position; false when there is nothing new to draw. */
+  function drawTo(e: PointerEvent<HTMLCanvasElement>): boolean {
     const last = stroke.current
-    if (disabled || !last || last.pointerId !== e.pointerId) return
+    if (!last || last.pointerId !== e.pointerId) return false
     const next = point(e)
-    if (next.x === last.x && next.y === last.y) return
+    if (next.x === last.x && next.y === last.y) return false
     const ctx = e.currentTarget.getContext('2d')
-    if (!ctx) return
+    if (!ctx) return false
     // Black ink on a transparent image, as it is printed on the contract.
     ctx.strokeStyle = '#000'
     ctx.lineWidth = 3
@@ -50,13 +51,22 @@ export function SignaturePad({ t, disabled, empty, onChange }: Props) {
     ctx.lineTo(next.x, next.y)
     ctx.stroke()
     stroke.current = { ...last, ...next, moved: true }
+    return true
+  }
+
+  function move(e: PointerEvent<HTMLCanvasElement>) {
+    if (disabled) return
+    drawTo(e)
   }
 
   function end(e: PointerEvent<HTMLCanvasElement>) {
     const last = stroke.current
     if (!last || last.pointerId !== e.pointerId) return
+    // Automated or coalesced input can release away from the last move: that segment still counts.
+    if (!disabled) drawTo(e)
+    const moved = stroke.current?.moved ?? false
     stroke.current = null
-    if (last.moved) onChange(e.currentTarget.toDataURL('image/png'))
+    if (moved) onChange(e.currentTarget.toDataURL('image/png'))
   }
 
   function clear() {

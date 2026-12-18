@@ -15,7 +15,7 @@ const project = {
   id: 'p1',
   name: 'Shop',
   customerName: 'C',
-  stage: 'REQUIREMENTS',
+  step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   price: null,
   paid: 0,

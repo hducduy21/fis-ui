@@ -26,7 +26,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'd',
-  stage: 'REQUIREMENTS',
   step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   currency: 'VND',
@@ -102,7 +101,7 @@ describe('admin start analysis and reject (US-25)', () => {
   it('starts the analysis and shows the response', async () => {
     load()
     vi.mocked(changeRequestsApi.startAnalysis).mockResolvedValue(
-      ok({ stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' }),
+      ok({ step: 'CONFIRM_PRICE_ESTIMATING' }),
     )
     await renderAs('admin')
     click('cr.actions.startAnalysis')
@@ -216,7 +215,7 @@ describe('owner withdraw (US-25)', () => {
     expect(changeRequestsApi.withdraw).toHaveBeenCalledWith('c1')
     expect(screen.queryByTestId('cr-actions')).toBeNull()
     const link = screen.getByRole('link', { name: t('cr.actions.createNew') })
-    expect(link.getAttribute('href')).toBe('/app/projects/p1')
+    expect(link.getAttribute('href')).toBe('/app/projects/p1?tab=change-requests')
   })
 
   it('has no create link for a closed CR of a cancelled project', async () => {
@@ -242,7 +241,7 @@ describe('admin price panel (US-26)', () => {
   const priceBox = () => screen.getByRole('textbox', { name: `${t('cr.actions.price')} (VND) *` })
   const depositBox = () => screen.getByRole('textbox', { name: `${t('cr.deposit')} (VND)` })
   const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } })
-  const estimating = { stage: 'CONFIRM' as const, step: 'CONFIRM_PRICE_ESTIMATING' as const }
+  const estimating = { step: 'CONFIRM_PRICE_ESTIMATING' as const }
 
   it.each<[ProjectStep, boolean]>([
     ['REQUIREMENT_ANALYSIS', false],
@@ -306,7 +305,6 @@ describe('admin price panel (US-26)', () => {
 
 describe('owner price review (US-26)', () => {
   const waiting = {
-    stage: 'CONFIRM' as const,
     step: 'CONFIRM_PRICE_WAITING_CONFIRMATION' as const,
     price: 5000000,
     deposit: 1000000,

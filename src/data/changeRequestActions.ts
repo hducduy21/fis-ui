@@ -17,7 +17,25 @@ export function canReject({ step }: Pick<ChangeRequestDetail, 'step'>): boolean 
 
 /** Until the appendix is signed by both parties; the status guard is applied by the caller. */
 export function canWithdraw({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
-  return step !== 'CONFIRM_CONTRACT_SIGNED'
+  return step !== 'CONFIRM_CONTRACT_SIGNED' && step !== 'BUILD' && step !== 'HANDOVER'
+}
+
+/** The lifecycle moves after signing (US-65); the status guard is applied by the caller. */
+export function canMoveToHandover({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'BUILD'
+}
+
+export function canCompleteCr({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'HANDOVER'
+}
+
+export function canCancelCr({ step }: Pick<ChangeRequestDetail, 'step'>): boolean {
+  return step === 'BUILD' || step === 'HANDOVER'
+}
+
+/** What completing the CR invoices: price minus deposit, to two decimals. */
+export function crBalance({ price, deposit }: Pick<ChangeRequestDetail, 'price' | 'deposit'>) {
+  return Math.max(0, Math.round(((price ?? 0) - deposit) * 100) / 100)
 }
 
 /** The price is confirmed but the appendix PDF is not there yet. */

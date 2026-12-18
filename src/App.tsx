@@ -6,7 +6,6 @@ import { ScreenDashboard } from './app/screens/Dashboard'
 import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
 import { ScreenContractView } from './app/screens/ContractView'
 import { ScreenNewProject } from './app/screens/NewProject'
-import { ScreenChangeRequestDetail } from './app/screens/ChangeRequestDetail'
 import { ScreenNewChangeRequest } from './app/screens/NewChangeRequest'
 import { ScreenPayments } from './app/screens/Payments'
 import { ScreenNotifications } from './app/screens/Notifications'
@@ -33,6 +32,7 @@ import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/po
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatWidget } from './components/ChatWidget'
+import { ChatLinkRedirect } from './components/ChatLinkRedirect'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
@@ -196,7 +196,8 @@ function AppShell({ dark, setDark, lang, setLang }: {
             <Route path="projects/:id" element={<ScreenProjectDetail t={t} />} />
             <Route path="projects/:id/contract" element={<ScreenContractView t={t} />} />
             <Route path="projects/:id/change-requests/new" element={<ScreenNewChangeRequest t={t} />} />
-            <Route path="projects/:projectId/change-requests/:crId" element={<ScreenChangeRequestDetail t={t} area="app" />} />
+            <Route path="projects/:projectId/change-requests/:crId" element={<ScreenProjectDetail t={t} />} />
+            <Route path="messages" element={<ChatLinkRedirect />} />
             <Route path="payments" element={<ScreenPayments t={t} />} />
             <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
             <Route path="settings" element={<ScreenSettings t={t} />} />
@@ -278,7 +279,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="projects" element={<ScreenAdminProjects t={t} />} />
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="projects/:id/contract" element={<ScreenContractView t={t} basePath="/admin" />} />
-            <Route path="projects/:projectId/change-requests/:crId" element={<ScreenChangeRequestDetail t={t} area="admin" />} />
+            <Route path="projects/:projectId/change-requests/:crId" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />

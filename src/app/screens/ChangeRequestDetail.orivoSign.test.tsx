@@ -26,7 +26,6 @@ const cr: ChangeRequestDetail = {
   code: 'CR-01',
   title: 'Export to Excel',
   description: 'd',
-  stage: 'CONFIRM',
   step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
   status: 'ACTIVE',
   currency: 'VND',
@@ -38,8 +37,7 @@ const cr: ChangeRequestDetail = {
   appendixAvailable: true,
 }
 const signed: Partial<ChangeRequestDetail> = {
-  stage: 'BUILD',
-  step: 'CONFIRM_CONTRACT_SIGNED',
+  step: 'BUILD',
   identityVerifiedAt: AT,
   orivoSignedAt: AT,
   depositInvoice: {

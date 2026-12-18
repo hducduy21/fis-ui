@@ -121,7 +121,7 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 /** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   if (p.price == null) return 'unpriced'
-  if (p.dueDate && p.dueDate < businessToday() && p.stage !== 'HANDOVER') return 'overdue'
+  if (p.dueDate && p.dueDate < businessToday() && p.step !== 'HANDOVER') return 'overdue'
   if (ownPaid(p) < p.price) return 'unpaid'
   return null
 }

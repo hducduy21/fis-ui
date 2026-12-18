@@ -5,14 +5,15 @@ import { adminApi } from '../../../api/admin'
 import type { ProjectSummaryResponse } from '../../../api/types'
 import { makeT } from '../../../data/i18n'
 import { ScreenAdminProjects } from './Projects'
+import { stageFromStep } from '../../../data/projectStep'
 
 vi.mock('../../../api/admin', () => ({
   adminApi: { projects: vi.fn(), advanceStage: vi.fn(), assignLead: vi.fn() },
 }))
 
 const t = makeT('en')
-const mk = (id: string, stage: ProjectSummaryResponse['stage'], price: number | null) =>
-  ({ id, name: `P-${id}`, customerName: 'C', code: id, stage, status: 'ACTIVE', price, paid: 0, progress: 10 }) as ProjectSummaryResponse
+const mk = (id: string, step: ProjectSummaryResponse['step'], price: number | null) =>
+  ({ id, name: `P-${id}`, customerName: 'C', code: id, step, status: 'ACTIVE', price, paid: 0, progress: 10 }) as ProjectSummaryResponse
 
 function renderAt(url = '/admin/projects') {
   return render(
@@ -29,7 +30,7 @@ describe('ScreenAdminProjects stage filter (US-31)', () => {
     vi.mocked(adminApi.projects).mockImplementation(async (stage) => ({
       success: true,
       message: '',
-      data: [mk('a', 'CONFIRM', 100), mk('b', 'CONFIRM', null), mk('c', 'BUILD', 5)].filter((p) => !stage || p.stage === stage),
+      data: [mk('a', 'CONFIRM_PRICE_ESTIMATING', 100), mk('b', 'CONFIRM_PRICE_ESTIMATING', null), mk('c', 'BUILD', 5)].filter((p) => !stage || stageFromStep(p.step) === stage),
     }))
   })
   afterEach(cleanup)

@@ -13,7 +13,6 @@ const cr = {
   id: 'c1',
   status: 'ACTIVE',
   step: 'CONFIRM_PRICE_ESTIMATING',
-  stage: 'CONFIRM',
   price: null,
   deposit: null,
   currency: 'VND',

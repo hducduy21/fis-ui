@@ -22,7 +22,6 @@ function detail(step: ProjectStep) {
   const data = {
     id: 'p1',
     name: 'Shop',
-    stage: 'CONFIRM',
     status: 'ACTIVE',
     step,
     price: 1000,
@@ -93,7 +92,7 @@ describe('ScreenProjectDetail final balance (BUG-027)', () => {
       data: { ...(response.data as ProjectDetailResponse), currency, price, paid },
     })
     render(
-      <MemoryRouter initialEntries={['/app/projects/p1']}>
+      <MemoryRouter initialEntries={['/app/projects/p1?tab=info']}>
         <Routes>
           <Route path="/app/projects/:id" element={<ScreenProjectDetail t={t} />} />
         </Routes>
@@ -147,7 +146,7 @@ describe('ScreenProjectDetail reference upload failure (BUG-077)', () => {
     })
     const vt = makeT('vi')
     const { container } = render(
-      <MemoryRouter initialEntries={['/app/projects/p1']}>
+      <MemoryRouter initialEntries={['/app/projects/p1?tab=info']}>
         <Routes>
           <Route path="/app/projects/:id" element={<ScreenProjectDetail t={vt} />} />
         </Routes>
@@ -170,7 +169,7 @@ describe('ScreenProjectDetail reference upload failure (BUG-077)', () => {
     })
     const vt = makeT('vi')
     const { container } = render(
-      <MemoryRouter initialEntries={['/app/projects/p1']}>
+      <MemoryRouter initialEntries={['/app/projects/p1?tab=info']}>
         <Routes>
           <Route path="/app/projects/:id" element={<ScreenProjectDetail t={vt} />} />
         </Routes>

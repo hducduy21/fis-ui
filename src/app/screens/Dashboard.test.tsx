@@ -16,7 +16,7 @@ const t = makeT('en')
 const project = {
   id: 'p1',
   name: 'Shop',
-  stage: 'CONFIRM',
+  step: 'CONFIRM_PRICE_ESTIMATING',
   status: 'ACTIVE',
   progress: 40,
   price: 1000,

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
-import type { ProjectStage, ProjectStatus } from '../../api/types'
+import type { ProjectStep, ProjectStatus } from '../../api/types'
 import { canCreateChangeRequest } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
@@ -12,7 +12,7 @@ import { Card } from '../shared'
 import { ChangeRequestStatusBadge } from './ChangeRequestStatusBadge'
 
 interface Props {
-  project: { id: string; stage: ProjectStage; status: ProjectStatus }
+  project: { id: string; step: ProjectStep; status: ProjectStatus }
   /** `admin` is read-only. */
   area: 'app' | 'admin'
   t: TFn
@@ -42,6 +42,11 @@ export function ChangeRequestSection({ project, area, t }: Props) {
             </Link>
           )}
         </div>
+        {area === 'app' && !canCreateChangeRequest(project) && (
+          <p className="m-0 border-b border-(--app-border) px-5 py-3 text-[13px] text-(--app-ink2)">
+            {t('cr.createUnavailable')}
+          </p>
+        )}
         {loading ? (
           <div role="status" className="p-5 text-center text-[13px] text-(--app-ink3)">
             {t('common.loading')}

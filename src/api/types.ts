@@ -19,6 +19,7 @@ export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
 export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
+/** Never a response field (US-67): derived from `step` with `stageFromStep`; also the admin filter value. */
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
 export type ProjectStep =
@@ -31,7 +32,10 @@ export type ProjectStep =
   | 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
   | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
   | 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
+  /** @deprecated unreachable since US-67, kept so old activity entries still have a label. */
   | 'CONFIRM_CONTRACT_SIGNED'
+  | 'BUILD'
+  | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
@@ -56,6 +60,9 @@ export type NotificationType =
   | 'ADMIN_CR_CREATED'
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
+  | 'CR_HANDOVER'
+  | 'CR_COMPLETED'
+  | 'CR_CANCELLED'
   | 'CR_APPENDIX_READY'
   | 'ADMIN_CR_CUSTOMER_SIGNED'
 
@@ -87,6 +94,8 @@ export interface NotificationPreferenceResponse {
   paymentReceipts: boolean
   paymentReceiptsEmail: boolean
   teamMessages: boolean
+  /** Email of unread chat messages, batched per channel (US-57). Always present in responses. */
+  teamMessagesEmail: boolean
   productUpdates: boolean
   productUpdatesEmail: boolean
   /** Always sent by the server; optional for older responses. */
@@ -100,14 +109,13 @@ export interface ProjectSummaryResponse {
   type: ProjectType
   domain?: ProjectDomain
   market?: ProjectMarket
-  stage: ProjectStage
+  step: ProjectStep
   status: ProjectStatus
   progress: number
   budget: number | null
   /** Project currency of budget, price, paid and invoices; missing means VND. */
   currency?: string | null
   price: number | null
-  step?: ProjectStep | null
   /** Total paid, including CR deposits; use `ownPaid` to compare with `price`. */
   paid: number
   /** Share of `paid` from Change Request deposit invoices (US-30). */
@@ -313,6 +321,7 @@ export interface InvoiceResponse {
   invoiceNumber: string
   projectName: string
   projectCode: string
+  customerName?: string | null
   kind: InvoiceKind
   amount: number
   currency?: string | null
@@ -456,8 +465,7 @@ export interface ClientProjectSummary {
   id: string
   code: string
   name: string
-  stage: ProjectStage
-  step?: ProjectStep | null
+  step: ProjectStep
   status: ProjectStatus
 }
 
@@ -491,13 +499,15 @@ export interface NotificationPreferenceRequest {
   paymentReceipts?: boolean
   paymentReceiptsEmail?: boolean
   teamMessages?: boolean
+  /** Omitted/null keeps the stored value. */
+  teamMessagesEmail?: boolean
   productUpdates?: boolean
   productUpdatesEmail?: boolean
   /** Omitted keeps the stored value. */
   emailLanguage?: EmailLanguage
 }
 
-export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED'
+export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED' | 'COMPLETED'
 
 export interface ChangeRequestSummary {
   id: string
@@ -505,8 +515,7 @@ export interface ChangeRequestSummary {
   /** `CR-01`, numbered per project. */
   code: string
   title: string
-  stage: ProjectStage
-  step?: ProjectStep | null
+  step: ProjectStep
   status: ChangeRequestStatus
   currency?: string | null
   /** Null until the first price is sent. */
@@ -525,13 +534,15 @@ export interface ChangeRequestAttachment {
 }
 
 /** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
-/** Deposit invoice issued when Orivo signs the appendix (US-30). */
-export interface ChangeRequestDepositInvoice {
+/** CR invoice: the deposit (US-30) or the balance issued at completion (US-65). */
+export interface ChangeRequestInvoice {
   id: string
   invoiceNumber: string
   amount: number
   status: InvoiceStatus
   dueAt: string | null
+  /** `MANUAL`, `PAYOS_QR`; null while unpaid or for legacy admin confirmations. */
+  paymentMethod?: string | null
 }
 
 export interface ChangeRequestDetail extends ChangeRequestSummary {
@@ -544,11 +555,90 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
   orivoSignedAt?: string | null
-  depositInvoice?: ChangeRequestDepositInvoice | null
+  depositInvoice?: ChangeRequestInvoice | null
+  balanceInvoice?: ChangeRequestInvoice | null
+  completedAt?: string | null
   rejectionReason?: string | null
   rejectedAt?: string | null
   cancelReason?: string | null
   cancelledAt?: string | null
   /** True when the project is CANCELLED: viewable, every action refused. */
   projectCancelled: boolean
+}
+
+export type ContractDocumentStatus =
+  | 'AWAITING_CUSTOMER_SIGNATURE'
+  | 'AWAITING_IDENTITY_VERIFICATION'
+  | 'AWAITING_ORIVO_SIGNATURE'
+  | 'FULLY_SIGNED'
+  | 'CANCELLED'
+
+/** One document of the Contract tab (US-61): the main contract or a CR appendix. */
+export interface ContractDocument {
+  type: 'CONTRACT' | 'APPENDIX'
+  changeRequestId?: string | null
+  /** Contract number, or the CR code for an appendix. */
+  code?: string | null
+  /** Null for the contract; the CR title for an appendix. */
+  title?: string | null
+  status: ContractDocumentStatus
+  generatedAt?: string | null
+  customerSignedAt?: string | null
+  identityVerifiedAt?: string | null
+  orivoSignedAt?: string | null
+}
+
+export type ProgressTaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE'
+
+export interface ProgressTask {
+  id: string
+  title: string
+  status: ProgressTaskStatus
+  description?: string | null
+  epicId?: string | null
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW' | null
+  points?: number | null
+  assignee?: string | null
+  blockedReason?: string | null
+  crCode?: string | null
+}
+
+export interface ProgressSprint {
+  name: string
+  goal?: string | null
+  startDate?: string | null
+  endDate?: string | null
+  tasks: ProgressTask[]
+}
+
+export interface ProgressEpic {
+  id: string
+  title: string
+  summary?: string | null
+  /** Markdown; render without raw HTML. */
+  content?: string | null
+  status?: 'TODO' | 'IN_PROGRESS' | 'DONE' | null
+}
+
+/** A CR referenced by a task `crCode`, with its live status/step (US-66). */
+export interface ProgressChangeRequestRef {
+  code: string
+  id: string
+  title: string
+  status: string
+  step: string
+}
+
+export interface ProjectProgressResponse {
+  schemaVersion: number
+  uploadedAt: string
+  sprint?: ProgressSprint | null
+  backlog: ProgressTask[]
+  epics: ProgressEpic[]
+  changeRequests: ProgressChangeRequestRef[]
+}
+
+export interface ProgressFieldError {
+  path: string
+  message: string
 }

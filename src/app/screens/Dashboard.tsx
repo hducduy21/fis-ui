@@ -6,6 +6,7 @@ import { projectsApi } from '../../api/projects'
 import { notificationsApi } from '../../api/notifications'
 import { notificationText } from '../../data/notificationContent'
 import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, projectColor } from '../../data/utils'
+import { stageFromStep } from '../../data/projectStep'
 import { ownPaid } from '../../data/projectBalance'
 import { formatMoney, formatTotals, sumByCurrency } from '../../data/money'
 import { useAuth } from '../../auth/AuthContext'
@@ -63,7 +64,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
     )
   }
 
-  const featuredStageIdx = stageIndex(featuredProject.stage)
+  const featuredStageIdx = stageIndex(stageFromStep(featuredProject.step))
   const recentActivity = featuredDetail?.recentActivity ?? []
 
   return (
@@ -181,7 +182,7 @@ export function ScreenDashboard({ t }: { t: TFn }) {
 
           <div className="rsp-grid-2" style={{ gap: 14, marginBottom: 32 }}>
             {projectList.slice(1).map((p) => {
-              const idx = stageIndex(p.stage)
+              const idx = stageIndex(stageFromStep(p.step))
               const cover = COVER_BY_TYPE[p.type]
               return (
                 <Card key={p.id} pad={0} onClick={() => navigate(`/app/projects/${p.id}`)} style={{ overflow: 'hidden' }}>

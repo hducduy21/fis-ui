@@ -45,11 +45,11 @@ function rejection(status: number, message: string, fieldErrors?: Record<string,
   return { isAxiosError: true, response: { status, data: { message, data: { fieldErrors } } } }
 }
 
-function renderView() {
+function renderView(tr = t) {
   render(
     <MemoryRouter initialEntries={['/app/projects/p1/contract']}>
       <Routes>
-        <Route path="/app/projects/:id/contract" element={<ScreenContractView t={t} />} />
+        <Route path="/app/projects/:id/contract" element={<ScreenContractView t={tr} />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -129,6 +129,14 @@ describe('ScreenContractView', () => {
 
     type('address', '2 Tran Phu')
     expect(screen.getByText(t('contractView.notReady'))).toBeTruthy()
+  })
+
+  it.each([
+    ['vi', 'Cập nhật thông tin vào hợp đồng'],
+    ['en', 'Update contract information'],
+  ] as const)('labels the regenerate button in %s', async (lang, label) => {
+    renderView(makeT(lang))
+    expect(await screen.findByRole('button', { name: label })).toBeTruthy()
   })
 
   it('maps server field errors and clears them on edit', async () => {

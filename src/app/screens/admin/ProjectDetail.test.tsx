@@ -12,7 +12,17 @@ import { ScreenAdminProjectDetail } from './ProjectDetail'
 vi.mock('../../../api/changeRequests', () => ({
   changeRequestsApi: { list: vi.fn(async () => ({ success: true, message: '', data: [] })) },
 }))
-vi.mock('../../../api/admin', () => ({ adminApi: { updateProject: vi.fn(), setPrice: vi.fn(), assignLead: vi.fn() } }))
+vi.mock('../../../api/admin', () => ({
+  adminApi: {
+    updateProject: vi.fn(),
+    setPrice: vi.fn(),
+    assignLead: vi.fn(),
+    invoices: vi.fn(async () => ({ success: true, message: '', data: [] })),
+  },
+}))
+vi.mock('../../../api/progress', () => ({
+  progressApi: { get: vi.fn(async () => ({ success: true, message: '', data: null })) },
+}))
 vi.mock('../../../api/projects', () => ({ projectsApi: { get: vi.fn(), activity: vi.fn() } }))
 
 const t = makeT('en')
@@ -21,7 +31,7 @@ const project = {
   name: 'Shop',
   type: 'WEBSITE',
   description: 'd',
-  stage: 'REQUIREMENTS',
+  step: 'REQUIREMENT_ANALYSIS',
   status: 'ACTIVE',
   price: null,
   paid: 0,
@@ -84,6 +94,28 @@ describe('ScreenAdminProjectDetail entity position', () => {
     expect((label as HTMLLabelElement).control).toBe(screen.getByDisplayValue('Director'))
   })
 
+  it.each([
+    ['vi', 'chức vụ của bạn'],
+    ['en', 'your position'],
+  ] as const)('hints the position edit input in %s without saving the hint', async (lang, hint) => {
+    const tl = makeT(lang)
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={tl} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: tl('admin.projectDetail.edit') }))
+    const input = screen.getByPlaceholderText<HTMLInputElement>(hint)
+    expect(input.value).toBe('Director')
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: tl('admin.projectDetail.save') }))
+    await waitFor(() =>
+      expect(adminApi.updateProject).toHaveBeenCalledWith('p1', { entityUserPosition: '' }),
+    )
+  })
+
   it('does not save 256 characters', async () => {
     await edit('a'.repeat(256))
     expect(screen.getAllByText(t('newp_extra.entityPositionTooLong')).length).toBeGreaterThan(0)
@@ -99,7 +131,7 @@ describe('ScreenAdminProjectDetail price', () => {
     vi.mocked(projectsApi.get).mockResolvedValue({
       success: true,
       message: '',
-      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+      data: { ...project, currency, step: 'CONFIRM_PRICE_ESTIMATING' },
     })
     vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
     render(
@@ -142,7 +174,7 @@ describe('ScreenAdminProjectDetail price', () => {
     vi.mocked(projectsApi.get).mockResolvedValue({
       success: true,
       message: '',
-      data: { ...project, currency, stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' },
+      data: { ...project, currency, step: 'CONFIRM_PRICE_ESTIMATING' },
     })
     vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
     render(
@@ -193,14 +225,14 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
       data: { ...project, currency: 'VND', ...data },
     })
     render(
-      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+      <MemoryRouter initialEntries={['/admin/projects/p1?tab=info']}>
         <Routes>
           <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
         </Routes>
       </MemoryRouter>,
     )
   }
-  const estimating = { stage: 'CONFIRM', step: 'CONFIRM_PRICE_ESTIMATING' } as const
+  const estimating = { step: 'CONFIRM_PRICE_ESTIMATING' } as const
   const daysInput = () =>
     screen.findByLabelText<HTMLInputElement>(`${t('contractLock.daysInput')} *`)
   const typePrice = () =>
@@ -220,7 +252,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
   })
 
   it('prefills the days on re-estimate and sends them with the price', async () => {
-    open({ stage: 'CONFIRM', step: 'CONFIRM_PRICE_RE_ESTIMATE', price: 500, developmentDays: 30 })
+    open({ step: 'CONFIRM_PRICE_RE_ESTIMATE', price: 500, developmentDays: 30 })
     expect((await daysInput()).value).toBe('30')
     expect(screen.getByTestId('development-days').textContent).toBe('30')
     typePrice()
@@ -229,7 +261,7 @@ describe('ScreenAdminProjectDetail development days and contract lock', () => {
   })
 
   it('renders contract fields read-only and never sends them when locked', async () => {
-    open({ stage: 'BUILD', step: null, price: 500, contractDataLocked: true, developmentDays: null })
+    open({ step: 'BUILD', price: 500, contractDataLocked: true, developmentDays: null })
     fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
     expect(
       screen.queryByRole('textbox', { name: t('admin.projectDetail.f_entityUserPosition') }),
@@ -275,15 +307,14 @@ describe('ScreenAdminProjectDetail balance with CR deposits (US-30)', () => {
       data: {
         ...project,
         currency: 'USD',
-        stage: 'BUILD',
-        step: null,
+        step: 'BUILD',
         price: 1000,
         paid: 700,
         crPaid: 200,
       },
     })
     render(
-      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+      <MemoryRouter initialEntries={['/admin/projects/p1?tab=info']}>
         <Routes>
           <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
         </Routes>
@@ -439,5 +470,30 @@ describe('ScreenAdminProjectDetail edit form (BUG-034, BUG-035, TC-US10-018)', (
     expect(document.getElementById(`field-${key}-error`)?.textContent).toBe(t(message))
     expect(field(key).getAttribute('aria-invalid')).toBe('true')
     expect(adminApi.updateProject).not.toHaveBeenCalled()
+  })
+})
+
+describe('ScreenAdminProjectDetail tabs (US-60)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: project })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+  })
+  afterEach(cleanup)
+
+  it('keeps unsaved edits while another tab is open', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    fireEvent.change(screen.getByDisplayValue('Shop'), { target: { value: 'Draft name' } })
+    fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.progress') }))
+    expect(await screen.findByText(t('progressUpload.empty'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.info') }))
+    expect(screen.getByDisplayValue('Draft name')).toBeTruthy()
   })
 })

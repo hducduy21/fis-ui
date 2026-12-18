@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectStep } from '../api/types'
 import { makeT } from './i18n'
 import {
+  addsToStageLabel,
   canAdvanceStage,
   canDecidePrice,
   canGenerateContract,
   canSetPrice,
   contractNoticeStep,
   priceStateOf,
+  stageFromStep,
   stepLabel,
 } from './projectStep'
 
@@ -22,8 +24,10 @@ const STEPS: ProjectStep[] = [
   'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
   'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN',
   'CONFIRM_CONTRACT_SIGNED',
+  'BUILD',
+  'HANDOVER',
 ]
-const at = (step: ProjectStep) => ({ stage: 'CONFIRM' as const, step })
+const at = (step: ProjectStep) => ({ step })
 
 describe('price gating', () => {
   it('allows a customer decision only while waiting for confirmation', () => {
@@ -38,7 +42,6 @@ describe('price gating', () => {
       'CONFIRM_PRICE_WAITING_CONFIRMATION',
       'CONFIRM_PRICE_RE_ESTIMATE',
     ])
-    expect(canSetPrice({ stage: 'BUILD', step: null })).toBe(false)
   })
 
   it('reports the price as confirmed from CONFIRM_PRICE_CONFIRMED on', () => {
@@ -46,17 +49,27 @@ describe('price gating', () => {
       'CONFIRM_PRICE_CONFIRMED',
       ...STEPS.slice(5),
     ])
-    expect(priceStateOf({ stage: 'BUILD', step: null })).toBe('CONFIRMED')
-    expect(priceStateOf({ stage: 'HANDOVER' })).toBe('CONFIRMED')
-    expect(priceStateOf({ stage: 'REQUIREMENTS', step: 'REQUIREMENT_ANALYSIS' })).toBe('ESTIMATING')
+    expect(priceStateOf(at('REQUIREMENT_ANALYSIS'))).toBe('ESTIMATING')
     expect(priceStateOf(at('CONFIRM_PRICE_RE_ESTIMATE'))).toBe('RE_ESTIMATE')
   })
 
-  it('offers stage advance only at REQUIREMENTS and BUILD', () => {
-    expect(canAdvanceStage('REQUIREMENTS')).toBe(true)
-    expect(canAdvanceStage('CONFIRM')).toBe(false)
-    expect(canAdvanceStage('BUILD')).toBe(true)
-    expect(canAdvanceStage('HANDOVER')).toBe(false)
+  it('offers stage advance only at REQUIREMENT_ANALYSIS and BUILD', () => {
+    expect(STEPS.filter((s) => canAdvanceStage(s))).toEqual(['REQUIREMENT_ANALYSIS', 'BUILD'])
+  })
+})
+
+describe('stageFromStep', () => {
+  it('takes the stage from the step prefix', () => {
+    expect(STEPS.map(stageFromStep)).toEqual([
+      'REQUIREMENTS',
+      ...Array<string>(9).fill('CONFIRM'),
+      'BUILD',
+      'HANDOVER',
+    ])
+  })
+
+  it('omits the step label only where it repeats the stage', () => {
+    expect(STEPS.filter((s) => !addsToStageLabel(s))).toEqual(['BUILD', 'HANDOVER'])
   })
 })
 

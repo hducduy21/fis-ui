@@ -21,16 +21,16 @@ const rejected = (code: string, fieldErrors?: Record<string, string>) => ({
 
 describe('canCreateChangeRequest', () => {
   it.each([
-    ['REQUIREMENTS', 'ACTIVE', false],
-    ['CONFIRM', 'ACTIVE', false],
+    ['REQUIREMENT_ANALYSIS', 'ACTIVE', false],
+    ['CONFIRM_PRICE_ESTIMATING', 'ACTIVE', false],
     ['BUILD', 'ACTIVE', true],
     ['BUILD', 'COMPLETED', true],
     ['BUILD', 'CANCELLED', false],
     ['HANDOVER', 'ACTIVE', true],
     ['HANDOVER', 'COMPLETED', true],
     ['HANDOVER', 'CANCELLED', false],
-  ] as const)('%s / %s -> %s', (stage, status, expected) => {
-    expect(canCreateChangeRequest({ stage, status })).toBe(expected)
+  ] as const)('%s / %s -> %s', (step, status, expected) => {
+    expect(canCreateChangeRequest({ step, status })).toBe(expected)
   })
 })
 

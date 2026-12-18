@@ -1,6 +1,6 @@
 import { CHAT_MAX } from '../../../data/projectLimits'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Client } from '@stomp/stompjs'
 import { createChatClient } from '../../../api/stompAuth'
 import { createChatOutbox, restoreFailedInput } from '../../../api/chatOutbox'
@@ -111,6 +111,7 @@ type Filter = 'all' | 'PROJECT' | 'SUPPORT'
 
 export function ScreenAdminMessages({ t }: { t: TFn }) {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [channels, setChannels] = useState<ChatChannelResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -251,6 +252,16 @@ export function ScreenAdminMessages({ t }: { t: TFn }) {
     chatApi.markAsRead(channelId).catch(() => {})
     setTimeout(() => inputRef.current?.focus(), 0)
   }, [])
+
+  // Email deep link `?channel={id}`: open that conversation once the list is loaded; an unknown or
+  // foreign id leaves the default view. The param is dropped so a later manual choice is not undone.
+  const linkedChannel = searchParams.get('channel')
+  useEffect(() => {
+    if (!linkedChannel || loading) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request from the URL; no render-time source to derive it from
+    if (channels.some((ch) => ch.id === linkedChannel)) openChannel(linkedChannel)
+    setSearchParams({}, { replace: true })
+  }, [linkedChannel, loading, channels, openChannel, setSearchParams])
 
   const sendMessage = useCallback(() => {
     const text = input.trim()
