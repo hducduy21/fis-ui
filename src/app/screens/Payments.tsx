@@ -66,7 +66,8 @@ export function ScreenPayments({ t }: { t: TFn }) {
 
   function typeLabel(inv: InvoiceResponse): string {
     const label = inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')
-    return invoiceTypeLabel(inv, label, t('pay.typeCrDeposit'))
+    const crLabel = inv.kind === 'DEPOSIT' ? t('pay.typeCrDeposit') : label
+    return invoiceTypeLabel(inv, label, crLabel)
   }
 
   function handlePaid() {

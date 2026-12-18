@@ -39,6 +39,9 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
     onPaid()
   }
 
+  const kindLabel = ({ kind }: { kind: string }) =>
+    t(`admin.payments.${kind === 'DEPOSIT' ? 'typeDeposit' : 'typeFinal'}`)
+
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {invoices.map((invoice) => (
@@ -49,11 +52,7 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
           <div className="min-w-0">
             <div className="font-mono text-[12px] text-(--app-ink)">{invoice.invoiceNumber}</div>
             <div className="text-[12px] text-(--app-ink2)">
-              {invoiceTypeLabel(
-                invoice,
-                t(`admin.payments.${invoice.kind === 'DEPOSIT' ? 'typeDeposit' : 'typeFinal'}`),
-                t('admin.payments.typeDeposit'),
-              )}
+              {invoiceTypeLabel(invoice, kindLabel(invoice), kindLabel(invoice))}
               {' · '}
               {paidMethodLabel(invoice, t) ?? t(`admin.payments.${STATUS_KEYS[invoice.status]}`)}
             </div>

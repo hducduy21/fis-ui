@@ -14,6 +14,7 @@ import { AppendixSignedInfo } from '../../components/changeRequests/AppendixSign
 import { AppendixSigning } from '../../components/changeRequests/AppendixSigning'
 import { ChangeRequestAttachments } from '../../components/changeRequests/ChangeRequestAttachments'
 import { ChangeRequestStatusBadge } from '../../components/changeRequests/ChangeRequestStatusBadge'
+import { CrLifecycleActions } from '../../components/changeRequests/CrLifecycleActions'
 import { CustomerPriceReview } from '../../components/changeRequests/CustomerPriceReview'
 import { WithdrawAction } from '../../components/changeRequests/WithdrawAction'
 import { LoadError } from '../../components/LoadError'
@@ -147,6 +148,12 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
         />
       )}
 
+      {cr.status === 'COMPLETED' && cr.completedAt && (
+        <div className="mb-4 rounded-lg border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-[13px] font-semibold text-(--app-ink)">
+          {t('cr.detail.completed', { date: date(cr.completedAt) })}
+        </div>
+      )}
+
       {area === 'app' && cr.status !== 'ACTIVE' && !cr.projectCancelled && (
         <p className="mt-0 mb-4">
           <Link to={list} className="text-[13px] font-semibold text-(--blue-600)">
@@ -171,6 +178,7 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
               <Fragment key={cr.id}>
                 <AdminPricePanel cr={cr} {...actions} />
                 <AdminWorkflowActions cr={cr} {...actions} />
+                <CrLifecycleActions cr={cr} {...actions} />
                 <AppendixGeneration cr={cr} {...actions} admin onRefresh={refetch} />
               </Fragment>
             ) : (

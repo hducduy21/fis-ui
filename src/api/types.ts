@@ -60,6 +60,9 @@ export type NotificationType =
   | 'ADMIN_CR_CREATED'
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
+  | 'CR_HANDOVER'
+  | 'CR_COMPLETED'
+  | 'CR_CANCELLED'
   | 'CR_APPENDIX_READY'
   | 'ADMIN_CR_CUSTOMER_SIGNED'
 
@@ -500,7 +503,7 @@ export interface NotificationPreferenceRequest {
   emailLanguage?: EmailLanguage
 }
 
-export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED'
+export type ChangeRequestStatus = 'ACTIVE' | 'REJECTED' | 'CANCELLED' | 'COMPLETED'
 
 export interface ChangeRequestSummary {
   id: string
@@ -527,13 +530,15 @@ export interface ChangeRequestAttachment {
 }
 
 /** The fields of the US-24 detail view; later stories add the pricing and signing ones. */
-/** Deposit invoice issued when Orivo signs the appendix (US-30). */
-export interface ChangeRequestDepositInvoice {
+/** CR invoice: the deposit (US-30) or the balance issued at completion (US-65). */
+export interface ChangeRequestInvoice {
   id: string
   invoiceNumber: string
   amount: number
   status: InvoiceStatus
   dueAt: string | null
+  /** `MANUAL`, `PAYOS_QR`; null while unpaid or for legacy admin confirmations. */
+  paymentMethod?: string | null
 }
 
 export interface ChangeRequestDetail extends ChangeRequestSummary {
@@ -546,7 +551,9 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
   orivoSignedAt?: string | null
-  depositInvoice?: ChangeRequestDepositInvoice | null
+  depositInvoice?: ChangeRequestInvoice | null
+  balanceInvoice?: ChangeRequestInvoice | null
+  completedAt?: string | null
   rejectionReason?: string | null
   rejectedAt?: string | null
   cancelReason?: string | null

@@ -65,7 +65,7 @@ function Section({ t, title, rows, onChanged }: {
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{iv.projectName}</div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}><span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{iv.invoiceNumber}</span></div>
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--app-ink)' }}>{invoiceTypeLabel(iv, getKindLabel(iv.kind), t('admin.payments.typeDeposit'))}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--app-ink)' }}>{invoiceTypeLabel(iv, getKindLabel(iv.kind), getKindLabel(iv.kind))}</div>
               <div style={{ fontSize: 12.5, color: 'var(--app-ink2)' }}>{formatDate(iv.paidAt ?? iv.dueAt ?? iv.createdAt)}</div>
               <div style={{ textAlign: 'right' }}>
                 <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--app-ink)', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(iv.amount, iv.currency)}</span>

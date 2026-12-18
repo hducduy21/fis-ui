@@ -93,4 +93,5 @@ export const CR_STATUS_COLOR: Record<ChangeRequestStatus, string> = {
   ACTIVE: 'var(--blue-600)',
   REJECTED: 'var(--accent-amber)',
   CANCELLED: 'var(--app-ink3)',
+  COMPLETED: 'var(--status-completed)',
 }
