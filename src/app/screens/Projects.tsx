@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useParams, Navigate } from 'react-router-dom'
 import axios from 'axios'
-import { Card, StageBadge, Button, Ico, Avatar, StagePipeline } from '../../components/shared'
+import { Card, Ico, Avatar } from '../../components/shared'
 import { STAGES } from '../../data/mock'
 import { useAsync } from '../../hooks/useAsync'
 import { AccessDenied } from '../../components/AccessDenied'
@@ -9,25 +9,28 @@ import { isAccessDenied } from '../../data/accessDenied'
 import { projectsApi } from '../../api/projects'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
-import { ContractNotice } from '../../components/ContractNotice'
+import { ActionBanner } from '../../components/projectDetail/header/ActionBanner'
+import { PriceDecisionDialog } from '../../components/projectDetail/header/PriceDecisionDialog'
+import { ProjectHeader } from '../../components/projectDetail/header/ProjectHeader'
+import { StageCard } from '../../components/projectDetail/header/StageCard'
+import { useBannerData } from '../../components/projectDetail/header/useBannerData'
+import { appendicesToSign, bannerFor, payableInvoice } from '../../data/projectBanner'
+import type { BannerAction } from '../../data/projectBanner'
 import { ChangeRequestsPanel } from '../../components/projectDetail/ChangeRequestsPanel'
 import { ContractDocumentsPanel } from '../../components/projectDetail/contract/ContractDocumentsPanel'
 import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
-import { defaultTabFor } from '../../components/projectDetail/tabs'
 import { useProjectTab } from '../../components/projectDetail/useProjectTab'
 import { ProjectSpecList } from '../../components/ProjectSpecList'
 import { EntitySummary } from '../../components/EntitySummary'
 import { referenceUploadErrorMessage } from '../../data/uploadErrors'
-import { stageIndex, COVER_BY_TYPE, getTypeLabel, nameHue, relativeTime, formatDate, mimeTypeForReference, base64ToBlob, projectColor } from '../../data/utils'
+import { stageIndex, nameHue, relativeTime, mimeTypeForReference, base64ToBlob } from '../../data/utils'
 import { ownPaid, paidPercent } from '../../data/projectBalance'
 import { depositOf, formatMoney } from '../../data/money'
 import {
-  addsToStageLabel,
   canDecidePrice,
   priceStateOf,
   stageFromStep,
-  stepLabel,
 } from '../../data/projectStep'
 import type { TFn } from '../../data/i18n'
 
@@ -69,11 +72,14 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   }, [uploadError])
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
+  const [decision, setDecision] = useState<'CONFIRMED' | 'RE_ESTIMATE' | null>(null)
   const { tab, select, openCrId } = useProjectTab({
     base: `/app/projects/${projectId}`,
     step: project?.step,
     crId,
   })
+
+  const { documents, invoices } = useBannerData(projectId, project?.step, project?.status === 'ACTIVE')
 
   const handleOpenReference = useCallback(async (refId: string) => {
     setOpening((prev) => new Set(prev).add(refId))
@@ -128,10 +134,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   const priceState = priceStateOf(p)
 
   async function handlePriceDecision(status: 'CONFIRMED' | 'RE_ESTIMATE') {
-    const question = status === 'CONFIRMED'
-      ? t('detail.confirmPriceConfirm', { price: p.price != null ? formatMoney(p.price, p.currency) : '—' })
-      : t('detail.reEstimateConfirm')
-    if (!window.confirm(question)) return
+    setDecision(null)
     setPriceError('')
     setSubmittingPrice(true)
     try {
@@ -148,11 +151,27 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
       setSubmittingPrice(false)
     }
   }
-  const idx = stageIndex(stageFromStep(p.step))
-  const stage = STAGES[idx]
-  // Where the customer has something to do at this step.
-  const actionTab = canDecidePrice(p) || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
-  const cover = COVER_BY_TYPE[p.type]
+  const stage = STAGES[stageIndex(stageFromStep(p.step))]
+  const appendices = appendicesToSign(documents)
+  const banner = p.status === 'ACTIVE'
+    ? bannerFor(p.step, appendices, payableInvoice(p.step, p.code, invoices))
+    : null
+  const bannerTitle = banner
+    ? t(`projectDetail.banner.${banner.key}.${banner.key === 'APPENDICES' && appendices > 1 ? 'titleMany' : 'title'}`, {
+        price: p.price != null ? formatMoney(p.price, p.currency) : '—',
+        n: appendices,
+      })
+    : ''
+  const bannerDesc = banner
+    ? t(`projectDetail.banner.${banner.key}.${banner.key === 'CONFIRM_PRICE_WAITING_CONFIRMATION' && p.developmentDays == null ? 'descNoDays' : 'desc'}`, {
+        days: p.developmentDays ?? 0,
+      })
+    : ''
+  function onBannerAction(a: BannerAction) {
+    if (a === 'confirmPrice') setDecision('CONFIRMED')
+    else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
+    else select('contract')
+  }
   const projectLinks = [
     { key: 'board', href: p.links?.boardLink, hint: t('detail.linkHint.board'), label: t('detail.goToBoard'), icon: <Ico.grid /> },
     { key: 'design', href: p.links?.designLink, hint: t('detail.linkHint.design'), label: t('detail.goToDesign'), icon: <Ico.external /> },
@@ -165,56 +184,29 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
 
   return (
     <div className="rsp-page">
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18 }}>
-          <div style={{ width: 64, height: 64, borderRadius: 14, background: cover, flexShrink: 0, boxShadow: 'var(--shadow-md)' }} />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-              <span style={{ fontSize: 11.5, color: 'var(--app-ink3)', fontFamily: 'var(--font-mono)', letterSpacing: '.05em' }}>{p.code}</span>
-              <StageBadge stage={idx} status={p.status} size="sm" t={t} />
-              <span style={{ fontSize: 12, color: 'var(--app-ink2)' }}>· {t('detail.ordered')} {formatDate(p.createdAt)}</span>
-            </div>
-            <h1 className="orivo-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', color: 'var(--app-ink)' }}>{p.name}</h1>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--app-ink2)' }}>{getTypeLabel(p.type, t)}{p.price != null ? ' · ' + formatMoney(p.price, p.currency) : ''}</p>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Button kind="secondary" size="md" icon={<Ico.msg style={{ fontSize: 14 }} />} onClick={() => openProjectChat(p.id)}>{t('common.messageTeam')}</Button>
-        </div>
-      </div>
+      <ProjectHeader t={t} project={p} onMessage={() => openProjectChat(p.id)} />
 
-      {/* Pipeline card */}
-      <Card pad={28} style={{ marginBottom: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div>
-            <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.currentStage')}</div>
-            <div className="orivo-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: projectColor(idx, p.status) }}>{p.status === 'ACTIVE' ? t('stage.' + stage.key) : t('projectStatus.' + p.status)}</div>
-            {p.status === 'ACTIVE' && addsToStageLabel(p.step) && (
-              <div className="mt-1 text-[13px] font-semibold text-(--app-ink)">{stepLabel(p.step, t)}</div>
-            )}
-            <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 4 }}>{p.progress}{t('detail.complete')} {formatDate(p.dueDate)}</div>
-          </div>
-          {p.leadName && (
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 11.5, color: 'var(--app-ink2)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 4 }}>{t('dash.projectLead')}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Avatar name={p.leadName} size={32} hue={nameHue(p.leadName)} />
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{p.leadName}</div>
-                  <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{t('common.projectLeadRole')}</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-        <StagePipeline stage={idx} status={p.status} t={t} />
-        <ContractNotice project={p} t={t} />
-        {p.status === 'ACTIVE' && actionTab && actionTab !== tab && (
-          <Button kind="secondary" size="sm" style={{ marginTop: 12 }} onClick={() => select(actionTab)}>
-            {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
-          </Button>
+      <StageCard t={t} project={p} documents={documents}>
+        {banner && (
+          <ActionBanner
+            t={t}
+            banner={banner}
+            title={bannerTitle}
+            desc={bannerDesc}
+            busy={submittingPrice}
+            onAction={onBannerAction}
+          />
         )}
-      </Card>
+        {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
+      </StageCard>
+      <PriceDecisionDialog
+        t={t}
+        kind={decision}
+        price={p.price != null ? formatMoney(p.price, p.currency) : '—'}
+        busy={submittingPrice}
+        onConfirm={() => decision && handlePriceDecision(decision)}
+        onClose={() => setDecision(null)}
+      />
 
       <ProjectDetailTabs
         active={tab}
@@ -374,16 +366,10 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
                   <>
                     <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)', textTransform: 'uppercase', letterSpacing: '.05em', marginTop: 12 }}>{t('detail.estimatedPrice')}</div>
                     <div className="orivo-display" style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>{formatMoney(p.price, p.currency)}</div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                      <Button size="sm" onClick={() => handlePriceDecision('CONFIRMED')} disabled={submittingPrice}>{t('detail.confirmPrice')}</Button>
-                      <Button kind="secondary" size="sm" onClick={() => handlePriceDecision('RE_ESTIMATE')} disabled={submittingPrice}>{t('detail.reEstimate')}</Button>
-                    </div>
                   </>
                 )}
               </div>
             )}
-            {/* Outside the status box so it survives a refetch that removes the box. */}
-            {priceError && <div role="alert" className="mb-4 text-[12.5px] text-red-600">{priceError}</div>}
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
               <span className="orivo-display" style={{ fontSize: 24, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>{formatMoney(ownPaid(p), p.currency)}</span>
               <span style={{ fontSize: 14, color: 'var(--app-ink2)' }}>/ {p.price != null ? formatMoney(p.price, p.currency) : '—'}</span>

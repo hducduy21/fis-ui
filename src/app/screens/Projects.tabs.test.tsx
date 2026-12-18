@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeRequestsApi } from '../../api/changeRequests'
@@ -142,12 +142,14 @@ describe('project detail tabs (US-60)', () => {
   })
 
   it('opens the contract tab after the customer confirms the price', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.mocked(projectsApi.submitPriceDecision).mockResolvedValue(
       ok(project('CONFIRM_CONTRACT_GENERATING')),
     )
     open('/app/projects/p1', 'CONFIRM_PRICE_WAITING_CONFIRMATION')
-    fireEvent.click(await screen.findByRole('button', { name: t('detail.confirmPrice') }))
+    fireEvent.click(await screen.findByRole('button', { name: t('projectDetail.action.confirmPrice') }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: t('detail.confirmPrice') }),
+    )
     await waitFor(() => expect(location()).toBe('/app/projects/p1?tab=contract'))
     expect(selected()).toBe(t('projectTabs.contract'))
   })
