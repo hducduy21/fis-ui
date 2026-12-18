@@ -11,7 +11,7 @@ import { Card as V2Card } from '../ui'
 const SAFE_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
 const KNOWN_CODES = ['CHANGE_REQUEST_ATTACHMENT_NOT_FOUND', 'STORAGE_OBJECT_NOT_FOUND']
 const BUTTON =
-  'cursor-pointer rounded-[7px] border border-(--app-border) bg-transparent px-3 py-1.5 font-[inherit] text-[12.5px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60'
+  'inline-flex min-h-11 cursor-pointer items-center rounded-[7px] border border-(--app-border) bg-transparent px-3 py-1.5 font-[inherit] text-[12.5px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60'
 
 function sizeText(bytes: number): string {
   return bytes < 1024 * 1024

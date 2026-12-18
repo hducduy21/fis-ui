@@ -60,7 +60,7 @@ export function DownloadPdfButton({
         onClick={() => void download()}
         disabled={busy}
         aria-busy={busy}
-        className="cursor-pointer rounded-[7px] border border-(--app-border) bg-transparent px-3 py-2 text-[13px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60"
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-[7px] border border-(--app-border) bg-transparent px-3 py-2 text-[13px] font-semibold text-(--blue-600) disabled:cursor-default disabled:opacity-60"
       >
         {busy ? loadingLabel : label}
       </button>

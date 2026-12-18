@@ -244,7 +244,6 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
           {p.price != null && deposit != null ? formatMoney(p.price - deposit, p.currency) : '—'}
         </span>
       </div>
-      <p className="mt-1.5 mb-0 text-v2-xs leading-normal text-v2-ink3">{t('detail.finalNote')}</p>
     </Card>
   )
 }

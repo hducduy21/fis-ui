@@ -34,6 +34,12 @@ const refs = (over: Partial<References> = {}): References => ({
 afterEach(cleanup)
 
 describe('InfoTab (US-79)', () => {
+  it('never shows the handover-acceptance wording (G3, BUG-117)', () => {
+    render(<InfoTab project={{ ...base, step: 'HANDOVER' } as ProjectDetailResponse} refs={refs()} t={t} />)
+    expect(screen.queryByText(/accept handover/i)).toBeNull()
+    expect(screen.queryByText(t('detail.finalNote'))).toBeNull()
+  })
+
   it('shows description, specs, entity and the empty states of activity and files', () => {
     render(<InfoTab project={base} refs={refs()} t={t} />)
     expect(screen.getByText('An online shop')).toBeTruthy()

@@ -96,6 +96,20 @@ describe('ChangeRequestForm', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalled())
   })
 
+  it('shows 400 fieldErrors under the field (BUG-119)', async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 400,
+        data: { code: 'VALIDATION_ERROR', message: 'x', data: { fieldErrors: { title: 'bad' } } },
+      },
+    })
+    fill()
+    submit()
+    expect(await screen.findByText(t('cr.errors.titleInvalid'))).toBeTruthy()
+    expect(title().getAttribute('aria-invalid')).toBe('true')
+  })
+
   it('cancels without submitting', () => {
     fill()
     fireEvent.click(screen.getByRole('button', { name: t('cr.form.cancel') }))

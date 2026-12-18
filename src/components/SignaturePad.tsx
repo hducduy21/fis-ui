@@ -106,7 +106,7 @@ export function SignaturePad({ t, disabled, empty, onChange }: Props) {
         type="button"
         onClick={clear}
         disabled={disabled || empty}
-        className="min-h-9 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-(--v2-bluetext,var(--blue-600)) hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
+        className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-(--v2-bluetext,var(--blue-600)) hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
       >
         {t('contractView.sign.clear')}
       </button>
