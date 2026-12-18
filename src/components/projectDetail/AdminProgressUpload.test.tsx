@@ -69,7 +69,9 @@ describe('AdminProgressUpload (US-62)', () => {
         status: 400,
         data: {
           code: 'INVALID_PROGRESS_DATA',
-          data: { errors: [{ path: 'sprint.tasks[3].status', message: 'is unknown' }] },
+          data: {
+            errors: [{ path: 'sprint.tasks[3].status', message: 'must be one of BLOCKED, DONE' }],
+          },
         },
       } as never),
     )
@@ -77,7 +79,10 @@ describe('AdminProgressUpload (US-62)', () => {
     pick(file)
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(t('progressUpload.invalid'))
-    expect(alert.textContent).toContain('sprint.tasks[3].status: is unknown')
+    expect(alert.textContent).toContain(
+      `sprint.tasks[3].status: ${t('progressUpload.msg.oneOf', { values: 'BLOCKED, DONE' })}`,
+    )
+    expect(alert.textContent).not.toContain('must be one of')
   })
 
   it('refuses empty and oversized files without a request', async () => {
