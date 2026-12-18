@@ -42,7 +42,7 @@ export function CustomerHeader({
                     {last ? (
                       <span aria-current="page" className="font-semibold text-v2-ink">{c}</span>
                     ) : i === 0 ? (
-                      <Link to="/app/projects" className="text-v2-ink2">{c}</Link>
+                      <Link to="/app/projects" className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-center text-v2-ink2">{c}</Link>
                     ) : (
                       <span>{c}</span>
                     )}

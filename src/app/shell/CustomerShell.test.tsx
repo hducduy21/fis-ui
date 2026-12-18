@@ -95,6 +95,11 @@ function renderHeader(unread = 1) {
 }
 
 describe('CustomerHeader', () => {
+  it('BUG-129: the first breadcrumb link is a 44 px target', () => {
+    renderHeader()
+    expect(screen.getByRole('link', { name: 'Dự án' }).className).toContain('min-h-11')
+  })
+
   it('shows breadcrumb, unread dot and no search control', () => {
     renderHeader()
     expect(screen.getByRole('navigation', { name: t('shell.breadcrumb') })).toBeTruthy()

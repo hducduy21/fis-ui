@@ -263,12 +263,48 @@
   min-height: 44px;
   cursor: pointer;
 }
-.v2 .v2-check input {
+.v2 .v2-check input:not(.v2-switch) {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px 0 -12px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+/* BUG-129: the input itself is the 44x44 target; the 20 px box is drawn by ::before, the tick by ::after. */
+.v2 .v2-check input:not(.v2-switch)::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 12px;
   width: 20px;
   height: 20px;
-  margin: 0;
-  accent-color: var(--v2-blue);
-  flex: none;
+  box-sizing: border-box;
+  border: 2px solid var(--v2-ink3);
+  border-radius: 4px;
+  background: var(--v2-surface, transparent);
+}
+.v2 .v2-check input:not(.v2-switch):checked::before {
+  background: var(--v2-blue);
+  border-color: var(--v2-blue);
+}
+.v2 .v2-check input:not(.v2-switch):checked::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.v2 .v2-check input:not(.v2-switch):focus-visible {
+  outline: 2px solid var(--v2-blue);
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 /* Switch: the input itself is a 44x44 target; the 44x26 track is drawn by ::before, the knob by ::after. */
 .v2 .v2-check input.v2-switch {
@@ -478,9 +514,9 @@
 }
 .v2 .v2-step-line {
   flex: 1;
-  min-width: 20px;
+  min-width: 8px;
   height: 2px;
-  margin: 0 8px;
+  margin: 0 6px;
   background: var(--v2-line2);
 }
 .v2 .v2-step-line-done {

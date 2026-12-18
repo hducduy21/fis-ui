@@ -58,4 +58,9 @@ describe('UI v2 bug fixes (BUG-099..105)', () => {
     expect(v2Css).toMatch(/@media \(max-width: 480px\) \{[^@]*\.v2 \.v2-steps > li,[^}]*flex: 1 1 0;[^}]*flex-direction: column/)
     expect(v2Css).toMatch(/@media \(max-width: 480px\) \{[^@]*\.v2 \.v2-steps \{[^}]*overflow-x: visible/)
   })
+
+  it('BUG-129: the checkbox input is itself a 44x44 target and the stepper line can shrink (BUG-140)', () => {
+    expect(v2Css).toMatch(/\.v2 \.v2-check input:not\(\.v2-switch\) \{[^}]*width: 44px;[^}]*height: 44px/)
+    expect(v2Css).toMatch(/\.v2 \.v2-step-line \{[^}]*min-width: 8px/)
+  })
 })
