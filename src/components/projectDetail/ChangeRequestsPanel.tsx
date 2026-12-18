@@ -10,11 +10,13 @@ interface Props {
   t: TFn
   /** Admin marked a CR invoice as paid: the project's totals changed. */
   onInvoicePaid?: () => void
+  /** UI v2 look of the list (customer screen). */
+  v2?: boolean
 }
 
 /** The CR list, or the CR that is open. */
-export function ChangeRequestsPanel({ project, area, crId, t, onInvoicePaid }: Props) {
-  if (!crId) return <ChangeRequestSection project={project} area={area} t={t} />
+export function ChangeRequestsPanel({ project, area, crId, t, onInvoicePaid, v2 }: Props) {
+  if (!crId) return <ChangeRequestSection v2={v2} project={project} area={area} t={t} />
   return (
     <ScreenChangeRequestDetail
       key={crId}

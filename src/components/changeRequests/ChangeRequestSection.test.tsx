@@ -81,3 +81,47 @@ describe('ChangeRequestSection', () => {
     expect(screen.queryByText(t('cr.createUnavailable')) !== null).toBe(!shown && area === 'app')
   })
 })
+
+describe('ChangeRequestSection v2 (US-79)', () => {
+  beforeEach(() => vi.resetAllMocks())
+  afterEach(cleanup)
+
+  it('lists code, title, status pill, price, deposit and date with a total and create button', async () => {
+    vi.mocked(changeRequestsApi.list).mockResolvedValue(
+      ok([{ ...cr, price: 2000, deposit: 1000, currency: 'USD', step: 'BUILD' }]),
+    )
+    render(
+      <MemoryRouter>
+        <ChangeRequestSection
+          v2
+          project={{ id: 'p1', step: 'BUILD', status: 'ACTIVE' }}
+          area="app"
+          t={t}
+        />
+      </MemoryRouter>,
+    )
+    const link = await screen.findByRole('link', { name: /CR-01/ })
+    expect(link.getAttribute('href')).toBe('/app/projects/p1/change-requests/c1')
+    expect(link.textContent).toContain(t('cr.status.ACTIVE'))
+    expect(link.textContent).toContain('2.000,00 USD')
+    expect(link.textContent).toContain(t('cr.deposit'))
+    expect(screen.getByRole('link', { name: t('cr.new') })).toBeTruthy()
+    expect(screen.getAllByText('2.000,00 USD').length).toBeGreaterThan(1)
+  })
+
+  it('shows the empty state and hides create when not allowed', async () => {
+    vi.mocked(changeRequestsApi.list).mockResolvedValue(ok([]))
+    render(
+      <MemoryRouter>
+        <ChangeRequestSection
+          v2
+          project={{ id: 'p1', step: 'REQUIREMENT_ANALYSIS', status: 'ACTIVE' }}
+          area="app"
+          t={t}
+        />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText(t('cr.empty'))).toBeTruthy()
+    expect(screen.queryByRole('link', { name: t('cr.new') })).toBeNull()
+  })
+})
