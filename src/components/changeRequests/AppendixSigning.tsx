@@ -52,6 +52,8 @@ export function AppendixSigning({
     <SigningForm
       ready={viewable && !reloading}
       title={t('cr.sign.title')}
+      submitLabel={t('cr.sign.title')}
+      hideTitle
       agreeLabel={t('cr.sign.agree')}
       t={t}
       onSubmit={submit}

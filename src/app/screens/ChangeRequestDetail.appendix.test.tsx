@@ -135,7 +135,7 @@ describe('appendix (US-27)', () => {
 })
 
 describe('owner signs the appendix (US-28)', () => {
-  const sign = () => screen.getByRole('button', { name: t('contractView.sign.submit') })
+  const sign = () => screen.getByRole('button', { name: t('cr.sign.title') })
   const agree = () => screen.getByRole('checkbox', { name: t('cr.sign.agree') })
   const place = () => screen.getByRole('textbox', { name: `${t('contractView.sign.place')} *` })
 
