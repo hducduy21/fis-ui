@@ -102,4 +102,16 @@ describe('ChangeRequestForm', () => {
     expect(onCancel).toHaveBeenCalled()
     expect(apiClient.post).not.toHaveBeenCalled()
   })
+
+  it('accepts files dropped on the attachment area', () => {
+    const file = new File(['x'], 'drop.png', { type: 'image/png' })
+    fireEvent.drop(screen.getByText(t('changeRequest.dropTitle')), {
+      dataTransfer: { files: [file] },
+    })
+    expect(screen.getByText('drop.png')).toBeTruthy()
+  })
+
+  it('shows the length limits as hints', () => {
+    expect(screen.getByText(new RegExp(`${t('changeRequest.titleHint')} · 0/255`))).toBeTruthy()
+  })
 })
