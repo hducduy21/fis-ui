@@ -443,6 +443,14 @@ const APP_I18N = {
       loop_analysis: 'Analysis', loop_design: 'Design', loop_dev: 'Development',
       loop_test: 'Testing', loop_demo: 'Demo',
     },
+    newProject: {
+      stepperLabel: 'New project steps',
+      comingSoon: 'Coming soon',
+      cancelTitle: 'Leave this form?',
+      cancelBody: 'The information you entered will be lost.',
+      stay: 'Keep editing',
+      leave: 'Leave',
+    },
     newp: {
       title: 'Start a new project',
       sub: 'Tell us what you need. Our AI drafts a scope; our team ships the site.',
@@ -1994,6 +2002,14 @@ const APP_I18N = {
       loop_label: 'Vòng lặp phát triển', loop_repeat: 'lặp đến khi được duyệt',
       loop_analysis: 'Phân tích', loop_design: 'Thiết kế', loop_dev: 'Phát triển',
       loop_test: 'Kiểm thử', loop_demo: 'Demo',
+    },
+    newProject: {
+      stepperLabel: 'Các bước tạo dự án',
+      comingSoon: 'Sắp có',
+      cancelTitle: 'Rời khỏi biểu mẫu?',
+      cancelBody: 'Thông tin bạn đã nhập sẽ bị mất.',
+      stay: 'Tiếp tục chỉnh sửa',
+      leave: 'Rời đi',
     },
     newp: {
       title: 'Tạo dự án mới',

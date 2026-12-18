@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
-import { Button, Ico } from '../../components/shared'
+import { Ico } from '../../components/shared'
+import { Button, Card, Dialog, Pill, Stepper } from '../../components/ui'
 import { FeaturePicker } from '../../components/FeaturePicker'
 import { projectsApi } from '../../api/projects'
 import type { ProjectType, ProjectTimeline } from '../../api/types'
@@ -51,6 +52,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const navigate = useNavigate()
   const [step, setStep] = useState<Step>(0)
   const [stepError, setStepError] = useState('')
+  const [confirmLeave, setConfirmLeave] = useState(false)
 
   // Step 0 — entity
   const [entityType, setEntityType] = useState<EntityTypeKey | ''>('')
@@ -261,481 +263,389 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     'aria-labelledby': `newp-label-${field}`,
     'aria-describedby': serverErrors[field] ? errId(field) : undefined,
   })
-  const fieldError = (field: string) =>
-    serverErrors[field] ? (
-      <div id={errId(field)} className="mt-1.5 text-[12.5px] text-red-600">{serverErrors[field]}</div>
-    ) : null
 
   const steps = [t('newp.step1'), t('newp.step2'), t('newp.step3'), t('newp.step4')]
 
-  const inputStyle: React.CSSProperties = {
-    width: '100%', padding: '12px 14px', background: 'var(--app-surface)', color: 'var(--app-ink)',
-    border: '1px solid var(--app-border)', borderRadius: 10, fontFamily: 'inherit', fontSize: 14,
-    outline: 'none', boxSizing: 'border-box',
+  const dirty =
+    !!(entityType || entityName || entityAddress || entityPhone || entityEmail || entityTaxId ||
+      entityTimezone || entityUserPosition || name || desc || timeline || type || budget ||
+      currentWebsiteUrl || styleDescription || styleReferenceUrl || expectedUsers || contractType) ||
+    features.length > 0 || refFiles.length > 0 || nda
+
+  function leave() {
+    if (dirty) setConfirmLeave(true)
+    else navigate('/app/projects')
   }
 
-  const sectionLabel: React.CSSProperties = {
-    fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', display: 'block', marginBottom: 8,
-  }
+  const req = <span className="text-(--v2-redink)"> *</span>
+  const ifAny = <span className="font-normal text-(--v2-ink3)"> {t('newp_extra.ifAny')}</span>
+  const err = (field: string) =>
+    serverErrors[field] ? (
+      <div id={errId(field)} className="v2-error">{serverErrors[field]}</div>
+    ) : null
+  const lbl = (field: string, children: React.ReactNode) => (
+    <label htmlFor={`newp-${field}`} className="v2-label">{children}</label>
+  )
+  const clear = (field: string) => clearServerError(field)
 
-  const req = <span style={{ color: '#ef4444' }}> *</span>
-  const ifAny = <span style={{ color: 'var(--app-ink3)', fontWeight: 400 }}> {t('newp_extra.ifAny')}</span>
+  const optionCard = (selected: boolean) =>
+    `flex min-h-[44px] flex-col items-start gap-1 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+      selected
+        ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)'
+        : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'
+    }`
+  const notice = 'flex gap-2.5 rounded-xl border border-(--v2-line) bg-(--v2-fill) px-4 py-3 text-[13px] leading-relaxed text-(--v2-ink2)'
+  const alertBox = 'rounded-xl border border-(--v2-redink)/30 bg-(--v2-redbg) px-4 py-2.5 text-[13px] text-(--v2-redink)'
+  const section = 'flex flex-col gap-6'
+  const sectionTitle = 'text-[18px] font-bold tracking-tight text-(--v2-ink)'
 
   return (
-    <div style={{ padding: '32px 36px', maxWidth: 760, margin: '0 auto' }}>
-      {/* Header */}
-      <div style={{ marginBottom: 32 }}>
-        <button onClick={() => navigate('/app/projects')} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--app-ink2)', marginBottom: 16, padding: 0 }}>
+    <div className="v2-newproject mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 sm:px-8">
+      <div className="flex flex-col gap-3">
+        <button type="button" onClick={leave} className="inline-flex min-h-[44px] items-center self-start text-[13px] font-semibold text-(--v2-bluetext) hover:underline">
           {t('common.backToProjects')}
         </button>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--app-ink)' }}>{t('newp_extra.heading')}</h1>
+        <h1 className="m-0 text-[28px] font-bold leading-tight tracking-tight text-(--v2-ink)">{t('newp_extra.heading')}</h1>
       </div>
 
-      {/* Stepper */}
-      <div style={{ display: 'flex', gap: 0, marginBottom: 36 }}>
-        {steps.map((s, i) => {
-          const done = i < step
-          const active = i === step
-          return (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', flex: i < steps.length - 1 ? 1 : 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 14, background: done || active ? 'var(--blue-600)' : 'var(--app-border)', color: done || active ? '#fff' : 'var(--app-ink3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>
-                  {done ? <Ico.check /> : i + 1}
-                </div>
-                <span style={{ fontSize: 13, fontWeight: active ? 600 : 500, color: active ? 'var(--app-ink)' : done ? 'var(--blue-600)' : 'var(--app-ink3)' }}>{s}</span>
+      <Stepper steps={steps} current={step} label={t('newProject.stepperLabel')} />
+
+      <Card padded className="flex flex-col gap-6">
+        {/* Step 0: Entity */}
+        {step === 0 && (
+          <div className={section}>
+            <div>
+              <div id="newp-label-entityType" className={sectionTitle}>{t('newp_extra.entityTypeQ')}</div>
+              <div className="mb-4 mt-1 text-[13px] text-(--v2-ink2)">{t('newp_extra.entityTypeSub')}</div>
+              <div {...groupProps('entityType')} className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {ENTITY_TYPE_KEYS.map((key) => (
+                  <button key={key} type="button" aria-pressed={entityType === key} onClick={() => { setEntityType(key); clear('entityType') }} className={optionCard(entityType === key)}>
+                    <span className="text-[13px] font-semibold text-(--v2-ink)">{t(`newp_extra.entityTypes.${key}.l`)}</span>
+                    <span className="text-[12px] text-(--v2-ink2)">{t(`newp_extra.entityTypes.${key}.d`)}</span>
+                  </button>
+                ))}
               </div>
-              {i < steps.length - 1 && (
-                <div style={{ flex: 1, height: 1, background: done ? 'var(--blue-600)' : 'var(--app-border)', margin: '0 12px' }} />
-              )}
+              {err('entityType')}
             </div>
-          )
-        })}
-      </div>
 
-      {/* ── Step 0: Entity ──────────────────────────────────────────────────── */}
-      {step === 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-          <div>
-            <div id="newp-label-entityType" style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 4 }}>
-              {t('newp_extra.entityTypeQ')}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 16 }}>
-              {t('newp_extra.entityTypeSub')}
-            </div>
-            <div {...groupProps('entityType')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-              {ENTITY_TYPE_KEYS.map((key) => (
-                <button key={key} type="button" aria-pressed={entityType === key} onClick={() => { setEntityType(key); clearServerError('entityType') }}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '12px 14px', background: entityType === key ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${entityType === key ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{t(`newp_extra.entityTypes.${key}.l`)}</span>
-                  <span style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t(`newp_extra.entityTypes.${key}.d`)}</span>
-                </button>
-              ))}
-            </div>
-            {fieldError('entityType')}
-          </div>
-
-          {entityType && (
-            <div style={{ borderTop: '1px solid var(--app-border)', paddingTop: 24 }}>
-              <div style={{ display: 'flex', gap: 10, padding: '12px 16px', background: 'rgba(59,130,246,.06)', border: '1px solid rgba(59,130,246,.2)', borderRadius: 10, marginBottom: 24 }}>
-                <Ico.shield style={{ fontSize: 16, color: 'var(--blue-600)', flexShrink: 0, marginTop: 2 }} />
-                <div style={{ fontSize: 13, color: 'var(--app-ink2)', lineHeight: 1.6 }}>
-                  {t('newp_extra.legalBanner')}
+            {entityType && (
+              <div className="flex flex-col gap-4 border-t border-(--v2-line) pt-6">
+                <div className={notice}>
+                  <Ico.shield style={{ fontSize: 16, flexShrink: 0, marginTop: 2 }} />
+                  <div>{t('newp_extra.legalBanner')}</div>
                 </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div>
-                  <label htmlFor="newp-entityName" style={sectionLabel}>
-                    {t('newp_extra.entityNameLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){req}
-                  </label>
-                  <input {...fieldProps('entityName')} value={entityName} maxLength={maxLengthOf('entityName')} onChange={(e) => { setEntityName(e.target.value); clearServerError('entityName') }}
-                    placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} style={inputStyle} />
-                  {fieldError('entityName')}
+                <div className="v2-field">
+                  {lbl('entityName', <>{t('newp_extra.entityNameLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){req}</>)}
+                  <input {...fieldProps('entityName')} className="v2-input" value={entityName} maxLength={maxLengthOf('entityName')} onChange={(e) => { setEntityName(e.target.value); clear('entityName') }} placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} />
+                  {err('entityName')}
                 </div>
-                <div>
-                  <label htmlFor="entity-position" style={sectionLabel}>{t('newp_extra.entityPositionLabel')}{ifAny}</label>
-                  <input id="entity-position" value={entityUserPosition}
-                    placeholder={t('newp_extra.entityPositionPlaceholder')}
-                    onChange={(e) => { setEntityUserPosition(e.target.value); clearServerError('entityUserPosition'); setStepError('') }}
-                    aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined}
-                    style={inputStyle} />
-                  {shownPositionError && <div id="entity-position-error" role="alert" className="mt-1.5 text-[12.5px] text-red-600">{shownPositionError}</div>}
+                <div className="v2-field">
+                  <label htmlFor="entity-position" className="v2-label">{t('newp_extra.entityPositionLabel')}{ifAny}</label>
+                  <input id="entity-position" className="v2-input" value={entityUserPosition} placeholder={t('newp_extra.entityPositionPlaceholder')}
+                    onChange={(e) => { setEntityUserPosition(e.target.value); clear('entityUserPosition'); setStepError('') }}
+                    aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined} />
+                  {shownPositionError && <div id="entity-position-error" role="alert" className="v2-error">{shownPositionError}</div>}
                 </div>
-                <div>
-                  <label htmlFor="newp-entityAddress" style={sectionLabel}>
-                    {t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){ifAny}
-                  </label>
-                  <input {...fieldProps('entityAddress')} value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clearServerError('entityAddress') }}
-                    placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" style={inputStyle} />
-                  {fieldError('entityAddress')}
+                <div className="v2-field">
+                  {lbl('entityAddress', <>{t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){ifAny}</>)}
+                  <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" />
+                  {err('entityAddress')}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                  <div>
-                    <label htmlFor="newp-entityPhone" style={sectionLabel}>{t('newp_extra.entityPhoneLabel')}{req}</label>
-                    <div style={{ display: 'flex', border: '1px solid var(--app-border)', borderRadius: 10, overflow: 'hidden', background: 'var(--app-surface)' }}>
-                      <select
-                        value={phonePrefix}
-                        aria-label={t('projectErrors.phonePrefix')}
-                        onChange={(e) => { setPhonePrefix(e.target.value); clearServerError('entityPhone') }}
-                        style={{ padding: '12px 6px 12px 12px', background: 'var(--app-bg)', border: 'none', borderRight: '1px solid var(--app-border)', fontFamily: 'inherit', fontSize: 13, color: 'var(--app-ink)', outline: 'none', cursor: 'pointer', flexShrink: 0 }}
-                      >
-                        {PHONE_PREFIXES.map((p) => (
-                          <option key={p.code} value={p.code}>{p.label}</option>
-                        ))}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="v2-field">
+                    {lbl('entityPhone', <>{t('newp_extra.entityPhoneLabel')}{req}</>)}
+                    <div className="flex gap-2">
+                      <select value={phonePrefix} aria-label={t('projectErrors.phonePrefix')} className="v2-input w-auto flex-none"
+                        onChange={(e) => { setPhonePrefix(e.target.value); clear('entityPhone') }}>
+                        {PHONE_PREFIXES.map((p) => (<option key={p.code} value={p.code}>{p.label}</option>))}
                       </select>
-                      <input
-                        type="tel"
-                        {...fieldProps('entityPhone')}
-                        value={entityPhone}
+                      <input type="tel" {...fieldProps('entityPhone')} className="v2-input min-w-0 flex-1" value={entityPhone}
                         maxLength={(maxLengthOf('entityPhone') ?? 20) - phonePrefix.length}
-                        onChange={(e) => { setEntityPhone(e.target.value); clearServerError('entityPhone') }}
-                        placeholder="901 234 567"
-                        style={{ flex: 1, padding: '12px 14px', background: 'transparent', border: 'none', fontFamily: 'inherit', fontSize: 14, color: 'var(--app-ink)', outline: 'none', minWidth: 0 }}
-                      />
+                        onChange={(e) => { setEntityPhone(e.target.value); clear('entityPhone') }} placeholder="901 234 567" />
                     </div>
-                    {fieldError('entityPhone')}
+                    {err('entityPhone')}
                   </div>
-                  <div>
-                    <label htmlFor="newp-entityEmail" style={sectionLabel}>{t('newp_extra.entityEmailLabel')}{ifAny}</label>
-                    <input type="email" {...fieldProps('entityEmail')} value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clearServerError('entityEmail') }}
-                      placeholder="vd. lien@congty.com" style={inputStyle} />
-                    {fieldError('entityEmail')}
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                  <div>
-                    <label htmlFor="newp-entityTaxId" style={sectionLabel}>{t('newp_extra.entityTaxLabel')}{ifAny}</label>
-                    <input {...fieldProps('entityTaxId')} value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clearServerError('entityTaxId') }}
-                      placeholder="vd. 0123456789" style={inputStyle} />
-                    {fieldError('entityTaxId')}
-                  </div>
-                  <div>
-                    <label htmlFor="newp-entityTimezone" style={sectionLabel}>
-                      {t('newp_extra.entityTimezoneLabel')}{' '}
-                      <span style={{ color: 'var(--app-ink3)', fontWeight: 400 }}>{t('newp_extra.entityTimezoneHint')}</span>
-                    </label>
-                    <input {...fieldProps('entityTimezone')} value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clearServerError('entityTimezone') }}
-                      placeholder="vd. UTC+8 (Singapore)" style={inputStyle} />
-                    {fieldError('entityTimezone')}
+                  <div className="v2-field">
+                    {lbl('entityEmail', <>{t('newp_extra.entityEmailLabel')}{ifAny}</>)}
+                    <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder="vd. lien@congty.com" />
+                    {err('entityEmail')}
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── Step 1: General project info ────────────────────────────────────── */}
-      {step === 1 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: -8 }}>
-            {t('newp_extra.step1Title')}
-          </div>
-
-          <div>
-            <label htmlFor="newp-name" style={sectionLabel}>{t('newp.name_l')}{req}</label>
-            <input {...fieldProps('name')} value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clearServerError('name') }}
-              placeholder="vd. Website bán hàng Orivo Studio" style={inputStyle} />
-            {fieldError('name')}
-          </div>
-
-          <div>
-            <label htmlFor="newp-description" style={sectionLabel}>{t('newp_extra.describeLabel')}{req}</label>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>
-              {t('newp_extra.descHint')}
-            </div>
-            <textarea {...fieldProps('description')} value={desc} maxLength={maxLengthOf('description')} onChange={(e) => { setDesc(e.target.value); clearServerError('description') }}
-              placeholder={t('newp_extra.descPh')} rows={5} style={{ ...inputStyle, resize: 'vertical' }} />
-            {fieldError('description')}
-          </div>
-
-          <div>
-            <div id="newp-label-timeline" style={sectionLabel}>{t('newp_extra.timelineLabel')}{req}</div>
-            <div {...groupProps('timeline')} style={{ display: 'flex', gap: 10 }}>
-              {TIMELINE_KEYS.map((tl) => (
-                <button key={tl} type="button" aria-pressed={timeline === tl} onClick={() => { setTimeline(tl); clearServerError('timeline') }}
-                  style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px', background: timeline === tl ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${timeline === tl ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{t(`newp_extra.timelines.${tl}.l`)}</span>
-                  <span style={{ fontSize: 11.5, color: 'var(--app-ink2)' }}>{t(`newp_extra.timelines.${tl}.d`)}</span>
-                </button>
-              ))}
-            </div>
-            {fieldError('timeline')}
-            {timeline === 'URGENT' && (
-              <div style={{ marginTop: 10, padding: '10px 12px', background: 'rgba(245,158,11,.1)', border: '1px solid rgba(245,158,11,.4)', borderRadius: 8, fontSize: 12.5, color: 'var(--app-ink)', lineHeight: 1.45 }}>
-                ⚠ {t('newp_extra.timelineUrgentWarn')}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="v2-field">
+                    {lbl('entityTaxId', <>{t('newp_extra.entityTaxLabel')}{ifAny}</>)}
+                    <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder="vd. 0123456789" />
+                    {err('entityTaxId')}
+                  </div>
+                  <div className="v2-field">
+                    {lbl('entityTimezone', <>{t('newp_extra.entityTimezoneLabel')} <span className="font-normal text-(--v2-ink3)">{t('newp_extra.entityTimezoneHint')}</span></>)}
+                    <input {...fieldProps('entityTimezone')} className="v2-input" value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clear('entityTimezone') }} placeholder="vd. UTC+8 (Singapore)" />
+                    {err('entityTimezone')}
+                  </div>
+                </div>
               </div>
             )}
           </div>
+        )}
 
-          <div>
-            <div id="newp-label-type" style={sectionLabel}>{t('newp_extra.productTypeLabel')}{req}</div>
-            <div {...groupProps('type')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {VISIBLE_TYPES.map((tp) => {
-                const key = TYPE_I18N_KEY[tp]
-                return (
-                  <button key={tp} type="button" aria-pressed={type === tp} onClick={() => { setType(tp); clearServerError('type') }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: type === tp ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${type === tp ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-                    <span style={{ fontSize: 20, color: type === tp ? 'var(--blue-600)' : 'var(--app-ink2)', flexShrink: 0 }}>{TYPE_ICONS[tp]}</span>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', lineHeight: 1.3 }}>{t(`newp.types.${key}.l`)}</div>
-                      <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2, lineHeight: 1.4 }}>{t(`newp.types.${key}.d`)}</div>
-                    </div>
+        {/* Step 1: General info */}
+        {step === 1 && (
+          <div className={section}>
+            <div className={sectionTitle}>{t('newp_extra.step1Title')}</div>
+            <div className="v2-field">
+              {lbl('name', <>{t('newp.name_l')}{req}</>)}
+              <input {...fieldProps('name')} className="v2-input" value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clear('name') }} placeholder="vd. Website bán hàng Orivo Studio" />
+              {err('name')}
+            </div>
+            <div className="v2-field">
+              {lbl('description', <>{t('newp_extra.describeLabel')}{req}</>)}
+              <span className="v2-hint">{t('newp_extra.descHint')}</span>
+              <textarea {...fieldProps('description')} className="v2-input" value={desc} maxLength={maxLengthOf('description')} onChange={(e) => { setDesc(e.target.value); clear('description') }} placeholder={t('newp_extra.descPh')} rows={5} />
+              {err('description')}
+            </div>
+            <div className="v2-field">
+              <div id="newp-label-timeline" className="v2-label">{t('newp_extra.timelineLabel')}{req}</div>
+              <div {...groupProps('timeline')} className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {TIMELINE_KEYS.map((tl) => (
+                  <button key={tl} type="button" aria-pressed={timeline === tl} onClick={() => { setTimeline(tl); clear('timeline') }} className={optionCard(timeline === tl)}>
+                    <span className="text-[13px] font-semibold text-(--v2-ink)">{t(`newp_extra.timelines.${tl}.l`)}</span>
+                    <span className="text-[12px] text-(--v2-ink2)">{t(`newp_extra.timelines.${tl}.d`)}</span>
                   </button>
-                )
-              })}
-            </div>
-            {fieldError('type')}
-          </div>
-
-          <div>
-            <label htmlFor="newp-budget" style={sectionLabel}>{t('newp_extra.budgetLabel')}{ifAny}</label>
-            <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('newp_extra.budgetHint')}</div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <input type="text" inputMode="decimal" value={budget}
-                {...fieldProps('budget')}
-                aria-label={t('newp_extra.budgetLabel')}
-                onChange={(e) => { setBudget(formatMoneyInput(e.target.value, currency, budget)); clearServerError('budget') }}
-                placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} style={{ ...inputStyle, flex: 1 }} />
-              <select value={currency} aria-label={t('money.currency')}
-                aria-invalid={serverErrors.budgetCurrency ? true : undefined}
-                aria-describedby={serverErrors.budgetCurrency ? errId('budgetCurrency') : undefined}
-                onChange={(e) => {
-                  clearServerError('budgetCurrency')
-                  const next = e.target.value as ProjectCurrency
-                  setCurrency(next)
-                  setBudget(budgetIn(next))
-                }}
-                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--blue-600)"
-                style={{ ...inputStyle, width: 'auto', flex: 'none', fontWeight: 600, appearance: 'auto', outline: undefined }}>
-                {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
-              </select>
-            </div>
-            {fieldError('budget')}
-            {fieldError('budgetCurrency')}
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 2: Detailed info (skippable) ──────────────────────────────── */}
-      {step === 2 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: 10 }}>
-              {t('newp_extra.step2Title')}
-            </div>
-            <div style={{ display: 'flex', gap: 10, padding: '12px 16px', background: 'rgba(99,102,241,.06)', border: '1px solid rgba(99,102,241,.2)', borderRadius: 10 }}>
-              <Ico.spark style={{ fontSize: 15, color: 'var(--blue-600)', flexShrink: 0, marginTop: 1 }} />
-              <div style={{ fontSize: 13, color: 'var(--app-ink2)', lineHeight: 1.6 }}>
-                {t('newp_extra.step2SkipNote')}
+                ))}
               </div>
-            </div>
-          </div>
-
-          <button type="button" onClick={() => setShowDetails((v) => !v)}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%', padding: '12px 16px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', textAlign: 'left' }}>
-            <span>{showDetails ? t('newp_extra.detailsHide') : t('newp_extra.detailsShow')}</span>
-            <span style={{ color: 'var(--app-ink3)', transform: showDetails ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>▾</span>
-          </button>
-
-          {showDetails && (
-            <>
-              <div>
-                <label htmlFor="newp-currentWebsiteUrl" style={sectionLabel}>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</label>
-                <input type="url" {...fieldProps('currentWebsiteUrl')} value={currentWebsiteUrl} maxLength={maxLengthOf('currentWebsiteUrl')} onChange={(e) => { setCurrentWebsiteUrl(e.target.value); clearServerError('currentWebsiteUrl') }}
-                  placeholder={t('newp_extra.currentWebsitePh')} style={inputStyle} />
-                {fieldError('currentWebsiteUrl')}
-              </div>
-
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 12 }}>
-                  {t('newp_extra.styleTitle')}
+              {err('timeline')}
+              {timeline === 'URGENT' && (
+                <div className="mt-2 rounded-xl border border-(--v2-warnline) bg-(--v2-warnbg) px-3 py-2.5 text-[13px] leading-snug text-(--v2-warnink)">
+                  ⚠ {t('newp_extra.timelineUrgentWarn')}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div>
-                    <label htmlFor="newp-styleDescription" style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleDescLabel')}{ifAny}</label>
-                    <textarea {...fieldProps('styleDescription')} value={styleDescription} maxLength={maxLengthOf('styleDescription')} onChange={(e) => { setStyleDescription(e.target.value); clearServerError('styleDescription') }}
-                      placeholder={t('newp_extra.styleDescPh')} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
-                    {fieldError('styleDescription')}
-                  </div>
-                  <div>
-                    <label htmlFor="newp-styleReferenceUrl" style={{ ...sectionLabel, fontWeight: 500 }}>{t('newp_extra.styleRefLabel')}{ifAny}</label>
-                    <input type="url" {...fieldProps('styleReferenceUrl')} value={styleReferenceUrl} maxLength={maxLengthOf('styleReferenceUrl')} onChange={(e) => { setStyleReferenceUrl(e.target.value); clearServerError('styleReferenceUrl') }}
-                      placeholder={t('newp_extra.inspirationPh')} style={inputStyle} />
-                    {fieldError('styleReferenceUrl')}
-                  </div>
-                </div>
+              )}
+            </div>
+            <div className="v2-field">
+              <div id="newp-label-type" className="v2-label">{t('newp_extra.productTypeLabel')}{req}</div>
+              <div {...groupProps('type')} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {VISIBLE_TYPES.map((tp) => {
+                  const key = TYPE_I18N_KEY[tp]
+                  return (
+                    <button key={tp} type="button" aria-pressed={type === tp} onClick={() => { setType(tp); clear('type') }} className={`${optionCard(type === tp)} !flex-row !items-center gap-3`}>
+                      <span className={`flex-none text-[20px] ${type === tp ? 'text-(--v2-blue)' : 'text-(--v2-ink2)'}`}>{TYPE_ICONS[tp]}</span>
+                      <span className="flex flex-col">
+                        <span className="text-[13px] font-semibold leading-snug text-(--v2-ink)">{t(`newp.types.${key}.l`)}</span>
+                        <span className="mt-0.5 text-[12px] leading-snug text-(--v2-ink2)">{t(`newp.types.${key}.d`)}</span>
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
-
-              <div>
-                <label htmlFor="newp-features" style={sectionLabel}>{t('newp_extra.featuresNeeded')}{ifAny}</label>
-                <FeaturePicker value={features} onChange={(next) => { setFeatures(next); clearServerError('features') }} t={t}
-                  inputId="newp-features" errorId={serverErrors.features ? errId('features') : undefined} />
-                {fieldError('features')}
+              {err('type')}
+            </div>
+            <div className="v2-field">
+              {lbl('budget', <>{t('newp_extra.budgetLabel')}{ifAny}</>)}
+              <span className="v2-hint">{t('newp_extra.budgetHint')}</span>
+              <div className="flex gap-2.5">
+                <input type="text" inputMode="decimal" value={budget} {...fieldProps('budget')} className="v2-input min-w-0 flex-1" aria-label={t('newp_extra.budgetLabel')}
+                  onChange={(e) => { setBudget(formatMoneyInput(e.target.value, currency, budget)); clear('budget') }}
+                  placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} />
+                <select value={currency} aria-label={t('money.currency')} className="v2-input w-auto flex-none font-semibold"
+                  aria-invalid={serverErrors.budgetCurrency ? true : undefined}
+                  aria-describedby={serverErrors.budgetCurrency ? errId('budgetCurrency') : undefined}
+                  onChange={(e) => {
+                    clear('budgetCurrency')
+                    const next = e.target.value as ProjectCurrency
+                    setCurrency(next)
+                    setBudget(budgetIn(next))
+                  }}>
+                  {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+                </select>
               </div>
-
-              <div>
-                <label htmlFor="newp-expectedUsers" style={sectionLabel}>{t('newp_extra.expectedUsersLabel')}{ifAny}</label>
-                <input {...fieldProps('expectedUsers')} value={expectedUsers} maxLength={maxLengthOf('expectedUsers')} onChange={(e) => { setExpectedUsers(e.target.value); clearServerError('expectedUsers') }}
-                  placeholder={t('newp_extra.expectedUsersPh')} style={inputStyle} />
-                {fieldError('expectedUsers')}
-              </div>
-
-              <div>
-                <label style={sectionLabel}>{t('newp_extra.uploadLabel')}{ifAny}</label>
-                <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginBottom: 12 }}>{t('newp_extra.uploadHint')}</div>
-                <input ref={fileInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.pdf"
-                  style={{ display: 'none' }} onChange={(e) => addFiles(e.target.files)} />
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
-                  style={{ border: `1.5px dashed ${dragging ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 12, padding: '24px 20px', textAlign: 'center', background: dragging ? 'var(--blue-50)' : 'var(--app-surface)', cursor: 'pointer', transition: 'border-color .12s, background .12s' }}>
-                  <Ico.upload style={{ fontSize: 22, color: dragging ? 'var(--blue-600)' : 'var(--app-ink3)', display: 'block', margin: '0 auto 8px' }} />
-                  <div style={{ fontSize: 13, color: 'var(--app-ink2)' }}>
-                    {t('newp_extra.dragDropText')} <span style={{ color: 'var(--blue-600)', fontWeight: 600 }}>{t('newp_extra.browseText')}</span>
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 4 }}>{t('newp_extra.dropFormats')}</div>
-                </div>
-                {fileError && <div style={{ marginTop: 8, fontSize: 12, color: '#DC2626' }}>{fileError}</div>}
-                {refFiles.length > 0 && (
-                  <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {refFiles.map((file, idx) => (
-                      <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 8 }}>
-                        <Ico.doc style={{ fontSize: 16, color: 'var(--app-ink3)', flexShrink: 0 }} />
-                        <span style={{ flex: 1, fontSize: 13, color: 'var(--app-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-                        <span style={{ fontSize: 12, color: 'var(--app-ink3)', flexShrink: 0 }}>{formatSize(file.size)}</span>
-                        <button onClick={(e) => { e.stopPropagation(); removeFile(idx) }}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--app-ink3)', padding: '0 2px', fontSize: 18, lineHeight: 1, flexShrink: 0 }}>×</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ── Step 3: Collab ──────────────────────────────────────────────────── */}
-      {step === 3 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-ink)', marginBottom: -8 }}>
-            {t('newp_extra.step3Title')}
+              {err('budget')}
+              {err('budgetCurrency')}
+            </div>
           </div>
+        )}
 
-          <div>
-            <div id="newp-label-contractType" style={sectionLabel}>{t('newp_extra.contractTypeLabel')}{req}</div>
-            <div {...groupProps('contractType')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {CONTRACT_KEYS.map((ck) => {
-                const disabled = ck !== 'FIXED_PRICE'
-                const selected = contractType === ck
-                const badge = t(`newp_extra.contracts.${ck}.badge`)
-                return (
-                  <button key={ck} type="button"
-                    aria-pressed={selected}
-                    onClick={() => { if (!disabled) { setContractType(ck); clearServerError('contractType') } }}
-                    disabled={disabled}
-                    style={{ display: 'flex', gap: 14, padding: '16px 18px', background: disabled ? 'var(--app-bg)' : selected ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${selected ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 12, cursor: disabled ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit', opacity: disabled ? 0.45 : 1, transition: 'border-color .12s, background .12s' }}>
-                    <div style={{ width: 18, height: 18, borderRadius: 9, border: `2px solid ${selected ? 'var(--blue-600)' : 'var(--app-border)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
-                      {selected && <div style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--blue-600)' }} />}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--app-ink)' }}>{t(`newp_extra.contracts.${ck}.l`)}</span>
-                        <span style={{ fontSize: 12, color: 'var(--app-ink3)' }}>— {t(`newp_extra.contracts.${ck}.sublabel`)}</span>
-                        {badge && (
-                          <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', background: 'var(--blue-600)', color: '#fff', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.04em' }}>{badge}</span>
-                        )}
-                        {disabled && (
-                          <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 8px', background: 'var(--app-border)', color: 'var(--app-ink3)', borderRadius: 20, textTransform: 'uppercase', letterSpacing: '.04em' }}>Coming soon</span>
-                        )}
-                      </div>
-                      <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--app-ink2)', lineHeight: 1.5 }}>
-                        {t(`newp_extra.contracts.${ck}.desc`)}
-                      </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 8 }}>
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 12.5, color: 'var(--app-ink2)' }}>
-                          <span style={{ color: '#16a34a', fontWeight: 700, flexShrink: 0 }}>✅</span>
-                          {t(`newp_extra.contracts.${ck}.pro`)}
-                        </div>
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 12.5, color: 'var(--app-ink2)' }}>
-                          <span style={{ color: '#dc2626', fontWeight: 700, flexShrink: 0 }}>❌</span>
-                          {t(`newp_extra.contracts.${ck}.con`)}
-                        </div>
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--app-ink3)' }}>
-                        <strong>{t('newp_extra.suitableLabel')}</strong> {t(`newp_extra.contracts.${ck}.suitable`)}
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
+        {/* Step 2: Details (skippable) */}
+        {step === 2 && (
+          <div className={section}>
+            <div className="flex flex-col gap-2.5">
+              <div className={sectionTitle}>{t('newp_extra.step2Title')}</div>
+              <div className={notice}>
+                <Ico.spark style={{ fontSize: 15, flexShrink: 0, marginTop: 1 }} />
+                <div>{t('newp_extra.step2SkipNote')}</div>
+              </div>
             </div>
-            {fieldError('contractType')}
-          </div>
 
-          <div style={{ borderTop: '1px solid var(--app-border)', paddingTop: 20 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)', marginBottom: 4 }}>
-              {t('newp_extra.ndaTitle')}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginBottom: 14, lineHeight: 1.5 }}>
-              {t('newp_extra.ndaDesc')}
-            </div>
-            <button type="button" onClick={() => setNda((v) => !v)}
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: nda ? 'var(--blue-50)' : 'var(--app-surface)', border: `1.5px solid ${nda ? 'var(--blue-600)' : 'var(--app-border)'}`, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'left' }}>
-              <div style={{ width: 18, height: 18, borderRadius: 4, border: `2px solid ${nda ? 'var(--blue-600)' : 'var(--app-border)'}`, background: nda ? 'var(--blue-600)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all .12s' }}>
-                {nda && <Ico.check style={{ fontSize: 12, color: '#fff' }} />}
-              </div>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)' }}>{t('newp_extra.ndaCheckLabel')}</div>
-                <div style={{ fontSize: 12, color: 'var(--app-ink3)' }}>{t('newp_extra.ndaCheckDesc')}</div>
-              </div>
+            <button type="button" onClick={() => setShowDetails((v) => !v)} aria-expanded={showDetails}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-(--v2-line2) bg-(--v2-surface) px-4 py-3 text-left text-[14px] font-semibold text-(--v2-ink) hover:bg-(--v2-fill)">
+              <span>{showDetails ? t('newp_extra.detailsHide') : t('newp_extra.detailsShow')}</span>
+              <span className={`text-(--v2-ink3) transition-transform ${showDetails ? 'rotate-180' : ''}`}>▾</span>
             </button>
-          </div>
 
-          {error && (
-            <div role="alert" style={{ padding: '12px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626' }}>
-              {error}
+            {showDetails && (
+              <>
+                <div className="v2-field">
+                  {lbl('currentWebsiteUrl', <>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</>)}
+                  <input type="url" {...fieldProps('currentWebsiteUrl')} className="v2-input" value={currentWebsiteUrl} maxLength={maxLengthOf('currentWebsiteUrl')} onChange={(e) => { setCurrentWebsiteUrl(e.target.value); clear('currentWebsiteUrl') }} placeholder={t('newp_extra.currentWebsitePh')} />
+                  {err('currentWebsiteUrl')}
+                </div>
+                <div className="flex flex-col gap-3">
+                  <div className="text-[14px] font-semibold text-(--v2-ink)">{t('newp_extra.styleTitle')}</div>
+                  <div className="v2-field">
+                    {lbl('styleDescription', <>{t('newp_extra.styleDescLabel')}{ifAny}</>)}
+                    <textarea {...fieldProps('styleDescription')} className="v2-input" value={styleDescription} maxLength={maxLengthOf('styleDescription')} onChange={(e) => { setStyleDescription(e.target.value); clear('styleDescription') }} placeholder={t('newp_extra.styleDescPh')} rows={3} />
+                    {err('styleDescription')}
+                  </div>
+                  <div className="v2-field">
+                    {lbl('styleReferenceUrl', <>{t('newp_extra.styleRefLabel')}{ifAny}</>)}
+                    <input type="url" {...fieldProps('styleReferenceUrl')} className="v2-input" value={styleReferenceUrl} maxLength={maxLengthOf('styleReferenceUrl')} onChange={(e) => { setStyleReferenceUrl(e.target.value); clear('styleReferenceUrl') }} placeholder={t('newp_extra.inspirationPh')} />
+                    {err('styleReferenceUrl')}
+                  </div>
+                </div>
+                <div className="v2-field">
+                  {lbl('features', <>{t('newp_extra.featuresNeeded')}{ifAny}</>)}
+                  <FeaturePicker value={features} onChange={(next) => { setFeatures(next); clear('features') }} t={t}
+                    inputId="newp-features" errorId={serverErrors.features ? errId('features') : undefined} />
+                  {err('features')}
+                </div>
+                <div className="v2-field">
+                  {lbl('expectedUsers', <>{t('newp_extra.expectedUsersLabel')}{ifAny}</>)}
+                  <input {...fieldProps('expectedUsers')} className="v2-input" value={expectedUsers} maxLength={maxLengthOf('expectedUsers')} onChange={(e) => { setExpectedUsers(e.target.value); clear('expectedUsers') }} placeholder={t('newp_extra.expectedUsersPh')} />
+                  {err('expectedUsers')}
+                </div>
+                <div className="v2-field">
+                  <label className="v2-label">{t('newp_extra.uploadLabel')}{ifAny}</label>
+                  <span className="v2-hint">{t('newp_extra.uploadHint')}</span>
+                  <input ref={fileInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.pdf" className="hidden" onChange={(e) => addFiles(e.target.files)} />
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
+                    className={`cursor-pointer rounded-xl border-[1.5px] border-dashed px-5 py-6 text-center transition-colors ${dragging ? 'border-(--v2-blue) bg-(--v2-bluebg)' : 'border-(--v2-line2) bg-(--v2-surface)'}`}>
+                    <Ico.upload style={{ fontSize: 22, display: 'block', margin: '0 auto 8px' }} />
+                    <div className="text-[13px] text-(--v2-ink2)">
+                      {t('newp_extra.dragDropText')} <span className="font-semibold text-(--v2-bluetext)">{t('newp_extra.browseText')}</span>
+                    </div>
+                    <div className="mt-1 text-[12px] text-(--v2-ink3)">{t('newp_extra.dropFormats')}</div>
+                  </div>
+                  {fileError && <div role="alert" className="v2-error">{fileError}</div>}
+                  {refFiles.length > 0 && (
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {refFiles.map((file, idx) => (
+                        <div key={idx} className="flex items-center gap-2.5 rounded-lg border border-(--v2-line) bg-(--v2-surface) px-3 py-2">
+                          <Ico.doc style={{ fontSize: 16, flexShrink: 0 }} />
+                          <span className="min-w-0 flex-1 truncate text-[13px] text-(--v2-ink)">{file.name}</span>
+                          <span className="flex-none text-[12px] text-(--v2-ink3)">{formatSize(file.size)}</span>
+                          <button type="button" aria-label={`× ${file.name}`} onClick={(e) => { e.stopPropagation(); removeFile(idx) }}
+                            className="flex-none px-1 text-[18px] leading-none text-(--v2-ink3) hover:text-(--v2-ink)">×</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Step 3: Collaboration */}
+        {step === 3 && (
+          <div className={section}>
+            <div className={sectionTitle}>{t('newp_extra.step3Title')}</div>
+            <div className="v2-field">
+              <div id="newp-label-contractType" className="v2-label">{t('newp_extra.contractTypeLabel')}{req}</div>
+              <div {...groupProps('contractType')} className="flex flex-col gap-3">
+                {CONTRACT_KEYS.map((ck) => {
+                  const disabled = ck !== 'FIXED_PRICE'
+                  const selected = contractType === ck
+                  const badge = t(`newp_extra.contracts.${ck}.badge`)
+                  return (
+                    <button key={ck} type="button" aria-pressed={selected} disabled={disabled}
+                      onClick={() => { if (!disabled) { setContractType(ck); clear('contractType') } }}
+                      className={`flex gap-3.5 rounded-xl border px-4 py-4 text-left transition-colors ${disabled ? 'cursor-not-allowed border-(--v2-line) bg-(--v2-fill) opacity-60' : selected ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
+                      <span aria-hidden="true" className={`mt-0.5 flex size-[18px] flex-none items-center justify-center rounded-full border-2 ${selected ? 'border-(--v2-blue)' : 'border-(--v2-line2)'}`}>
+                        {selected && <span className="size-2 rounded-full bg-(--v2-blue)" />}
+                      </span>
+                      <span className="flex-1">
+                        <span className="mb-1 flex flex-wrap items-center gap-2">
+                          <span className="text-[15px] font-bold text-(--v2-ink)">{t(`newp_extra.contracts.${ck}.l`)}</span>
+                          <span className="text-[12px] text-(--v2-ink3)">— {t(`newp_extra.contracts.${ck}.sublabel`)}</span>
+                          {badge && <Pill tone="blue">{badge}</Pill>}
+                          {disabled && <Pill tone="gray">{t('newProject.comingSoon')}</Pill>}
+                        </span>
+                        <span className="mb-2.5 block text-[13px] leading-relaxed text-(--v2-ink2)">{t(`newp_extra.contracts.${ck}.desc`)}</span>
+                        <span className="mb-2 flex flex-col gap-1 text-[13px] text-(--v2-ink2)">
+                          <span className="flex items-start gap-1.5"><span className="flex-none font-bold text-(--v2-okink)">✓</span>{t(`newp_extra.contracts.${ck}.pro`)}</span>
+                          <span className="flex items-start gap-1.5"><span className="flex-none font-bold text-(--v2-redink)">✕</span>{t(`newp_extra.contracts.${ck}.con`)}</span>
+                        </span>
+                        <span className="block text-[12px] text-(--v2-ink3)">
+                          <strong>{t('newp_extra.suitableLabel')}</strong> {t(`newp_extra.contracts.${ck}.suitable`)}
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              {err('contractType')}
             </div>
-          )}
 
-          <div style={{ fontSize: 12, color: 'var(--app-ink2)', lineHeight: 1.6 }}>
-            {t('newp_extra.terms')} <a href="#" style={{ color: 'var(--blue-600)' }}>{t('newp_extra.termsLink')}</a>. {t('newp_extra.termsDeposit')}
+            <div className="border-t border-(--v2-line) pt-5">
+              <div className="mb-1 text-[14px] font-semibold text-(--v2-ink)">{t('newp_extra.ndaTitle')}</div>
+              <div className="mb-3.5 text-[13px] leading-normal text-(--v2-ink2)">{t('newp_extra.ndaDesc')}</div>
+              <button type="button" onClick={() => setNda((v) => !v)}
+                className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors ${nda ? 'border-(--v2-blue) bg-(--v2-bluebg)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
+                <span aria-hidden="true" className={`flex size-[18px] flex-none items-center justify-center rounded border-2 ${nda ? 'border-(--v2-blue) bg-(--v2-blue) text-white' : 'border-(--v2-line2)'}`}>
+                  {nda && <Ico.check style={{ fontSize: 12 }} />}
+                </span>
+                <span>
+                  <span className="block text-[13px] font-semibold text-(--v2-ink)">{t('newp_extra.ndaCheckLabel')}</span>
+                  <span className="block text-[12px] text-(--v2-ink3)">{t('newp_extra.ndaCheckDesc')}</span>
+                </span>
+              </button>
+            </div>
+
+            {error && <div role="alert" className={alertBox}>{error}</div>}
+
+            <div className="text-[12px] leading-relaxed text-(--v2-ink2)">
+              {t('newp_extra.terms')} {t('newp_extra.termsLink')}. {t('newp_extra.termsDeposit')}
+            </div>
+          </div>
+        )}
+
+        {stepError && (
+          <div role="alert" className={`${alertBox} whitespace-pre-line`}>{stepError}</div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--v2-line) pt-5">
+          <Button variant="secondary" onClick={step === 0 ? leave : goBack}>
+            {step === 0 ? t('common.cancel') : t('common.back')}
+          </Button>
+          <div className="flex flex-wrap gap-2.5">
+            {step === 2 && (
+              <Button variant="secondary" onClick={() => { setStepError(''); setStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                {t('newp_extra.skipStep')}
+              </Button>
+            )}
+            {step < 3 ? (
+              <Button onClick={goNext} disabled={step === 0 && !entityType}>{t('common.continue')}</Button>
+            ) : (
+              <Button onClick={handleSubmit} disabled={submitting}>
+                <Ico.spark /> {submitting ? t('newp_extra.placingOrder') : t('newp_extra.placeOrder')}
+              </Button>
+            )}
           </div>
         </div>
-      )}
+      </Card>
 
-      {/* Step-level error */}
-      {stepError && (
-        <div role="alert" style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.2)', borderRadius: 8, fontSize: 13, color: '#DC2626', whiteSpace: 'pre-line' }}>
-          {stepError}
+      <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('newProject.cancelTitle')}>
+        <div className="flex flex-col gap-4 p-6">
+          <h2 className="m-0 text-[18px] font-bold text-(--v2-ink)">{t('newProject.cancelTitle')}</h2>
+          <p className="m-0 text-[14px] leading-relaxed text-(--v2-ink2)">{t('newProject.cancelBody')}</p>
+          <div className="flex justify-end gap-2.5">
+            <Button variant="secondary" onClick={() => setConfirmLeave(false)}>{t('newProject.stay')}</Button>
+            <Button onClick={() => navigate('/app/projects')}>{t('newProject.leave')}</Button>
+          </div>
         </div>
-      )}
-
-      {/* Footer nav */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 36 }}>
-        <Button kind="secondary" onClick={goBack}>
-          {step === 0 ? t('common.cancel') : t('common.back')}
-        </Button>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {step === 2 && (
-            <Button kind="secondary" onClick={() => { setStepError(''); setStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-              {t('newp_extra.skipStep')}
-            </Button>
-          )}
-          {step < 3 ? (
-            <Button onClick={goNext} disabled={step === 0 && !entityType}>
-              {t('common.continue')}
-            </Button>
-          ) : (
-            <Button onClick={handleSubmit} disabled={submitting}>
-              <Ico.spark /> {submitting ? t('newp_extra.placingOrder') : t('newp_extra.placeOrder')}
-            </Button>
-          )}
-        </div>
-      </div>
+      </Dialog>
     </div>
   )
 }

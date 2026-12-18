@@ -347,4 +347,45 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     )
     expect(screen.queryByPlaceholderText('vd. Website bán hàng Orivo Studio')).toBeNull()
   })
+
+  it('shows a 4-step stepper and keeps data when going back', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('list', { name: t('newProject.stepperLabel') }).querySelectorAll('li')).toHaveLength(4)
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    type(screen.getByPlaceholderText('901 234 567'), '901234567')
+    click(t('common.continue'))
+    fireEvent.click(screen.getByRole('button', { name: t('common.back') }))
+    expect((screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)) as HTMLInputElement).value).toBe('Acme')
+  })
+
+  it('asks to confirm Cancel when data was entered', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t('common.cancel'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    click(t('common.cancel'))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    click(t('newProject.stay'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the non-fixed contract cards disabled with the coming-soon pill', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    click(t('common.continue'))
+    click(t('newp_extra.skipStep'))
+    expect(screen.getAllByText(t('newProject.comingSoon'))).toHaveLength(2)
+  })
 })
