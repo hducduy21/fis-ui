@@ -1246,6 +1246,9 @@ const APP_I18N = {
         generating: 'Generating appendix',
         generatingOwner: 'The appendix is being prepared. Refresh in a moment.',
         generatingAdmin: 'Generation has not completed. You can retry it.',
+        failedTitle: 'Appendix generation failed',
+        failedOwner:
+          'We could not generate the appendix. Our team has been notified and will retry shortly. Refresh to check again.',
         retry: 'Retry generation',
         refresh: 'Refresh',
         notFound: 'There is no appendix to show yet.',
@@ -2700,6 +2703,9 @@ const APP_I18N = {
         generating: 'Đang tạo phụ lục',
         generatingOwner: 'Phụ lục đang được chuẩn bị. Vui lòng làm mới sau giây lát.',
         generatingAdmin: 'Phụ lục chưa được tạo xong. Bạn có thể thử tạo lại.',
+        failedTitle: 'Tạo phụ lục thất bại',
+        failedOwner:
+          'Chưa thể tạo phụ lục. Đội ngũ của chúng tôi sẽ thử tạo lại sớm. Vui lòng làm mới để kiểm tra lại.',
         retry: 'Thử tạo lại',
         refresh: 'Làm mới',
         notFound: 'Chưa có phụ lục để hiển thị.',
