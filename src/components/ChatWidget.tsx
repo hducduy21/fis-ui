@@ -129,7 +129,10 @@ function ChannelRow({ ch, unreadCount, onClick }: { ch: ChatChannelResponse; unr
 }
 
 export function ChatWidget() {
-  const { open, openWidget, closeWidget, pendingProjectId, clearPendingProjectId } = useChatWidget()
+  const {
+    open, openWidget, closeWidget, pendingProjectId, clearPendingProjectId,
+    pendingChannelId, clearPendingChannelId,
+  } = useChatWidget()
   const [grouped, setGrouped] = useState<ChatChannelsGrouped>(EMPTY_GROUPED)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Record<string, ChatMessageResponse[]>>({})
@@ -278,6 +281,17 @@ export function ChatWidget() {
     clearPendingProjectId()
   }, [pendingProjectId, grouped, handleEnterChannel, clearPendingProjectId])
 
+  // Email deep link: open a conversation by id; a foreign or unknown id keeps the channel list
+  useEffect(() => {
+    if (!pendingChannelId || grouped === EMPTY_GROUPED) return
+    const known = [...grouped.projectChannels, ...grouped.supportChannels].some(
+      (ch) => ch.id === pendingChannelId,
+    )
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request from the context, same as pendingProjectId
+    if (known) handleEnterChannel(pendingChannelId)
+    clearPendingChannelId()
+  }, [pendingChannelId, grouped, handleEnterChannel, clearPendingChannelId])
+
   const sendMessage = useCallback(() => {
     const text = input.trim()
     if (!text || activeId === null || !stompRef.current?.connected || !outboxRef.current) return
@@ -297,6 +311,7 @@ export function ChatWidget() {
 
   const handleClose = () => {
     closeWidget()
+    clearPendingChannelId()
     setActiveId(null)
   }
 
