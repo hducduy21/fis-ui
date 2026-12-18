@@ -586,6 +586,8 @@ const APP_I18N = {
       invoiceKind: { DEPOSIT: 'Deposit', FINAL_BALANCE: 'Final balance' },
       type: {
         PRICE_ESTIMATED: {
+      groupNew: 'New',
+      groupEarlier: 'Earlier',
           title: 'Your price estimate is ready',
           titleRevision: 'Your price estimate was updated',
           body: '{amount}, development time {days} days. Waiting for your confirmation.',
@@ -2072,6 +2074,8 @@ const APP_I18N = {
           body: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (còn {days} ngày).',
           bodyToday: 'Hoá đơn {invoice}: {amount}, đến hạn hôm nay ({date}).',
         },
+      groupNew: 'Mới',
+      groupEarlier: 'Trước đó',
         INVOICE_OVERDUE: {
           title: 'Hoá đơn quá hạn',
           body: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (quá hạn {days} ngày).',

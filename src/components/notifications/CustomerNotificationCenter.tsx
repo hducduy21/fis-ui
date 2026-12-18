@@ -1,0 +1,138 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { NotificationResponse } from '../../api/types'
+import type { TFn } from '../../data/i18n'
+import { notificationTarget } from '../../data/notificationTarget'
+import { useNotificationList } from '../../hooks/useNotificationList'
+import { Button, Card, EmptyState, SkeletonBlock, Tabs } from '../ui'
+import { reportMarkReadFailure } from './markReadFailure'
+import { CustomerNotificationRow } from './CustomerNotificationRow'
+
+type Filter = 'all' | 'unread'
+
+/** Customer notifications page (UI v2): unread group on top, older under "earlier". Same behaviour as NotificationCenter. */
+export function CustomerNotificationCenter({
+  t,
+  onChange,
+}: {
+  t: TFn
+  /** Called after a successful mark-read, to refresh the badge. */
+  onChange?: () => void
+}) {
+  const [filter, setFilter] = useState<Filter>('all')
+  const navigate = useNavigate()
+  const { items, loading, failed, refetch, markError, markRead, markAllRead } =
+    useNotificationList(onChange)
+
+  if (loading) {
+    return (
+      <Card padded>
+        <SkeletonBlock lines={6} label={t('common.loading')} />
+      </Card>
+    )
+  }
+  if (failed) {
+    return (
+      <Card padded>
+        <div role="alert" className="flex flex-col items-center gap-3 p-4 text-center">
+          <span className="text-(--v2-ink2)">{t('notif.loadError')}</span>
+          <Button variant="secondary" onClick={refetch}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      </Card>
+    )
+  }
+
+  const unreadItems = items.filter((n) => !n.read)
+  const readItems = items.filter((n) => n.read)
+  const unreadCount = unreadItems.length
+  const emptyKey = filter === 'unread' ? 'emptyUnread' : 'empty'
+
+  function open(n: NotificationResponse) {
+    const to = notificationTarget(n, 'app')
+    if (!n.read) void markRead(n.id, to ? reportMarkReadFailure : undefined)
+    if (to) navigate(to)
+  }
+
+  function group(title: string, list: NotificationResponse[]) {
+    if (list.length === 0) return null
+    return (
+      <Card>
+        <h2 className="m-0 px-6 pt-4.5 pb-3.5 text-base font-bold">{title}</h2>
+        <ul className="m-0 list-none p-0">
+          {list.map((n) => (
+            <li key={n.id}>
+              <CustomerNotificationRow
+                t={t}
+                notification={n}
+                onOpen={
+                  !n.read || notificationTarget(n, 'app') !== null ? () => open(n) : undefined
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <Tabs
+          idPrefix="notif"
+          label={t('notif.filterLabel')}
+          value={filter}
+          onChange={(id) => setFilter(id as Filter)}
+          items={[
+            { id: 'all', label: t('notif.f_all') },
+            {
+              id: 'unread',
+              label:
+                unreadCount > 0 ? (
+                  <>
+                    {t('notif.f_unread')}
+                    <span className="text-xs font-semibold text-(--v2-ink3)">{unreadCount}</span>
+                  </>
+                ) : (
+                  t('notif.f_unread')
+                ),
+            },
+          ]}
+        />
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            className="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-[inherit] font-semibold text-(--v2-bluetext) hover:underline"
+          >
+            {t('notif.markAllRead')}
+          </button>
+        )}
+      </div>
+
+      {markError && (
+        <div role="alert" className="text-[13px] text-(--v2-redink)">
+          {t(markError === 'all' ? 'notif.markAllError' : 'notif.markReadError')}
+        </div>
+      )}
+
+      <div role="tabpanel" id={`notif-panel-${filter}`} aria-labelledby={`notif-${filter}`}>
+        {(filter === 'unread' ? unreadCount : items.length) === 0 ? (
+          <Card padded>
+            <EmptyState
+              title={t(`notif.${emptyKey}Title`)}
+              description={t(`notif.${emptyKey}Msg`)}
+            />
+          </Card>
+        ) : (
+          <div className="flex flex-col gap-6">
+            {group(t('notif.groupNew'), unreadItems)}
+            {filter === 'all' && group(t('notif.groupEarlier'), readItems)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
