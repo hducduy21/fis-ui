@@ -1,0 +1,63 @@
+import { useRef } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
+
+export interface TabItem {
+  id: string
+  label: ReactNode
+}
+
+/** Roving-tabindex tablist (ArrowLeft/Right, Home, End). Panels are rendered by the caller with role=tabpanel. */
+export function Tabs({
+  items,
+  value,
+  onChange,
+  label,
+  idPrefix = 'tab',
+}: {
+  items: TabItem[]
+  value: string
+  onChange: (id: string) => void
+  label: string
+  idPrefix?: string
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const move = (to: number) => {
+    const next = (to + items.length) % items.length
+    onChange(items[next].id)
+    refs.current[next]?.focus()
+  }
+  const onKeyDown = (e: KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowRight') move(index + 1)
+    else if (e.key === 'ArrowLeft') move(index - 1)
+    else if (e.key === 'Home') move(0)
+    else if (e.key === 'End') move(items.length - 1)
+    else return
+    e.preventDefault()
+  }
+  return (
+    <div role="tablist" aria-label={label} className="v2-tabs">
+      {items.map((it, i) => {
+        const selected = it.id === value
+        return (
+          <button
+            key={it.id}
+            ref={(el) => {
+              refs.current[i] = el
+            }}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-${it.id}`}
+            aria-selected={selected}
+            aria-controls={`${idPrefix}-panel-${it.id}`}
+            tabIndex={selected ? 0 : -1}
+            className="v2-tab"
+            onClick={() => onChange(it.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+          >
+            {it.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './components/ui/v2.css';
 
 /* Orivo Design Tokens */
 :root {
