@@ -52,10 +52,11 @@ export function ScreenDashboard({ t }: { t: TFn }) {
         <DashboardHeader t={t} name={firstName} actionCount={0} activeCount={0} totalCount={0} />
         <Card padded>
           <EmptyState
-            title={t('common.noProjectsYet')}
+            title={t('emptyStates.dashboardTitle')}
+            description={t('emptyStates.dashboardMsg')}
             action={
               <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
-                {t('nav.newProject')}
+                {t('emptyStates.createProject')}
               </Link>
             }
           />

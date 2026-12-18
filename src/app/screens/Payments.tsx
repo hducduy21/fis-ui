@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Button, Card, EmptyState, Pill, Skeleton, Table, TableCaption } from '../../components/ui'
 import type { PillTone } from '../../components/ui'
 import { PayOsModal } from '../../components/PayOsModal'
@@ -141,7 +142,15 @@ export function ScreenPayments({ t }: { t: TFn }) {
           {t('payments.history')}
         </h2>
         {list.length === 0 ? (
-          <EmptyState title={t('payments.empty')} description={t('payments.emptyHint')} />
+          <EmptyState
+            title={t('emptyStates.paymentsTitle')}
+            description={t('emptyStates.paymentsMsg')}
+            action={
+              <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+                {t('emptyStates.createProject')}
+              </Link>
+            }
+          />
         ) : (
           <Table>
             <TableCaption>{t('payments.history')}</TableCaption>

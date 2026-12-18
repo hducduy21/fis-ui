@@ -1,6 +1,6 @@
 /* UI v2 (epic-7). Every rule is scoped under .v2 so admin screens and the old-look login are unaffected. */
 
-@theme {
+@theme inline {
   --color-v2-bg: var(--v2-bg);
   --color-v2-surface: var(--v2-surface);
   --color-v2-line: var(--v2-line);
@@ -366,6 +366,8 @@
 }
 .v2 .v2-tab {
   height: 48px;
+  min-width: 44px;
+  justify-content: center;
   font-weight: 500;
   color: var(--v2-ink3);
   border: 0;

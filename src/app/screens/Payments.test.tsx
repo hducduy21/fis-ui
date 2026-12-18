@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { invoicesApi } from '../../api/invoices'
 import type { InvoiceResponse, InvoiceStatsResponse } from '../../api/types'
@@ -29,7 +30,7 @@ async function show(currency: string) {
     data: [invoice(currency)],
   })
   vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
-  render(<ScreenPayments t={t} />)
+  render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
   await screen.findByText(`INV-${currency}`)
 }
 
@@ -56,7 +57,7 @@ describe('ScreenPayments CR invoices (US-30)', () => {
       data: [{ ...invoice('VND'), changeRequestCode: 'CR-01' }],
     })
     vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
-    render(<ScreenPayments t={t} />)
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
     // Invoice table row and due-soon row.
     expect(
       await screen.findAllByText(new RegExp(`${t('pay.typeCrDeposit')} · CR-01`)),
@@ -82,7 +83,7 @@ describe('ScreenPayments totals per currency', () => {
         upcomingCount: currencies.length,
       },
     })
-    render(<ScreenPayments t={t} />)
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
     await screen.findByText(t('payments.paid'))
     // The stat card lists are the first two lists: outstanding, paid (due soon is a third).
     return screen
@@ -107,7 +108,7 @@ describe('ScreenPayments totals per currency', () => {
 
   it('shows zero totals when there is no data', async () => {
     expect(await showStats({}, [])).toEqual([['0 VND'], ['0 VND']])
-    expect(screen.getByText(t('payments.empty'))).toBeTruthy()
+    expect(screen.getByText(t('emptyStates.paymentsTitle'))).toBeTruthy()
   })
 
   it('has no export, PDF or average controls (G9)', async () => {
@@ -148,7 +149,7 @@ describe('ScreenPayments due soon (US-82)', () => {
       ],
     })
     vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
-    render(<ScreenPayments t={t} />)
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
     const due = (await screen.findByText(t('payments.dueSoon'))).closest('div')!
     const rows = Array.from(due.querySelectorAll('li'), (li) => li.textContent ?? '')
     expect(rows).toHaveLength(2)

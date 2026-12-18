@@ -40,13 +40,13 @@ export function CustomerRail({
   return (
     <aside className="flex w-[96px] flex-none flex-col items-center border-r border-v2-line bg-v2-surface pb-6 max-[820px]:w-full max-[820px]:flex-row max-[820px]:flex-wrap max-[820px]:gap-x-3 max-[820px]:gap-y-1 max-[820px]:border-r-0 max-[820px]:border-b max-[820px]:px-4 max-[820px]:pb-3 max-[820px]:pt-1 min-[821px]:sticky min-[821px]:top-0 min-[821px]:h-screen">
       <div className="mt-4 flex flex-col items-center gap-3 max-[820px]:mt-0 max-[820px]:flex-row">
-        <Link to="/app/dashboard" aria-label="Orivo" className="rounded-v2-sm">
+        <Link to="/app/dashboard" aria-label="Orivo" className="flex min-h-11 min-w-11 items-center justify-center rounded-v2-sm">
           <OrivoMark size={40} />
         </Link>
         <button
           type="button"
           onClick={onNewProject}
-          className="flex w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink max-[820px]:w-auto max-[820px]:flex-row max-[820px]:gap-2 max-[820px]:text-[11px]"
+          className="flex min-h-11 w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink max-[820px]:w-auto max-[820px]:flex-row max-[820px]:gap-2 max-[820px]:text-[11px]"
         >
           <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-(--v2-onsolid) max-[820px]:size-10">
             <Ico.plus />
@@ -92,7 +92,7 @@ export function CustomerRail({
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-2 max-[820px]:mt-0 max-[820px]:ml-auto max-[820px]:flex-row">
-        <Link to="/app/settings" aria-label={t('shell.account')} className="rounded-full">
+        <Link to="/app/settings" aria-label={t('shell.account')} className="flex min-h-11 min-w-11 items-center justify-center rounded-full">
           <Avatar name={userName || '?'} src={avatarSrc} size={40} />
         </Link>
         <button

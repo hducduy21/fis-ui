@@ -16,6 +16,7 @@ import { ChangeRequestStatusBadge } from '../../components/changeRequests/Change
 import { CustomerCrView } from '../../components/changeRequests/CustomerCrView'
 import { CrLifecycleActions } from '../../components/changeRequests/CrLifecycleActions'
 import { LoadError } from '../../components/LoadError'
+import { SkeletonBlock } from '../../components/ui'
 import { Card, StagePipeline } from '../../components/shared'
 import { isAccessDenied } from '../../data/accessDenied'
 import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
@@ -69,8 +70,8 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
 
   if (loading && !cr) {
     return (
-      <div role="status" className="p-20 text-center text-(--app-ink3)">
-        {t('common.loading')}
+      <div className="rsp-page">
+        <SkeletonBlock lines={6} label={t('common.loading')} />
       </div>
     )
   }

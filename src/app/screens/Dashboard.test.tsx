@@ -98,7 +98,8 @@ describe('ScreenDashboard', () => {
     mockApi([])
     renderDashboard()
 
-    await screen.findByText(t('common.noProjectsYet'))
+    await screen.findByText(t('emptyStates.dashboardTitle'))
+    expect(screen.getByRole('link', { name: t('emptyStates.createProject') }).getAttribute('href')).toBe('/app/projects/new')
     expect(requestedUrls().filter((u) => u.startsWith('/api/projects/'))).toEqual([])
   })
 

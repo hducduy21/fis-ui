@@ -49,7 +49,7 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   return (
     <tr>
       <th scope="row">
-        <Link to={`/app/projects/${p.id}`} className="block font-semibold text-v2-ink">
+        <Link to={`/app/projects/${p.id}`} className="block min-h-11 font-semibold text-v2-ink">
           {p.name}
           <span className="block text-v2-sm font-normal text-v2-ink3">
             {p.code}, {getTypeLabel(p.type, t)}
@@ -138,7 +138,19 @@ export function ScreenProjects({ t }: { t: TFn }) {
         {error !== null && projects === null ? (
           <LoadError t={t} message={error} onRetry={refetch} />
         ) : shown.length === 0 ? (
-          <EmptyState title={t('common.noProjectsFound')} />
+          list.length === 0 ? (
+            <EmptyState
+              title={t('emptyStates.projectsTitle')}
+              description={t('emptyStates.projectsMsg')}
+              action={
+                <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+                  {t('emptyStates.createProject')}
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState title={t('common.noProjectsFound')} />
+          )
         ) : (
           <Table>
             <TableCaption>{t('projects.tableLabel')}</TableCaption>

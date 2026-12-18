@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from './cx'
+import { useV2Dark } from './v2Context'
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
@@ -21,6 +22,8 @@ export function Dialog({
   className?: string
 }) {
   const box = useRef<HTMLDivElement>(null)
+  // The portal leaves the themed .v2 root: mirror its dark class.
+  const dark = useV2Dark()
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
@@ -52,8 +55,6 @@ export function Dialog({
       firstEl.focus()
     }
   }
-  // The portal leaves the themed .v2 root: mirror its dark class.
-  const dark = typeof document !== 'undefined' && document.querySelector('.v2-dark') !== null
   return createPortal(
     <div className={cx('v2 v2-overlay', dark && 'v2-dark')} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div

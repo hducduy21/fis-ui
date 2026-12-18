@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 describe('v2.css scope', () => {
   const css = v2Css
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/@theme\s*\{[\s\S]*?\n\}/, '')
+    .replace(/@theme(?:\s+inline)?\s*\{[\s\S]*?\n\}/, '')
     .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, '')
     .replace(/@media[^{]+\{([\s\S]*?\n)\}/g, '$1')
 

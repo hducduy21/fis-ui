@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { NotificationResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { notificationTarget } from '../../data/notificationTarget'
@@ -47,7 +47,6 @@ export function CustomerNotificationCenter({
   const unreadItems = items.filter((n) => !n.read)
   const readItems = items.filter((n) => n.read)
   const unreadCount = unreadItems.length
-  const emptyKey = filter === 'unread' ? 'emptyUnread' : 'empty'
 
   function open(n: NotificationResponse) {
     const to = notificationTarget(n, 'app')
@@ -122,8 +121,15 @@ export function CustomerNotificationCenter({
         {(filter === 'unread' ? unreadCount : items.length) === 0 ? (
           <Card padded>
             <EmptyState
-              title={t(`notif.${emptyKey}Title`)}
-              description={t(`notif.${emptyKey}Msg`)}
+              title={t(filter === 'unread' ? 'notif.emptyUnreadTitle' : 'emptyStates.notificationsTitle')}
+              description={t(filter === 'unread' ? 'notif.emptyUnreadMsg' : 'emptyStates.notificationsMsg')}
+              action={
+                filter === 'unread' ? undefined : (
+                  <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+                    {t('emptyStates.createProject')}
+                  </Link>
+                )
+              }
             />
           </Card>
         ) : (

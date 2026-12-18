@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Dialog, EmptyState, Popover, Segmented, SkeletonBlock, Stepper, Table, Tabs } from '.'
+import { Dialog, EmptyState, InlineError, Popover, Segmented, SkeletonBlock, Stepper, Table, Tabs, V2Root } from '.'
+import { LoadError } from '../LoadError'
 
 afterEach(cleanup)
 
@@ -167,5 +168,37 @@ describe('Table, EmptyState, Skeleton', () => {
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeTruthy()
     expect(screen.getByText('Nothing')).toBeTruthy()
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy()
+  })
+})
+
+describe('InlineError and LoadError (US-91)', () => {
+  it('InlineError announces the message and retries', () => {
+    const onRetry = vi.fn()
+    render(<InlineError message="Boom" retryLabel="Retry" onRetry={onRetry} />)
+    expect(screen.getByRole('alert').textContent).toContain('Boom')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalled()
+  })
+  it('LoadError uses the v2 look inside V2Root only', () => {
+    const t = ((k: string) => k) as never
+    const { container } = render(
+      <V2Root>
+        <LoadError t={t} message="x" onRetry={() => {}} />
+      </V2Root>,
+    )
+    expect(container.querySelector('.v2-empty')).not.toBeNull()
+    cleanup()
+    const plain = render(<LoadError t={t} message="x" onRetry={() => {}} />)
+    expect(plain.container.querySelector('.v2-empty')).toBeNull()
+  })
+  it('Dialog mirrors the dark theme of the V2Root', () => {
+    render(
+      <V2Root dark>
+        <Dialog open onClose={() => {}} title="T">
+          <button>ok</button>
+        </Dialog>
+      </V2Root>,
+    )
+    expect(document.querySelector('.v2-overlay.v2-dark')).not.toBeNull()
   })
 })

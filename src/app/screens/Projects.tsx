@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { useParams, Navigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import axios from 'axios'
 import { useAsync } from '../../hooks/useAsync'
+import { LoadError } from '../../components/LoadError'
+import { Card, Skeleton, SkeletonBlock } from '../../components/ui'
 import { AccessDenied } from '../../components/AccessDenied'
 import { isAccessDenied } from '../../data/accessDenied'
 import { projectsApi } from '../../api/projects'
 import { changeRequestsApi } from '../../api/changeRequests'
 import { useChatWidget } from '../../components/ChatWidgetContext'
+import { StatusBanner } from '../../components/projectDetail/header/StatusBanner'
 import { ActionBanner } from '../../components/projectDetail/header/ActionBanner'
 import { PriceDecisionDialog } from '../../components/projectDetail/header/PriceDecisionDialog'
 import { ProjectHeader } from '../../components/projectDetail/header/ProjectHeader'
@@ -24,14 +27,16 @@ import { useProjectTab } from '../../components/projectDetail/useProjectTab'
 import { formatMoney } from '../../data/money'
 import type { TFn } from '../../data/i18n'
 
-function Spinner({ t }: { t: TFn }) {
+function DetailSkeleton({ t }: { t: TFn }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80, color: 'var(--app-ink3)' }}>
-      {t('common.loading')}
+    <div className="rsp-page flex flex-col gap-4">
+      <Skeleton width="40%" height={28} />
+      <Card padded>
+        <SkeletonBlock lines={5} label={t('common.loading')} />
+      </Card>
     </div>
   )
 }
-
 export { ScreenProjects } from './ProjectsList'
 
 /** Serves `projects/:id` and `projects/:projectId/change-requests/:crId`. */
@@ -63,9 +68,14 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     [projectId],
   )
 
-  if (loading && !project) return <Spinner t={t} />
+  if (loading && !project) return <DetailSkeleton t={t} />
   if (isAccessDenied(errorCause)) return <AccessDenied t={t} />
-  if (error || !project) return <Navigate to="/app/projects" replace />
+  if (error || !project)
+    return (
+      <div className="rsp-page">
+        <LoadError t={t} message={t('projectDetail.loadError')} onRetry={refetchProject} />
+      </div>
+    )
 
   const p = project
 
@@ -122,6 +132,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
             onAction={onBannerAction}
           />
         )}
+        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>
       <PriceDecisionDialog

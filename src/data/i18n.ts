@@ -92,6 +92,17 @@ const APP_I18N = {
       newProject: 'New project',
     },
     topbar: { search: 'Search projects, files…' },
+    emptyStates: {
+      createProject: 'Create project',
+      dashboardTitle: 'Welcome to Orivo',
+      dashboardMsg: 'Create your first project. You get a design and a fixed quote within 48 hours.',
+      projectsTitle: 'No projects yet',
+      projectsMsg: 'Describe your idea and Orivo takes care of the rest.',
+      paymentsTitle: 'No invoices yet',
+      paymentsMsg: 'The deposit invoice appears here after you approve the quote.',
+      notificationsTitle: 'No notifications yet',
+      notificationsMsg: 'When your project has an update, you will see it here.',
+    },
     shell: {
       mainNav: 'Main navigation',
       account: 'Account',
@@ -392,6 +403,16 @@ const APP_I18N = {
       metricDays: 'Development days',
       metricContracts: 'Signed contracts',
       daysUnit: '{n} days',
+      loadError: 'Could not load this project.',
+      completed: {
+        title: 'Project completed',
+        desc: 'Source code and documents have been handed over to you.',
+        action: 'New project',
+      },
+      cancelled: {
+        title: 'Project cancelled',
+        desc: 'Your data is kept so you can review it.',
+      },
       badgeAction: 'Needs your action',
       badgeWaiting: 'Orivo is working',
       banner: {
@@ -1723,6 +1744,17 @@ const APP_I18N = {
       newProject: 'Dự án mới',
     },
     topbar: { search: 'Tìm dự án, tệp…' },
+    emptyStates: {
+      createProject: 'Tạo dự án',
+      dashboardTitle: 'Chào mừng bạn đến Orivo',
+      dashboardMsg: 'Tạo dự án đầu tiên. Bạn nhận thiết kế và báo giá cố định trong 48 giờ.',
+      projectsTitle: 'Chưa có dự án nào',
+      projectsMsg: 'Mô tả ý tưởng của bạn, Orivo lo phần còn lại.',
+      paymentsTitle: 'Chưa có hoá đơn',
+      paymentsMsg: 'Hoá đơn đặt cọc xuất hiện ở đây sau khi bạn duyệt báo giá.',
+      notificationsTitle: 'Chưa có thông báo',
+      notificationsMsg: 'Khi dự án có cập nhật, bạn sẽ thấy ở đây.',
+    },
     shell: {
       mainNav: 'Điều hướng chính',
       account: 'Tài khoản',
@@ -2023,6 +2055,16 @@ const APP_I18N = {
       metricDays: 'Ngày phát triển',
       metricContracts: 'Hợp đồng đã ký',
       daysUnit: '{n} ngày',
+      loadError: 'Không tải được dự án này.',
+      completed: {
+        title: 'Dự án đã hoàn thành',
+        desc: 'Source code và tài liệu đã được bàn giao cho bạn.',
+        action: 'Dự án mới',
+      },
+      cancelled: {
+        title: 'Dự án đã huỷ',
+        desc: 'Dữ liệu vẫn được giữ để bạn xem lại.',
+      },
       badgeAction: 'Cần bạn xử lý',
       badgeWaiting: 'Orivo đang làm',
       banner: {

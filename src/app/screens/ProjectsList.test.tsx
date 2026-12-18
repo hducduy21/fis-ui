@@ -98,6 +98,7 @@ describe('ScreenProjects', () => {
 
   it('shows the empty placeholder', async () => {
     renderList([])
-    expect(await screen.findByText(t('common.noProjectsFound'))).toBeTruthy()
+    expect(await screen.findByText(t('emptyStates.projectsTitle'))).toBeTruthy()
+    expect(screen.getByRole('link', { name: t('emptyStates.createProject') }).getAttribute('href')).toBe('/app/projects/new')
   })
 })

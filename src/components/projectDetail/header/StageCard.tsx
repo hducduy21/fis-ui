@@ -32,8 +32,14 @@ export function StageCard({
   documents: ContractDocument[] | null
   children?: React.ReactNode
 }) {
-  const current = stageIndex(stageFromStep(p.step))
   const active = p.status === 'ACTIVE'
+  // COMPLETED: every step done; CANCELLED: none reached (US-91).
+  const current =
+    p.status === 'COMPLETED'
+      ? STAGE_KEYS.length
+      : p.status === 'CANCELLED'
+        ? -1
+        : stageIndex(stageFromStep(p.step))
   const money = (n: number | null | undefined) => (n != null ? formatMoney(n, p.currency) : '—')
   return (
     <section
