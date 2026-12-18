@@ -111,7 +111,9 @@ function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang)
   return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate('/app')} />
 }
 
-function AppShell({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+function AppShell({ dark, setDark, lang, setLang }: {
+  dark: boolean; setDark: (d: boolean) => void; lang: AppLang; setLang: (l: AppLang) => void
+}) {
   const navigate = useNavigate()
   const location = useLocation()
   const { logout } = useAuth()
@@ -154,6 +156,8 @@ function AppShell({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => v
         onSignOut={handleLogout}
         lang={lang}
         setLang={setLang}
+        dark={dark}
+        setDark={setDark}
       >
         <Routes>
           <Route index element={<ZoneFallback zone="app" />} />
@@ -276,7 +280,7 @@ export default function App() {
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
-        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
+        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
         <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -12,6 +12,8 @@ export function CustomerHeader({
   onNotificationsChange,
   lang,
   setLang,
+  dark,
+  setDark,
 }: {
   t: TFn
   title: string
@@ -20,6 +22,8 @@ export function CustomerHeader({
   onNotificationsChange: () => void
   lang?: AppLang
   setLang?: (l: AppLang) => void
+  dark?: boolean
+  setDark?: (d: boolean) => void
 }) {
   const { open, openWidget, closeWidget } = useChatWidget()
   const crumbs = breadcrumbs?.filter(Boolean)
@@ -60,6 +64,18 @@ export function CustomerHeader({
           className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-v2-sm border border-v2-line bg-v2-surface px-2.5 text-[13px] font-semibold text-v2-ink hover:bg-v2-fill"
         >
           {lang.toUpperCase()}
+        </button>
+      )}
+      {setDark && (
+        <button
+          type="button"
+          aria-label={dark ? t('shell.themeLight') : t('shell.themeDark')}
+          aria-pressed={!!dark}
+          title={dark ? t('shell.themeLight') : t('shell.themeDark')}
+          onClick={() => setDark(!dark)}
+          className="flex size-11 cursor-pointer items-center justify-center rounded-v2-sm border border-v2-line bg-v2-surface text-[17px] text-v2-ink hover:bg-v2-fill"
+        >
+          <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
         </button>
       )}
       <button

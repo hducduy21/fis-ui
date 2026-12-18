@@ -19,6 +19,8 @@ export function CustomerShell({
   onSignOut,
   lang,
   setLang,
+  dark,
+  setDark,
   children,
 }: {
   t: TFn
@@ -29,6 +31,8 @@ export function CustomerShell({
   onSignOut: () => void
   lang?: AppLang
   setLang?: (l: AppLang) => void
+  dark?: boolean
+  setDark?: (d: boolean) => void
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -37,7 +41,7 @@ export function CustomerShell({
   const { src } = useAvatar(profile?.id, profile?.avatarUrl)
 
   return (
-    <V2Root className="flex min-h-screen max-[820px]:flex-col">
+    <V2Root dark={dark} className="flex min-h-screen max-[820px]:flex-col">
       <CustomerRail
         t={t}
         unread={unread}
@@ -55,6 +59,8 @@ export function CustomerShell({
           onNotificationsChange={onNotificationsChange}
           lang={lang}
           setLang={setLang}
+          dark={dark}
+          setDark={setDark}
         />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>

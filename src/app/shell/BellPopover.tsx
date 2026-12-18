@@ -91,7 +91,7 @@ export function BellPopover({ t, unread, onChange }: { t: TFn; unread: number; o
           {unread > 0 && (
             <span
               data-testid="bell-dot"
-              className="absolute top-2.5 right-2.5 size-2 rounded-full bg-v2-red ring-2 ring-white"
+              className="absolute top-2.5 right-2.5 size-2 rounded-full bg-v2-red ring-2 ring-(--v2-surface)"
             />
           )}
         </button>

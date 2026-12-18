@@ -48,7 +48,7 @@ export function CustomerRail({
           onClick={onNewProject}
           className="flex w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink max-[820px]:w-auto max-[820px]:flex-row max-[820px]:gap-2 max-[820px]:text-[11px]"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-white max-[820px]:size-10">
+          <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-(--v2-onsolid) max-[820px]:size-10">
             <Ico.plus />
           </span>
           {t('nav.newProject')}
@@ -78,7 +78,7 @@ export function CustomerRail({
                 {key === 'notifications' && badge && (
                   <span
                     data-testid="rail-unread-badge"
-                    className="absolute -top-1 left-7 rounded-full border-2 border-v2-surface bg-v2-solid px-[5px] py-1 text-[10px] leading-none font-bold text-white"
+                    className="absolute -top-1 left-7 rounded-full border-2 border-v2-surface bg-v2-solid px-[5px] py-1 text-[10px] leading-none font-bold text-(--v2-onsolid)"
                   >
                     <span aria-hidden="true">{badge}</span>
                     <span className="sr-only">{t('notif.unread', { n: unread })}</span>

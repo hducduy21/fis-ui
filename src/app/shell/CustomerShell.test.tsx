@@ -116,6 +116,19 @@ describe('CustomerHeader', () => {
     expect(setLang).toHaveBeenCalledWith('en')
   })
 
+  it('toggles dark mode via the header button', () => {
+    const setDark = vi.fn()
+    render(
+      <MemoryRouter initialEntries={['/app/dashboard']}>
+        <ChatWidgetProvider>
+          <CustomerHeader t={t} title="Tổng quan" unread={0} onNotificationsChange={vi.fn()} dark={false} setDark={setDark} />
+        </ChatWidgetProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: t('shell.themeDark') }))
+    expect(setDark).toHaveBeenCalledWith(true)
+  })
+
   it('hides the dot without unread', () => {
     renderHeader(0)
     expect(screen.queryByTestId('bell-dot')).toBeNull()

@@ -52,8 +52,10 @@ export function Dialog({
       firstEl.focus()
     }
   }
+  // The portal leaves the themed .v2 root: mirror its dark class.
+  const dark = typeof document !== 'undefined' && document.querySelector('.v2-dark') !== null
   return createPortal(
-    <div className="v2 v2-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={cx('v2 v2-overlay', dark && 'v2-dark')} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"
