@@ -83,9 +83,9 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   return 'dashboard'
 }
 
-function LandingRoute({ lang, setLang, dark }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean }) {
+function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
-  return <LandingPage lang={lang} setLang={setLang} dark={dark} onOpenApp={() => navigate('/login')} />
+  return <LandingPage lang={lang} setLang={setLang} onOpenApp={() => navigate('/login')} />
 }
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -273,7 +273,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} dark={dark} />} />
+        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
         <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
         <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />

@@ -1,0 +1,56 @@
+/* Landing page (UI v2). Everything is scoped under .lp3. */
+.lp3{background:#05070f;color:#f3f4f6;font-family:var(--font-sans);overflow-x:hidden;line-height:1.5}
+.lp3 *{box-sizing:border-box}
+.lp3 a{text-decoration:none;color:#8aa8ff}.lp3 a:hover{color:#dbe5ff}
+.lp3 h1,.lp3 h2,.lp3 h3{font-family:var(--font-display);margin:0}
+.lp3 .w{max-width:1280px;margin:0 auto}
+.lp3 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5c82ff;margin-bottom:14px}
+.lp3 .muted{color:#9ca3af}
+.lp3 .sec-h{font-size:56px;line-height:1.05;font-weight:800;letter-spacing:-.04em}
+.lp3 .row-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:48px}
+.lp3 .row-head p{margin:0;max-width:420px;font-size:17px;line-height:1.5}
+.lp3 .glass{border-radius:22px;padding:26px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.1)}
+.lp3 .light{background:#f4f6fb;color:#111827}
+.lp3 .light a{color:#0a4acc}
+/* nav */
+.lp3-nav{position:sticky;top:0;z-index:30;background:rgba(5,7,15,.7);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
+.lp3-nav nav{max-width:1280px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:24px}
+.lp3-nav .links{display:flex;flex-wrap:wrap;gap:28px;font-size:14px;flex-grow:1;justify-content:center}
+.lp3-nav .links a{color:#d1d5db;min-height:44px;display:inline-flex;align-items:center}
+.lp3-nav .links a:hover{color:#fff}
+/* 3d helpers */
+.p3{transform-style:preserve-3d}
+.f{position:absolute;backface-visibility:hidden}
+.dot{position:absolute;left:0;top:0;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#5c82ff;box-shadow:0 0 10px #2e5cff}
+.phone{transform:rotateX(12deg) rotateY(-24deg) rotateZ(3deg)}
+.mcard{transform:rotateX(14deg) rotateY(-24deg)}
+.ring{transform:rotateX(72deg)}
+.ic{transition:transform .6s cubic-bezier(.2,.8,.2,1);transform:rotateX(-24deg) rotateY(-36deg)}
+.tilt:hover .ic{transform:rotateX(-24deg) rotateY(-216deg)}
+.tilt{transition:transform .4s,box-shadow .4s}
+.tilt:hover{transform:perspective(900px) rotateX(6deg) rotateY(-8deg) translateZ(30px);box-shadow:0 30px 70px rgba(11,95,255,.28)}
+.hero-visual{flex:1 1 520px;min-width:0;height:660px;position:relative;perspective:1400px}
+@keyframes lp-spin{to{transform:rotateY(360deg)}}
+@keyframes lp-float{50%{transform:translateY(-16px)}}
+@keyframes lp-cue{50%{transform:translateY(8px);opacity:.4}}
+@keyframes lp-turn{from{transform:rotateX(16deg) rotateY(-32deg) rotateZ(4deg)}to{transform:rotateX(4deg) rotateY(30deg) rotateZ(-3deg) translateY(90px) scale(.9)}}
+@keyframes lp-mcard{from{transform:rotateX(14deg) rotateY(0)}to{transform:rotateX(14deg) rotateY(360deg)}}
+@keyframes lp-ring{to{transform:rotateX(72deg) rotateZ(360deg)}}
+@keyframes lp-marquee{to{transform:translateX(-50%)}}
+@keyframes lp-rise{from{opacity:0;transform:perspective(1100px) rotateX(32deg) translateY(90px) scale(.94)}}
+@keyframes lp-flip{from{opacity:0;transform:perspective(1000px) rotateY(75deg) translateZ(-140px)}}
+@keyframes lp-flat{from{opacity:.15;transform:perspective(1400px) rotateX(52deg) translateY(180px) scale(.86)}}
+.lp3 .globe-in{animation:lp-spin 36s linear infinite}
+.lp3 .bob{animation:lp-float 6s ease-in-out infinite}
+.lp3 .marq{animation:lp-marquee 40s linear infinite}
+.lp3 .ring{animation:lp-ring 26s linear infinite}
+.lp3 .cue{animation:lp-cue 1.8s ease-in-out infinite}
+.lp3 .mcard{animation:lp-mcard 14s linear infinite}
+@supports (animation-timeline:view()){
+.lp3 .phone{animation:lp-turn linear both;animation-timeline:scroll(root);animation-range:0 900px}
+.lp3 .rv{animation:lp-rise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+.lp3 .fl{animation:lp-flip linear both;animation-timeline:view();animation-range:entry 0% cover 35%}
+.lp3 .wall{animation:lp-flat linear both;animation-timeline:view();animation-range:entry 0% cover 45%}
+}
+@media (prefers-reduced-motion:reduce){.lp3 *{animation:none!important;transition:none!important}}
+@media (max-width:820px){.lp3 .hero-visual{height:520px;transform:scale(.8)}.lp3 .sec-h{font-size:clamp(30px,8vw,44px)}.lp3 .big-h{font-size:clamp(40px,11vw,64px)!important}}
