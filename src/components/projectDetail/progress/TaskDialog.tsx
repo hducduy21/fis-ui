@@ -1,6 +1,7 @@
 import type { ProgressEpic, ProgressTask } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { ActionDialog, secondaryButton } from '../../changeRequests/ActionDialog'
+import { CrLabel } from './CrLabel'
 
 interface Props {
   task: ProgressTask
@@ -34,6 +35,12 @@ export function TaskDialog({ task, epics, onClose, t }: Props) {
             ),
         )}
       </dl>
+      {task.crCode && (
+        <div className="text-[13.5px]">
+          <span className="mr-2 text-(--app-ink2)">{t('progressView.crLabel')}</span>
+          <CrLabel code={task.crCode} t={t} onNavigate={onClose} />
+        </div>
+      )}
       {task.status === 'BLOCKED' && task.blockedReason && (
         <Section title={t('progressView.blockedReason')} text={task.blockedReason} />
       )}

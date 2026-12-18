@@ -195,7 +195,9 @@ export function AdminProgressUpload({ project, onUploaded, t }: Props) {
           </ActionDialog>
         )}
       </Card>
-      {progress && <ProgressView progress={progress} t={t} />}
+      {progress && (
+        <ProgressView progress={progress} base={`/admin/projects/${project.id}`} t={t} />
+      )}
     </div>
   )
 }

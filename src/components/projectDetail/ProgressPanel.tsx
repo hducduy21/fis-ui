@@ -48,7 +48,7 @@ export function ProgressPanel({ projectId, t }: { projectId: string; t: TFn }) {
           date: formatUiDate(parseServerDate(data.progress.uploadedAt), t),
         })}
       </p>
-      <ProgressView progress={data.progress} t={t} />
+      <ProgressView progress={data.progress} base={`/app/projects/${projectId}`} t={t} />
     </div>
   )
 }
