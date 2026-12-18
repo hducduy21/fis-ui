@@ -10,6 +10,7 @@ import { AppendixGeneration } from '../../changeRequests/AppendixGeneration'
 import { AppendixIdentity } from '../../changeRequests/AppendixIdentity'
 import { AppendixOrivoSign } from '../../changeRequests/AppendixOrivoSign'
 import { AppendixSection } from '../../changeRequests/AppendixSection'
+import { AppendixSignSuccess } from '../../changeRequests/AppendixSignSuccess'
 import { AppendixSigning } from '../../changeRequests/AppendixSigning'
 import { LoadError } from '../../LoadError'
 import { Card } from '../../shared'
@@ -31,6 +32,8 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
     cr: ChangeRequestDetail
   } | null>(null)
   const [failure, setFailure] = useState('')
+  // BUG-127: success panel in place of the signing form once the owner signed here.
+  const [signed, setSigned] = useState(false)
   const latest = updated && updated.base === data ? updated.cr : data
   const cr = latest?.id === crId ? latest : null
 
@@ -125,9 +128,17 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           cr={cr}
           t={t}
           aside={
-            area === 'app' && allowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
-              ? (viewable) => <AppendixSigning viewable={viewable} {...actions} />
-              : undefined
+            area === 'app' && signed
+              ? () => <AppendixSignSuccess cr={cr} t={t} />
+              : area === 'app' && allowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+                ? (viewable) => (
+                    <AppendixSigning
+                      viewable={viewable}
+                      {...actions}
+                      onSigned={() => setSigned(true)}
+                    />
+                  )
+                : undefined
           }
         />
       ) : null}

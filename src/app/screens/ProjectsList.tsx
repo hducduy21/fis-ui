@@ -22,7 +22,7 @@ import {
   STAGE_TONE,
 } from '../../data/projectNextAction'
 import type { ProjectFilter } from '../../data/projectNextAction'
-import { stageFromStep } from '../../data/projectStep'
+import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
 
@@ -65,10 +65,10 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
         ) : (
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <ProgressBar value={p.progress} label={`${p.name} ${p.progress}%`} />
+              <ProgressBar value={displayProgress(p)} label={`${p.name} ${displayProgress(p)}%`} />
             </div>
             <span className="w-9 text-right text-v2-sm font-semibold tabular-nums">
-              {p.progress}%
+              {displayProgress(p)}%
             </span>
           </div>
         )}

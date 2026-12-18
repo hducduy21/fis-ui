@@ -194,7 +194,8 @@ export function SignerInfoPanel({
         </Select>
         {textField('idNumber', {
           autoComplete: 'off',
-          hint: t(`contractView.idHint.${form.idType}`),
+          // BUG-122: the CCCD rule hint is hidden; its validation and error message stay.
+          hint: form.idType === 'CCCD' ? undefined : t(`contractView.idHint.${form.idType}`),
         })}
       </div>
       <div className={fieldGrid}>

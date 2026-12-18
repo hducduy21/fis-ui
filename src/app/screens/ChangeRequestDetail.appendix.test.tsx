@@ -212,6 +212,10 @@ describe('owner signs the appendix (US-28)', () => {
       t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
     )
     expect(screen.queryByRole('checkbox')).toBeNull()
+    // BUG-127: a success state replaces the signing form.
+    expect(screen.getByTestId('appendix-sign-success').textContent).toContain(
+      t('cr.sign.successTitle'),
+    )
   })
 
   it.each([

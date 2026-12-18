@@ -142,21 +142,65 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return ''
   }
 
-  /** Client checks shown under their field, like the server `fieldErrors`. */
+  /**
+   * Client checks per field (required and format), shown under the field like the server
+   * `fieldErrors` and marked `aria-invalid` (BUG-125). Keys follow the DOM order of the step so the
+   * first one gets the focus. `entityUserPosition` has its own inline error and is not listed here.
+   */
   function invalidFields(s: Step): Record<string, string> {
     const out: Record<string, string> = {}
-    if (s === 0 && entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
-    if (s === 1 && !name.trim()) out.name = t('projectErrors.field.name')
-    if (s === 1 && Number.isNaN(parseMoneyInput(budget, currency)))
-      out.budget = t(invalidAmountKey(currency))
+    if (s === 0) {
+      if (!entityType) out.entityType = t('projectErrors.field.entityType')
+      else {
+        if (!entityName.trim()) out.entityName = t('projectErrors.field.entityName')
+        if (!entityPhone.trim()) out.entityPhone = t('newp_extra.errorEntityPhone')
+        else if (!isValidPhone(entityPhone)) out.entityPhone = t('common.invalidPhone')
+        if (entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
+      }
+    }
+    if (s === 1) {
+      if (!name.trim()) out.name = t('projectErrors.field.name')
+      if (!desc.trim()) out.description = t('projectErrors.field.description')
+      if (!timeline) out.timeline = t('projectErrors.field.timeline')
+      if (!type) out.type = t('projectErrors.field.type')
+      const amount = parseMoneyInput(budget, currency)
+      if (Number.isNaN(amount)) out.budget = t(invalidAmountKey(currency))
+      // BUG-124: the server limit (openapi: max 9,999,999,999.99) is checked here, not at submit.
+      else if (isBudgetOutOfRange(amount))
+        out.budget = t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })
+    }
     return out
+  }
+
+  /** Focus target of a field: its input, the position input, or the first option of a card group. */
+  function focusField(field: string) {
+    const el =
+      document.getElementById(`newp-${field}`) ??
+      (field === 'entityUserPosition' ? document.getElementById('entity-position') : null) ??
+      document.querySelector<HTMLElement>(`[aria-labelledby="newp-label-${field}"] button`)
+    el?.focus()
   }
 
   function goNext() {
     const invalid = invalidFields(step)
-    if (Object.keys(invalid).length > 0) setServerErrors((prev) => ({ ...prev, ...invalid }))
-    const err = validateStep(step) || (Object.keys(invalid).length > 0 ? t('projectErrors.summary') : '')
-    if (err) { setStepError(err); return }
+    const keys = Object.keys(invalid)
+    const positionBad = step === 0 && !!entityType && isEntityPositionTooLong(entityUserPosition)
+    if (keys.length > 0) setServerErrors((prev) => ({ ...prev, ...invalid }))
+    const err = validateStep(step) || (keys.length > 0 ? t('projectErrors.summary') : '')
+    if (err) {
+      setStepError(err)
+      // BUG-125: focus the first invalid field in DOM order (the position input sits after the name).
+      const order = keys.filter((k) => k !== 'entityType' && k !== 'entityName')
+      const first = keys.includes('entityType')
+        ? 'entityType'
+        : keys.includes('entityName')
+          ? 'entityName'
+          : positionBad
+            ? 'entityUserPosition'
+            : order[0]
+      if (first) focusField(first)
+      return
+    }
     setStepError('')
     setStep((s) => (s + 1) as Step)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -182,7 +226,14 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   async function handleSubmit() {
     const err = validateStep(3)
     if (err) { setStepError(err); return }
-    if (isBudgetOutOfRange(parseMoneyInput(budget, currency))) { setStepError(t('newp_extra.budgetOutOfRange', { max: BUDGET_MAX.toLocaleString('en-US') })); return }
+    const budgetError = invalidFields(1).budget
+    if (budgetError) {
+      // Safety net: step 2 normally blocks this; go back to the budget field.
+      setServerErrors((prev) => ({ ...prev, budget: budgetError }))
+      setStepError(t('projectErrors.summary'))
+      setStep(1)
+      return
+    }
     if (!name || !desc || !type) { setError(t('newp_extra.errorMissingRequired')); return }
     setSubmitting(true)
     setError('')

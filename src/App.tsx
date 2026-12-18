@@ -27,7 +27,7 @@ import { CustomerShell } from './app/shell/CustomerShell'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
-import { ProtectedRoute, AdminRoute, ZoneFallback } from './auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, CustomerRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
@@ -280,7 +280,7 @@ export default function App() {
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
-        <Route path="/app/*" element={<ProtectedRoute><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></ProtectedRoute>} />
+        <Route path="/app/*" element={<CustomerRoute t={makeT(lang)}><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></CustomerRoute>} />
         <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -3,7 +3,7 @@ import type { TFn } from '../../../data/i18n'
 import { formatMoney } from '../../../data/money'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { signedContracts } from '../../../data/projectBanner'
-import { stageFromStep, stepLabel, addsToStageLabel } from '../../../data/projectStep'
+import { displayProgress, stageFromStep, stepLabel, addsToStageLabel } from '../../../data/projectStep'
 import { stageIndex } from '../../../data/utils'
 import { Avatar, ProgressBar, Stepper } from '../../ui'
 
@@ -55,10 +55,10 @@ export function StageCard({
         ) : (
           <div className="min-w-[150px] flex-[0_1_170px]">
             <div className="text-[30px] leading-[1.1] font-bold tracking-[-0.03em] text-(--v2-bluetext)">
-              {Math.round(p.progress)}%
+              {Math.round(displayProgress(p))}%
             </div>
             <div className="mt-2.5">
-              <ProgressBar value={p.progress} label={t('dashboard.progress')} />
+              <ProgressBar value={displayProgress(p)} label={t('dashboard.progress')} />
             </div>
             {active && addsToStageLabel(p.step) && (
               <div className="mt-2 text-[13px] font-semibold">{stepLabel(p.step, t)}</div>

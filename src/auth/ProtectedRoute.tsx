@@ -87,6 +87,22 @@ export function AdminRoute({ t, children }: { t: TFn; children: ReactNode }) {
 }
 
 /**
+ * BUG-102 / TC-US11-029: customer routes (`/app/*`) show the access-denied page to a signed-in
+ * ADMIN (no customer shell, no API call, no redirect). Non-admins behave as with `ProtectedRoute`.
+ */
+export function CustomerRoute({ t, children }: { t: TFn; children: ReactNode }) {
+  const gate = useSessionGate()
+  const { session } = useAuth()
+  const location = useLocation()
+  if (gate === 'login' || !session) {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
+  if (gate === 'refreshing') return <SessionCheck />
+  if (session.role === 'ADMIN') return <AccessDenied t={t} standalone />
+  return <>{children}</>
+}
+
+/**
  * Fallback for unknown paths inside a zone (`/app/*`, `/admin/*`). The target is absolute:
  * a relative `to="dashboard"` inside a splat route resolves against the unmatched rest of the
  * URL, so `/app/admin` became `/app/admin/dashboard`, `/app/admin/dashboard/dashboard`, ...

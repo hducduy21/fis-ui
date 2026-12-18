@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
-import type { ProjectSummaryResponse } from '../../api/types'
+import type { InvoiceStatsResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { currencyOf, formatMoney, sumByCurrency } from '../../data/money'
-import { ownPaid } from '../../data/projectBalance'
+import { currencyOf, currencyRows, formatMoney } from '../../data/money'
 import { ProgressBar } from '../ui'
 
 interface Row {
@@ -11,20 +10,34 @@ interface Row {
   total: number
 }
 
-/** Paid vs. total value per currency; amounts of different currencies are never added (VND first). */
-function paymentRows(projects: ProjectSummaryResponse[]): Row[] {
-  const priced = projects.filter((p) => p.status !== 'CANCELLED')
-  const totals = new Map(sumByCurrency(priced, (p) => p.price ?? 0))
-  return sumByCurrency(priced, ownPaid).map(([currency, paid]) => ({
+/**
+ * BUG-107: the paid amount is `GET /api/invoices/stats` `byCurrency[c].totalPaid`, the same source
+ * as the Payments page, so both screens show the same figures. The "of" total is paid + upcoming
+ * (what has been invoiced); amounts of different currencies are never added (VND first).
+ */
+function paymentRows(stats: InvoiceStatsResponse | null | undefined): Row[] {
+  const paid = new Map(currencyRows(stats?.byCurrency, (c) => c.totalPaid))
+  const upcoming = new Map(currencyRows(stats?.byCurrency, (c) => c.upcomingAmount))
+  return [...paid].map(([currency, amount]) => ({
     currency,
-    paid,
-    total: totals.get(currency) ?? 0,
+    paid: amount,
+    total: amount + (upcoming.get(currency) ?? 0),
   }))
 }
 
-/** "Paid" card: one block per currency (VND, USD, ...) from the project list already loaded. */
-export function PaymentTotals({ t, projects }: { t: TFn; projects: ProjectSummaryResponse[] }) {
-  const rows = paymentRows(projects)
+/** "Paid" card: one block per currency (VND, USD, ...) from the invoice stats. */
+export function PaymentTotals({
+  t,
+  stats,
+  failed = false,
+  onRetry,
+}: {
+  t: TFn
+  stats: InvoiceStatsResponse | null
+  failed?: boolean
+  onRetry?: () => void
+}) {
+  const rows = paymentRows(stats)
   return (
     <section aria-labelledby="dash-paid" className="v2-card v2-card-pad">
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -38,6 +51,16 @@ export function PaymentTotals({ t, projects }: { t: TFn; projects: ProjectSummar
           {t('common.details')}
         </Link>
       </div>
+      {failed && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 text-(--v2-ink2)">
+          <span>{t('dashboard.loadError')}</span>
+          {onRetry && (
+            <button type="button" className="v2-btn v2-btn-secondary" onClick={onRetry}>
+              {t('common.retry')}
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-5">
         {rows.map((r, i) => (
           <div key={r.currency} className={i > 0 ? 'border-t border-(--v2-line) pt-4' : ''}>

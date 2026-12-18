@@ -3,6 +3,7 @@ import type { ProjectStep } from '../api/types'
 import { makeT } from './i18n'
 import {
   addsToStageLabel,
+  displayProgress,
   canAdvanceStage,
   canDecidePrice,
   canGenerateContract,
@@ -120,5 +121,13 @@ describe('labels', () => {
 
   it('falls back to the raw value for an unknown step', () => {
     expect(stepLabel('BUILD_SOMETHING', makeT('en'))).toBe('BUILD_SOMETHING')
+  })
+})
+
+describe('displayProgress (BUG-134)', () => {
+  it('shows 100 for COMPLETED whatever the stored value, else the stored value', () => {
+    expect(displayProgress({ status: 'COMPLETED', progress: 75 })).toBe(100)
+    expect(displayProgress({ status: 'ACTIVE', progress: 75 })).toBe(75)
+    expect(displayProgress({ status: 'CANCELLED', progress: 30 })).toBe(30)
   })
 })

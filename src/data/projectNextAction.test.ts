@@ -58,3 +58,16 @@ describe('filters', () => {
     expect(filterProjects(list, 'all')).toHaveLength(counts.all)
   })
 })
+
+describe('handed-over filter (BUG-110)', () => {
+  const list = [
+    { status: 'COMPLETED' as const, step: 'HANDOVER' as const },
+    { status: 'COMPLETED' as const, step: 'BUILD' as const },
+    { status: 'COMPLETED' as const, step: 'CONFIRM_PRICE_ESTIMATING' as const },
+    { status: 'ACTIVE' as const, step: 'HANDOVER' as const },
+  ]
+  it('lists only COMPLETED projects at the HANDOVER stage, counts consistent', () => {
+    expect(filterProjects(list, 'done')).toEqual([list[0]])
+    expect(filterCounts(list)).toEqual({ all: 4, active: 1, done: 1 })
+  })
+})

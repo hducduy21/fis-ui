@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../api/types'
@@ -12,6 +12,7 @@ import { PdfViewer } from '../PdfViewer'
 import { Card, Pill, Stepper, type PillTone } from '../ui'
 import { AppendixGeneration } from './AppendixGeneration'
 import { AppendixSignedInfo } from './AppendixSignedInfo'
+import { AppendixSignSuccess } from './AppendixSignSuccess'
 import { AppendixSigning } from './AppendixSigning'
 import { ChangeRequestAttachments } from './ChangeRequestAttachments'
 import { CustomerPriceReview } from './CustomerPriceReview'
@@ -55,6 +56,8 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
 /** Customer view of a change request (UI v2): header, stepper, state panel and summary cards. */
 export function CustomerCrView(props: Props) {
   const { cr, t, actionsAllowed, embedded } = props
+  // BUG-127: the signing card is replaced by a success panel once the owner signed in this view.
+  const [signedId, setSignedId] = useState<string | null>(null)
   const Title = 'h2'
   const pill = pillOf(cr, t)
   const stage = stageIndex(stageFromStep(cr.step))
@@ -139,6 +142,8 @@ export function CustomerCrView(props: Props) {
       t={t}
       actions={props.actions}
       signing={signing}
+      justSigned={signedId === cr.id}
+      onSigned={() => setSignedId(cr.id)}
       top={top}
       cost={cost}
       rest={rest}
@@ -220,6 +225,8 @@ function AppendixLayout({
   t,
   actions,
   signing,
+  justSigned,
+  onSigned,
   top,
   cost,
   rest,
@@ -228,6 +235,8 @@ function AppendixLayout({
   t: TFn
   actions: Omit<CrActionProps, 'cr'>
   signing: boolean
+  justSigned: boolean
+  onSigned: () => void
   top: ReactNode
   cost: ReactNode
   rest: ReactNode
@@ -268,7 +277,11 @@ function AppendixLayout({
         </Card>
       </div>
       <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
-        {signing ? (
+        {justSigned ? (
+          <Card padded>
+            <AppendixSignSuccess cr={cr} t={t} />
+          </Card>
+        ) : signing ? (
           <Card padded>
             <h2 className={`${H2} mb-4`}>{t('cr.sign.title')}</h2>
             <dl className="v2-num m-0 mb-5 border-b border-v2-line pb-3">
@@ -285,7 +298,12 @@ function AppendixLayout({
                 </dd>
               </div>
             </dl>
-            <AppendixSigning cr={cr} {...actions} viewable={pdf.status === 'ready'} />
+            <AppendixSigning
+              cr={cr}
+              {...actions}
+              viewable={pdf.status === 'ready'}
+              onSigned={onSigned}
+            />
           </Card>
         ) : (
           cost

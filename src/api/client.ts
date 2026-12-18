@@ -141,7 +141,14 @@ apiClient.interceptors.response.use(
       const newToken = await refreshAccessToken()
       if (newToken) {
         original.headers.Authorization = `Bearer ${newToken}`
-        return apiClient(original)
+        try {
+          return await apiClient(original)
+        } catch (retryError) {
+          // BUG-132: the fresh token was refused too -> the session is unusable; end it once
+          // (the retry has `_retry`, so this cannot loop).
+          if (axios.isAxiosError(retryError) && retryError.response?.status === 401) forceLogout()
+          throw retryError
+        }
       }
     }
     return Promise.reject(error)

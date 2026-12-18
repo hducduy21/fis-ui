@@ -1,5 +1,6 @@
 import type { ProjectStatus, ProjectStep, ProjectStage } from '../api/types'
 import type { PillTone } from '../components/ui'
+import { stageFromStep } from './projectStep'
 
 /** Fixed step -> i18n key map for the "next action" column of the projects list (US-76, G14). */
 const NEXT_ACTION_KEY: Record<ProjectStep, string> = {
@@ -48,16 +49,24 @@ export const STAGE_TONE: Record<ProjectStage, PillTone> = {
 
 export type ProjectFilter = 'all' | 'active' | 'done'
 
-export function filterProjects<T extends { status: ProjectStatus }>(
-  list: T[],
-  filter: ProjectFilter,
-): T[] {
+type Filterable = { status: ProjectStatus; step?: ProjectStep }
+
+/**
+ * BUG-110: "Handed over" is a COMPLETED project that really reached the HANDOVER stage (step
+ * prefix, US-67). COMPLETED rows left on a BUILD/CONFIRM step (bad data) are not handed over.
+ * A row without `step` is judged by its status alone.
+ */
+export function isHandedOver(p: Filterable): boolean {
+  return p.status === 'COMPLETED' && (p.step === undefined || stageFromStep(p.step) === 'HANDOVER')
+}
+
+export function filterProjects<T extends Filterable>(list: T[], filter: ProjectFilter): T[] {
   if (filter === 'active') return list.filter((p) => p.status === 'ACTIVE')
-  if (filter === 'done') return list.filter((p) => p.status === 'COMPLETED')
+  if (filter === 'done') return list.filter(isHandedOver)
   return list
 }
 
-export function filterCounts(list: { status: ProjectStatus }[]): Record<ProjectFilter, number> {
+export function filterCounts(list: Filterable[]): Record<ProjectFilter, number> {
   return {
     all: list.length,
     active: filterProjects(list, 'active').length,

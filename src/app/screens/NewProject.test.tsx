@@ -192,18 +192,23 @@ describe('ScreenNewProject currency', () => {
     expect(screen.getByPlaceholderText(t('newp_extra.descPh')).getAttribute('maxlength')).toBe('10000')
   })
 
-  it('rejects a budget above DECIMAL(12,2) before sending', () => {
-    fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
-    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
-    click(t('newp_extra.timelines.URGENT.l'))
-    click(t('newp.types.website.l'))
-    type(screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') }), '99999999999')
+  it('blocks step 2 inline for a budget above 9,999,999,999.99 (BUG-124)', () => {
+    const budget = openBudget()
+    type(budget, '99999999999')
     click(t('common.continue'))
-    click(t('newp_extra.skipStep'))
-    click(t('newp_extra.contracts.FIXED_PRICE.l'))
-    click(t('newp_extra.placeOrder'))
+    const message = t('newp_extra.budgetOutOfRange', { max: '9,999,999,999.99' })
+    expect(document.getElementById('newp-err-budget')?.textContent).toBe(message)
+    expect(budget.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(budget)
+    expect(screen.queryByText(t('newp_extra.skipStep'))).toBeNull()
     expect(projectsApi.create).not.toHaveBeenCalled()
+  })
+
+  it('accepts the maximum budget', () => {
+    const budget = openBudget()
+    type(budget, '9.999.999.999')
+    click(t('common.continue'))
+    expect(screen.getByText(t('newp_extra.skipStep'))).toBeTruthy()
   })
 })
 
@@ -387,5 +392,55 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     click(t('common.continue'))
     click(t('newp_extra.skipStep'))
     expect(screen.getAllByText(t('newProject.comingSoon'))).toHaveLength(2)
+  })
+})
+
+describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+  })
+  afterEach(cleanup)
+
+  function renderWizard() {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+  }
+
+  it('step 1 focuses the first invalid field and marks the empty name and phone', () => {
+    renderWizard()
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    click(t('common.continue'))
+    const name = screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`))
+    const phone = screen.getByPlaceholderText('901 234 567')
+    expect(document.activeElement).toBe(name)
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(phone.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('step 2 focuses the name and also marks a whitespace-only description', () => {
+    fillEntity('')
+    const name = screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio')
+    const desc = screen.getByPlaceholderText(t('newp_extra.descPh'))
+    type(desc, '   ')
+    click(t('common.continue'))
+    expect(document.activeElement).toBe(name)
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(desc.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById('newp-err-description')).toBeTruthy()
+  })
+
+  it('step 2 focuses the first option of the timeline group when only that is missing', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp.types.website.l'))
+    click(t('common.continue'))
+    expect(document.activeElement).toBe(
+      document.querySelector('[aria-labelledby="newp-label-timeline"] button'),
+    )
   })
 })

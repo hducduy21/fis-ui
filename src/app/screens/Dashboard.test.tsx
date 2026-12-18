@@ -41,11 +41,23 @@ const vnd = make({
   step: 'REQUIREMENT_ANALYSIS',
 })
 
+const stats = {
+  totalPaid: 1200000,
+  upcomingAmount: 800000,
+  totalInvoices: 3,
+  upcomingCount: 1,
+  byCurrency: {
+    VND: { totalPaid: 1200000, upcomingAmount: 800000 },
+    USD: { totalPaid: 2000, upcomingAmount: 500 },
+  },
+}
+
 function mockApi(projects: ProjectSummaryResponse[], notifications: NotificationResponse[] = []) {
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
     const ok = (data: unknown) => Promise.resolve({ data: { success: true, message: '', data } })
     if (url === '/api/projects') return ok(projects)
     if (url === '/api/notifications') return ok(notifications)
+    if (url === '/api/invoices/stats') return ok(stats)
     return Promise.reject({ response: { status: 404, data: { message: `404 ${url}` } } })
   })
 }
@@ -73,17 +85,17 @@ describe('ScreenDashboard', () => {
     renderDashboard()
 
     await screen.findByRole('heading', { name: 'Shop' })
-    expect(requestedUrls().sort()).toEqual(['/api/notifications', '/api/projects'])
+    expect(requestedUrls().sort()).toEqual(['/api/invoices/stats', '/api/notifications', '/api/projects'])
   })
 
-  it('shows VND and USD paid totals separately', async () => {
+  it('shows VND and USD paid totals from the invoice stats, as the Payments page does (BUG-107)', async () => {
     mockApi([usd, vnd])
     renderDashboard()
 
-    await screen.findByText('1.000.000 VND')
-    expect(screen.getByText('500,00 USD')).toBeTruthy()
+    await screen.findByText('1.200.000 VND')
+    expect(screen.getByText('2.000,00 USD')).toBeTruthy()
     expect(screen.getByText('trên 2.000.000 VND')).toBeTruthy()
-    expect(screen.getByText('trên 1.000,00 USD')).toBeTruthy()
+    expect(screen.getByText('trên 2.500,00 USD')).toBeTruthy()
   })
 
   it('lists other projects with a link to each', async () => {

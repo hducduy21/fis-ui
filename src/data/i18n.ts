@@ -1448,6 +1448,11 @@ const APP_I18N = {
       sign: {
         title: 'Sign the appendix',
         agree: 'I agree to the terms of this appendix.',
+        successTitle: 'You have signed the appendix',
+        successNext:
+          'Next, the team verifies your identity and countersigns. After that you can pay the deposit of {amount}.',
+        successNextNoAmount:
+          'Next, the team verifies your identity and countersigns. After that you can pay the deposit.',
         errors: {
           INVALID_SIGNATURE: 'The signature or the agreement was not accepted. Draw it again and tick the box.',
           INVALID_SIGN_PLACE: 'This place of signing cannot be used.',
@@ -1491,7 +1496,7 @@ const APP_I18N = {
         filesHint: 'Up to 10 files, PNG, JPEG or PDF, 20 MB each.',
         remove: 'Remove',
         removeFile: 'Remove {name}',
-        pickRejected: 'Those files were not added. Choose again, or dismiss to continue without them.',
+        pickRejected: 'Some files were not added. The other files were kept.',
         dismissPick: 'Dismiss',
         cancel: 'Cancel',
         submit: 'Send request',
@@ -3098,6 +3103,11 @@ const APP_I18N = {
       sign: {
         title: 'Ký phụ lục',
         agree: 'Tôi đồng ý với các điều khoản của phụ lục này.',
+        successTitle: 'Bạn đã ký phụ lục',
+        successNext:
+          'Bước tiếp theo: đội ngũ xác minh danh tính và ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc {amount}.',
+        successNextNoAmount:
+          'Bước tiếp theo: đội ngũ xác minh danh tính và ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc.',
         errors: {
           INVALID_SIGNATURE: 'Chữ ký hoặc xác nhận đồng ý không hợp lệ. Hãy vẽ lại và đánh dấu ô đồng ý.',
           INVALID_SIGN_PLACE: 'Không thể sử dụng nơi ký này.',
@@ -3141,7 +3151,7 @@ const APP_I18N = {
         filesHint: 'Tối đa 10 tệp PNG, JPEG hoặc PDF, mỗi tệp 20 MB.',
         remove: 'Xoá',
         removeFile: 'Xoá {name}',
-        pickRejected: 'Các tệp vừa chọn chưa được thêm. Hãy chọn lại, hoặc bỏ qua để gửi mà không kèm chúng.',
+        pickRejected: 'Một số tệp chưa được thêm. Các tệp hợp lệ khác vẫn được giữ.',
         dismissPick: 'Bỏ qua',
         cancel: 'Huỷ',
         submit: 'Gửi yêu cầu',

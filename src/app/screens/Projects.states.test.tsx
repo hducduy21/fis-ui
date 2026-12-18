@@ -26,7 +26,7 @@ vi.mock('../../components/ChatWidgetContext', () => ({
 const t = makeT('en')
 const ok = <T,>(data: T) => ({ success: true, message: '', data })
 
-function renderStatus(status: ProjectStatus) {
+function renderStatus(status: ProjectStatus, progress = 100) {
   vi.mocked(projectsApi.get).mockResolvedValue(
     ok({
       id: 'p1',
@@ -37,7 +37,7 @@ function renderStatus(status: ProjectStatus) {
       type: 'WEBSITE',
       price: 1000,
       paid: 1000,
-      progress: 100,
+      progress,
       developmentDays: 30,
     } as ProjectDetailResponse),
   )
@@ -97,6 +97,14 @@ describe('project detail finished states (US-91)', () => {
     const stage = screen.getByRole('region', { name: t('dash.currentStage') })
     expect(within(stage).getByRole('progressbar')).toBeTruthy()
     expect(screen.getByRole('button', { name: t('common.messageTeam') })).toBeTruthy()
+  })
+
+  it('COMPLETED shows 100% even when the API progress is stale (BUG-134)', async () => {
+    renderStatus('COMPLETED', 75)
+    await screen.findByTestId('status-banner')
+    const stage = screen.getByRole('region', { name: t('dash.currentStage') })
+    expect(within(stage).getByText('100%')).toBeTruthy()
+    expect(within(stage).queryByText('75%')).toBeNull()
   })
 
   it('shows an inline error with retry when the project fails to load', async () => {

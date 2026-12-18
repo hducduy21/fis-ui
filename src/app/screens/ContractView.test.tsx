@@ -128,6 +128,14 @@ describe('ScreenContractView', () => {
     expect(edit.className).toContain('min-h-11')
   })
 
+  it('hides the CCCD rule hint but keeps its validation (BUG-122)', async () => {
+    renderView()
+    await screen.findByRole('button', { name: t('sign.updateAndSign') })
+    expect(screen.queryByText(t('contractView.idHint.CCCD'))).toBeNull()
+    fireEvent.change(input('idNumber'), { target: { value: '123' } })
+    expect(screen.getByText(t('contractView.error.cccd'))).toBeTruthy()
+  })
+
   it('enables Regenerate only when valid, then tracks edits made afterwards', async () => {
     vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(detail(true))
     vi.mocked(projectsApi.regenerateContract).mockResolvedValue(detail(true))

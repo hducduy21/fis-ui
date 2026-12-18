@@ -43,30 +43,39 @@ describe('ChangeRequestForm', () => {
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 
-  it('rejects a wrong file type and can remove a chosen file', () => {
+  it('rejects a wrong file type with its own message and can remove a chosen file', () => {
     pick(png)
     pick(new File(['x'], 'a.txt', { type: 'text/plain' }))
-    expect(screen.getByRole('alert').textContent).toBe(t('cr.errors.INVALID_FILE_TYPE'))
-    expect(screen.queryByText('a.txt')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain(t('cr.errors.INVALID_FILE_TYPE'))
+    expect(screen.getByRole('alert').textContent).toContain('a.txt')
+    expect(screen.getByText('shot.png')).toBeTruthy()
     fireEvent.click(
       screen.getByRole('button', { name: t('cr.form.removeFile', { name: 'shot.png' }) }),
     )
     expect(screen.queryByText('shot.png')).toBeNull()
   })
 
-  it('blocks sending after a rejected pick until it is dismissed (BUG-088)', async () => {
+  it('keeps the valid files of a pick and lists a message per refused file (BUG-118)', async () => {
     fill()
-    pick(
-      ...Array.from({ length: 11 }, (_, i) => new File(['x'], `${i}.png`, { type: 'image/png' })),
-    )
-    submit()
-    submit()
-    expect(apiClient.post).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert').textContent).toBe(t('cr.errors.TOO_MANY_FILES'))
-    fireEvent.click(screen.getByRole('button', { name: t('cr.form.dismissPick') }))
-    expect(screen.queryByRole('alert')).toBeNull()
+    const big = new File(['x'], 'big.png', { type: 'image/png' })
+    Object.defineProperty(big, 'size', { value: 20 * 1024 * 1024 + 1 })
+    pick(png, new File(['x'], 'bad.exe', { type: 'application/x-msdownload' }), big)
+    expect(screen.getByText('shot.png')).toBeTruthy()
+    const alert = screen.getByRole('alert').textContent ?? ''
+    expect(alert).toContain(`bad.exe: ${t('cr.errors.INVALID_FILE_TYPE')}`)
+    expect(alert).toContain(`big.png: ${t('cr.errors.FILE_TOO_LARGE')}`)
     submit()
     await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    const form = vi.mocked(apiClient.post).mock.calls[0][1] as FormData
+    expect((form.getAll('files') as File[]).map((f) => f.name)).toEqual(['shot.png'])
+  })
+
+  it('accepts files up to the limit and refuses the rest one by one', () => {
+    pick(...Array.from({ length: 11 }, (_, i) => new File(['x'], `${i}.png`, { type: 'image/png' })))
+    expect(screen.getByRole('alert').textContent).toContain(`10.png: ${t('cr.errors.TOO_MANY_FILES')}`)
+    expect(screen.getByText('9.png')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t('cr.form.dismissPick') }))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('posts the multipart parts and reports the new id', async () => {

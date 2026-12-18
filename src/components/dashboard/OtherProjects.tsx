@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { ProjectSummaryResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
-import { stageFromStep } from '../../data/projectStep'
+import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel, stageIndex } from '../../data/utils'
 import { Pill, ProgressBar, type PillTone } from '../ui'
 
@@ -46,12 +46,12 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                 <span className="flex flex-[0_1_150px] items-center gap-2.5">
                   <span className="flex-1">
                     <ProgressBar
-                      value={p.progress}
+                      value={displayProgress(p)}
                       label={`${p.name}: ${t('dashboard.progress')}`}
                     />
                   </span>
                   <span className="w-9 text-right text-[13px] font-semibold tabular-nums">
-                    {Math.round(p.progress)}%
+                    {Math.round(displayProgress(p))}%
                   </span>
                 </span>
                 <span className="flex-[0_0_130px] text-right tabular-nums">

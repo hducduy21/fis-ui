@@ -4,11 +4,12 @@ import {
   CR_DESCRIPTION_MAX,
   CR_FILE_ACCEPT,
   CR_TITLE_MAX,
-  changeRequestFilesError,
+  splitPickedFiles,
   changeRequestSubmitErrors,
   textLength,
   validateChangeRequestText,
   type ChangeRequestSubmitErrors,
+  type RejectedFile,
 } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
 import { Button, Card, Input, Textarea } from '../ui'
@@ -28,19 +29,18 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
   const [errors, setErrors] = useState<ChangeRequestSubmitErrors>({})
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
-  // A rejected pick blocks sending until it is resolved, so files are never dropped unnoticed (BUG-088).
-  const [pickError, setPickError] = useState<string | null>(null)
+  // Files refused by a pick, listed per file; the valid ones of the same pick are kept (BUG-118).
+  const [rejected, setRejected] = useState<RejectedFile[]>([])
   const inFlight = useRef(false)
   const filesInput = useRef<HTMLInputElement>(null)
-  const filesError = pickError ?? errors.files
+  const filesError = errors.files
 
   function addFiles(list: FileList | null) {
     if (!list?.length) return
     const incoming = Array.from(list)
-    // A rejected pick leaves the files already chosen as they are.
-    const problem = changeRequestFilesError([...files, ...incoming], t)
-    if (!problem) setFiles([...files, ...incoming])
-    setPickError(problem)
+    const { accepted, rejected: refused } = splitPickedFiles(files, incoming, t)
+    if (accepted.length) setFiles([...files, ...accepted])
+    setRejected(refused)
     setErrors((prev) => ({ ...prev, files: undefined }))
   }
 
@@ -56,10 +56,6 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
     const invalid = validateChangeRequestText(title, description, t)
     setErrors(invalid)
     if (invalid.title || invalid.description) return
-    if (pickError) {
-      filesInput.current?.focus()
-      return
-    }
     inFlight.current = true
     setBusy(true)
     try {
@@ -154,14 +150,21 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
               {filesError}
             </div>
           )}
-          {pickError && (
-            <div className="flex flex-wrap items-center gap-2 text-v2-sm text-v2-ink2">
+          {rejected.length > 0 && (
+            <div role="alert" className="flex flex-col gap-1 text-v2-sm text-v2-ink2">
               <span>{t('cr.form.pickRejected')}</span>
+              <ul className="m-0 list-disc pl-5">
+                {rejected.map((r, i) => (
+                  <li key={`${i}-${r.name}`} className="wrap-anywhere">
+                    <b className="font-semibold">{r.name}</b>: {r.message}
+                  </li>
+                ))}
+              </ul>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setPickError(null)}
-                className="cursor-pointer border-none bg-transparent p-0 font-[inherit] text-v2-sm font-semibold text-v2-blue"
+                onClick={() => setRejected([])}
+                className="min-h-11 cursor-pointer self-start border-none bg-transparent p-0 font-[inherit] text-v2-sm font-semibold text-v2-blue"
               >
                 {t('cr.form.dismissPick')}
               </button>
@@ -180,7 +183,6 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
                     disabled={busy}
                     onClick={() => {
                       setFiles(files.filter((_, i) => i !== index))
-                      setPickError(null)
                       setErrors((prev) => ({ ...prev, files: undefined }))
                     }}
                     aria-label={t('cr.form.removeFile', { name: file.name })}

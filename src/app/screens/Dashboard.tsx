@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { notificationsApi } from '../../api/notifications'
+import { invoicesApi } from '../../api/invoices'
 import { projectsApi } from '../../api/projects'
 import { useAuth } from '../../auth/AuthContext'
 import { ActionList } from '../../components/dashboard/ActionList'
@@ -30,8 +31,9 @@ function DashboardContent({ t }: { t: TFn }) {
 
   const projectsState = useAsync(projectsApi.list)
   const notifsState = useAsync(notificationsApi.list)
+  const statsState = useAsync(invoicesApi.stats)
 
-  if (projectsState.loading || notifsState.loading) return <DashboardSkeleton t={t} />
+  if (projectsState.loading || notifsState.loading || (statsState.loading && statsState.data === null)) return <DashboardSkeleton t={t} />
 
   if (projectsState.error || !projectsState.data) {
     return (
@@ -95,7 +97,12 @@ function DashboardContent({ t }: { t: TFn }) {
           <OtherProjects t={t} projects={others} />
         </div>
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
-          <PaymentTotals t={t} projects={projects} />
+          <PaymentTotals
+            t={t}
+            stats={statsState.data}
+            failed={statsState.error !== null}
+            onRetry={statsState.refetch}
+          />
           <RecentUpdates
             t={t}
             notifications={notifications}

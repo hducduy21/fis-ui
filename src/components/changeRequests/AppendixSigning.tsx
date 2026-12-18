@@ -23,13 +23,15 @@ export function AppendixSigning({
   onStart,
   onUpdated,
   onError,
-}: CrActionProps & { viewable: boolean }) {
+  onSigned,
+}: CrActionProps & { viewable: boolean; onSigned?: () => void }) {
   async function submit(request: CustomerSignRequest): Promise<SignOutcome> {
     onStart()
     try {
       const { data } = await changeRequestsApi.customerSign(cr.id, request)
       if (!data) return { ok: false, error: t('cr.sign.errors.generic') }
       onUpdated(data)
+      onSigned?.()
       return { ok: true }
     } catch (err) {
       // The CR moved on: the screen shows the reason and reloads, which removes this panel.
