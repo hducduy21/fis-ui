@@ -47,14 +47,14 @@ describe('CustomerNotificationCenter', () => {
       mk('a', 'Old read', true, '2026-11-01T00:00:00Z'),
       mk('b', 'Fresh unread', false, '2026-12-01T00:00:00Z'),
     ])
-    const unreadHeading = await screen.findByRole('heading', { name: 'New' })
-    const earlierHeading = screen.getByRole('heading', { name: 'Earlier' })
+    const earlierHeading = await screen.findByRole('heading', { name: 'Earlier' })
+    // BUG-115: no "New" heading; the unread group is an unlabelled-by-heading list on top.
+    expect(screen.queryByRole('heading', { name: 'New' })).toBeNull()
+    const unreadList = screen.getByRole('list', { name: 'Unread' })
     expect(
-      unreadHeading.compareDocumentPosition(earlierHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      unreadList.compareDocumentPosition(earlierHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(
-      within(unreadHeading.parentElement as HTMLElement).getByText('Fresh unread'),
-    ).toBeTruthy()
+    expect(within(unreadList).getByText('Fresh unread')).toBeTruthy()
     expect(within(earlierHeading.parentElement as HTMLElement).getByText('Old read')).toBeTruthy()
     expect(screen.getAllByText('Alpha')).toHaveLength(2)
   })

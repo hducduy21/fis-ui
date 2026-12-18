@@ -55,7 +55,7 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
 /** Customer view of a change request (UI v2): header, stepper, state panel and summary cards. */
 export function CustomerCrView(props: Props) {
   const { cr, t, actionsAllowed, embedded } = props
-  const Title = embedded ? 'h2' : 'h1'
+  const Title = 'h2'
   const pill = pillOf(cr, t)
   const stage = stageIndex(stageFromStep(cr.step))
   const projectLink = `/app/projects/${cr.projectId}`

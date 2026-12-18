@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InvoiceResponse } from '../api/types'
-import { dueSoonInvoices } from './dueSoon'
+import { dueSoonInvoices, isInvoiceOverdue } from './dueSoon'
 
 const inv = (id: string, status: string, dueAt: string | null) =>
   ({ id, status, dueAt }) as InvoiceResponse
@@ -24,5 +24,22 @@ describe('dueSoonInvoices', () => {
 
   it('is empty without unpaid invoices', () => {
     expect(dueSoonInvoices([inv('p', 'PAID', null)])).toEqual([])
+  })
+})
+
+describe('isInvoiceOverdue (BUG-111)', () => {
+  const now = Date.parse('2026-12-18T05:00:00Z')
+  it('flags a server OVERDUE invoice', () => {
+    expect(isInvoiceOverdue(inv('a', 'OVERDUE', null), now)).toBe(true)
+  })
+  it('flags a pending invoice whose due day has passed (timestamp or date)', () => {
+    expect(isInvoiceOverdue(inv('a', 'PENDING', '2026-11-06T05:00:00Z'), now)).toBe(true)
+    expect(isInvoiceOverdue(inv('a', 'PENDING', '2026-12-17T10:00:00'), now)).toBe(true)
+  })
+  it('does not flag today, the future, undated or paid invoices', () => {
+    expect(isInvoiceOverdue(inv('a', 'PENDING', '2026-12-18T16:59:00Z'), now)).toBe(false)
+    expect(isInvoiceOverdue(inv('a', 'PENDING', '2027-01-02T05:00:00Z'), now)).toBe(false)
+    expect(isInvoiceOverdue(inv('a', 'PENDING', null), now)).toBe(false)
+    expect(isInvoiceOverdue(inv('a', 'PAID', '2026-01-01T00:00:00Z'), now)).toBe(false)
   })
 })

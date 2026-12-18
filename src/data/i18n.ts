@@ -767,6 +767,7 @@ const APP_I18N = {
     },
     set: {
       title: 'Settings',
+      loadError: 'Could not load your profile.',
       sub: 'Manage your account, billing and security.',
       tab_profile: 'Profile', tab_billing: 'Billing', tab_security: 'Security', tab_notif: 'Notifications',
       profile_t: 'Profile', profile_s: 'Public information and contact details.',
@@ -1860,7 +1861,7 @@ const APP_I18N = {
       nextAction: 'DỰ ÁN CỦA BẠN',
       viewProject: 'Theo dõi tiến độ và quản lý dự án',
       otherProjects: 'Dự án khác',
-      recentUpdates: 'Cập nhật mới',
+      recentUpdates: 'Cập nhật gần đây',
       upcomingPayment: 'Sắp đến hạn',
       finalBalance: 'Số dư cuối · {p}',
       dueAfterAcceptance: 'Thanh toán sau khi nhận bàn giao · dự kiến {d}',
@@ -2416,6 +2417,7 @@ const APP_I18N = {
     },
     set: {
       title: 'Cài đặt',
+      loadError: 'Không tải được hồ sơ của bạn.',
       sub: 'Quản lý tài khoản, thanh toán và bảo mật.',
       tab_profile: 'Hồ sơ', tab_billing: 'Thanh toán', tab_security: 'Bảo mật', tab_notif: 'Thông báo',
       profile_t: 'Hồ sơ', profile_s: 'Thông tin công khai và liên hệ.',

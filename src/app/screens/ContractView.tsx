@@ -44,9 +44,9 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
           >
             {t('contractView.back')}
           </Link>
-          <h1 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink compact:text-[26px]">
+          <h2 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink compact:text-[26px]">
             {t('sign.title')}
-          </h1>
+          </h2>
           {subtitle && <p className="m-0 mt-1.5 text-v2-ink2">{subtitle}</p>}
         </div>
         {!p && project.error && (

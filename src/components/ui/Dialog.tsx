@@ -12,12 +12,15 @@ export function Dialog({
   open,
   onClose,
   title,
+  labelledBy,
   children,
   className,
 }: {
   open: boolean
   onClose: () => void
   title: string
+  /** Id of the visible heading inside the dialog; it then names the dialog (`title` stays the fallback label). */
+  labelledBy?: string
   children: ReactNode
   className?: string
 }) {
@@ -61,7 +64,8 @@ export function Dialog({
         ref={box}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : title}
         tabIndex={-1}
         className={cx('v2-dialog', className)}
         onKeyDown={onKeyDown}

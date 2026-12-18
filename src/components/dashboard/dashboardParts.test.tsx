@@ -91,7 +91,7 @@ describe('DashboardHeader', () => {
         />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('heading', { name: 'Chào buổi sáng, Ann.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Chào buổi sáng, Ann.' })).toBeTruthy()
     expect(screen.getByText(/Có 2 việc đang chờ bạn/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Dự án mới/ }).getAttribute('href')).toBe(
       '/app/projects/new',

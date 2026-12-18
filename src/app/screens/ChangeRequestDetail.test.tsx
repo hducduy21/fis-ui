@@ -51,7 +51,7 @@ function renderAt(path = '/app/projects/p1/change-requests/c1') {
     </MemoryRouter>,
   )
 }
-const loaded = () => screen.findByRole('heading', { level: 1, name: 'Export to Excel' })
+const loaded = () => screen.findByRole('heading', { level: 2, name: 'Export to Excel' })
 
 describe('ScreenChangeRequestDetail', () => {
   beforeEach(() => {

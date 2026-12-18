@@ -7,10 +7,10 @@ import { LoadError } from '../../components/LoadError'
 import { MoneyTotals } from '../../components/MoneyTotals'
 import { useAsync } from '../../hooks/useAsync'
 import { invoicesApi } from '../../api/invoices'
-import { formatCalendarDate, formatDate } from '../../data/utils'
+import { formatUiDateValue } from '../../data/utils'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { currencyOf, currencyRows, formatMoney } from '../../data/money'
-import { dueSoonInvoices } from '../../data/dueSoon'
+import { dueSoonInvoices, isInvoiceOverdue } from '../../data/dueSoon'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
@@ -71,9 +71,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6 p-4 sm:p-6">
-      <h1 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
+      <h2 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
         {t('payments.title')}
-      </h1>
+      </h2>
 
       {statsError !== null && !stats ? (
         <Card>
@@ -117,9 +117,10 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 </div>
                 <span className="text-v2-sm text-v2-ink3">
                   {inv.dueAt
-                    ? t('payments.dueOn', { d: formatCalendarDate(inv.dueAt) })
+                    ? t('payments.dueOn', { d: formatUiDateValue(inv.dueAt, t) })
                     : t('payments.noDue')}
                 </span>
+                {isInvoiceOverdue(inv) && <Pill tone="red">{t('pay.statusOverdue')}</Pill>}
                 <span className="min-w-[120px] text-right font-bold tabular-nums text-v2-ink">
                   {formatMoney(inv.amount, inv.currency)}
                 </span>
@@ -176,7 +177,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     <span className="v2-mono text-v2-sm">{inv.invoiceNumber}</span>
                   </th>
                   <td>{inv.projectName}</td>
-                  <td>{formatDate(inv.paidAt ?? inv.createdAt)}</td>
+                  <td>{formatUiDateValue(inv.paidAt ?? inv.createdAt, t)}</td>
                   <td>{typeLabel(inv)}</td>
                   <td className="text-right font-bold tabular-nums">
                     {formatMoney(inv.amount, inv.currency)}

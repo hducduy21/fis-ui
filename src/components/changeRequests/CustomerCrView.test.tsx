@@ -45,7 +45,7 @@ async function show(data: Partial<ChangeRequestDetail>) {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { level: 1, name: 'Export to Excel' })
+  await screen.findByRole('heading', { level: 2, name: 'Export to Excel' })
 }
 
 describe('CustomerCrView (US-81)', () => {

@@ -53,4 +53,9 @@ describe('UI v2 bug fixes (BUG-099..105)', () => {
     const src = tsx['../../app/screens/ProjectsList.tsx']
     expect(src.match(/wrap-anywhere/g)?.length).toBeGreaterThanOrEqual(2)
   })
+
+  it('BUG-106: below 480px the stepper stacks the dot above the label instead of clipping', () => {
+    expect(v2Css).toMatch(/@media \(max-width: 480px\) \{[^@]*\.v2 \.v2-steps > li,[^}]*flex: 1 1 0;[^}]*flex-direction: column/)
+    expect(v2Css).toMatch(/@media \(max-width: 480px\) \{[^@]*\.v2 \.v2-steps \{[^}]*overflow-x: visible/)
+  })
 })

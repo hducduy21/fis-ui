@@ -108,9 +108,9 @@ export function ScreenProjects({ t }: { t: TFn }) {
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="min-w-[240px] flex-1">
-          <h1 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
+          <h2 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
             {t('projects.title')}
-          </h1>
+          </h2>
           <p className="m-0 mt-1.5 text-v2-ink2">{t('projects.sub')}</p>
         </div>
         <Link to="/app/projects/new" className="v2-btn v2-btn-primary">

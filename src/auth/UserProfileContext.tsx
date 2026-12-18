@@ -6,12 +6,15 @@ import type { UserProfileResponse } from '../api/types'
 interface UserProfileContextValue {
   profile: UserProfileResponse | null
   loading: boolean
+  /** The last load failed (network, 5xx or an unsuccessful envelope) and no profile is held. */
+  failed: boolean
   refetch: () => void
 }
 
 const UserProfileContext = createContext<UserProfileContextValue>({
   profile: null,
   loading: false,
+  failed: false,
   refetch: () => {},
 })
 
@@ -19,6 +22,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
   const [loadedProfile, setProfile] = useState<UserProfileResponse | null>(null)
   const [loading, setLoading] = useState(false)
+  const [failedLoad, setFailedLoad] = useState(false)
   const [tick, setTick] = useState(0)
 
   // Signed out: no profile; a new session or refetch starts a load (adjust state during render).
@@ -27,6 +31,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
   if (session && (requested?.session !== session || requested.tick !== tick)) {
     setRequested({ session, tick })
     setLoading(true)
+    setFailedLoad(false)
   }
   if (!session && loadedProfile !== null) setProfile(null)
 
@@ -38,10 +43,13 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       .then((r) => {
         if (!active) return
         if (r.success && r.data) setProfile(r.data)
+        else setFailedLoad(true)
         setLoading(false)
       })
       .catch(() => {
-        if (active) setLoading(false)
+        if (!active) return
+        setFailedLoad(true)
+        setLoading(false)
       })
     return () => {
       active = false
@@ -51,7 +59,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
   const refetch = useCallback(() => setTick((t) => t + 1), [])
 
   return (
-    <UserProfileContext.Provider value={{ profile, loading, refetch }}>
+    <UserProfileContext.Provider value={{ profile, loading, failed: failedLoad && profile === null, refetch }}>
       {children}
     </UserProfileContext.Provider>
   )

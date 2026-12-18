@@ -58,7 +58,7 @@ async function renderAs(area: 'app' | 'admin') {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { level: 1 })
+  await screen.findAllByRole('heading', { level: 2 })
 }
 const button = (key: string) => screen.queryByRole('button', { name: t(key) })
 const click = (key: string) => fireEvent.click(screen.getByRole('button', { name: t(key) }))

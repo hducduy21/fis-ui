@@ -170,3 +170,40 @@ describe('ScreenPayments due soon (US-82)', () => {
     expect(document.activeElement).toBe(trigger)
   })
 })
+
+describe('ScreenPayments dates and overdue flag (BUG-111, BUG-112)', () => {
+  async function render2(lang: 'vi' | 'en') {
+    const tt = makeT(lang)
+    vi.mocked(invoicesApi.list).mockResolvedValue({
+      success: true,
+      message: '',
+      data: [
+        { ...invoice('VND'), id: 'x', invoiceNumber: 'INV-LATE', dueAt: '2020-11-06T05:00:00Z', createdAt: '2026-12-16T05:00:00Z' },
+        { ...invoice('VND'), id: 'y', invoiceNumber: 'INV-FUT', dueAt: '2999-01-02T05:00:00Z' },
+      ],
+    })
+    vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
+    render(<MemoryRouter><ScreenPayments t={tt} /></MemoryRouter>)
+    await screen.findAllByText('Shop')
+    return tt
+  }
+
+  it('shows vi dates as dd/mm/yyyy, never the raw ISO, and flags only the overdue item', async () => {
+    await render2('vi')
+    expect(screen.getByText('Hạn 06/11/2020')).toBeTruthy()
+    expect(screen.getByText('Hạn 02/01/2999')).toBeTruthy()
+    expect(screen.getByText('16/12/2026')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('T05:00:00Z')
+    const rows = Array.from(document.querySelectorAll('ul li'))
+    const late = rows.find((li) => li.textContent?.includes('06/11/2020'))!
+    const future = rows.find((li) => li.textContent?.includes('02/01/2999'))!
+    expect(late.textContent).toContain('Quá hạn')
+    expect(future.textContent).not.toContain('Quá hạn')
+  })
+
+  it('shows en dates with the year', async () => {
+    await render2('en')
+    expect(screen.getByText('Due 6 Nov 2020')).toBeTruthy()
+    expect(screen.getByText('16 Dec 2026')).toBeTruthy()
+  })
+})

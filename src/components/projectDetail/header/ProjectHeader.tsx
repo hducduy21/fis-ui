@@ -39,9 +39,9 @@ export function ProjectHeader({
           </Pill>
           <span>{t('projectDetail.ordered', { date: formatDate(p.createdAt) })}</span>
         </div>
-        <h1 className="m-0 text-[28px] leading-[1.2] font-bold tracking-[-0.025em] wrap-anywhere">
+        <h2 className="m-0 text-[28px] leading-[1.2] font-bold tracking-[-0.025em] wrap-anywhere">
           {p.name}
-        </h1>
+        </h2>
         <p className="mt-1 mb-0 text-(--v2-ink2)">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

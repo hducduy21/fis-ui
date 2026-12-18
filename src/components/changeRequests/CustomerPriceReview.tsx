@@ -53,8 +53,9 @@ export function CustomerPriceReview(props: CrActionProps) {
           if (!busy) setAsking(false)
         }}
         title={t('changeRequest.reEstimateTitle')}
+        labelledBy="cr-reestimate-title"
       >
-        <h2 className="m-0 text-xl font-bold tracking-[-0.02em]">
+        <h2 id="cr-reestimate-title" className="m-0 text-xl font-bold tracking-[-0.02em]">
           {t('changeRequest.reEstimateTitle')}
         </h2>
         <p className="mt-2 mb-0 text-v2-ink2">{t('changeRequest.reEstimateBody')}</p>

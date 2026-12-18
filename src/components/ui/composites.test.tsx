@@ -202,3 +202,24 @@ describe('InlineError and LoadError (US-91)', () => {
     expect(document.querySelector('.v2-overlay.v2-dark')).not.toBeNull()
   })
 })
+
+describe('Dialog labelling (BUG-113)', () => {
+  it('uses aria-labelledby pointing at the heading when labelledBy is given', () => {
+    render(
+      <Dialog open onClose={() => {}} title="Fallback" labelledBy="d-title">
+        <h2 id="d-title">Real heading</h2>
+      </Dialog>,
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.getAttribute('aria-labelledby')).toBe('d-title')
+    expect(dialog.hasAttribute('aria-label')).toBe(false)
+    expect(screen.getByRole('dialog', { name: 'Real heading' })).toBe(dialog)
+    cleanup()
+  })
+
+  it('falls back to aria-label without labelledBy', () => {
+    render(<Dialog open onClose={() => {}} title="Plain"><p>x</p></Dialog>)
+    expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('Plain')
+    cleanup()
+  })
+})

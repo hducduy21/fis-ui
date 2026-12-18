@@ -54,12 +54,13 @@ export function CustomerNotificationCenter({
     if (to) navigate(to)
   }
 
-  function group(title: string, list: NotificationResponse[]) {
+  /** The unread group has no heading (the tab and the dot mark unread); older items sit under a heading. */
+  function group(title: string | null, list: NotificationResponse[]) {
     if (list.length === 0) return null
     return (
       <Card>
-        <h2 className="m-0 px-6 pt-4.5 pb-3.5 text-base font-bold">{title}</h2>
-        <ul className="m-0 list-none p-0">
+        {title && <h2 className="m-0 px-6 pt-4.5 pb-3.5 text-base font-bold">{title}</h2>}
+        <ul className="m-0 list-none p-0" aria-label={title ? undefined : t('notif.f_unread')}>
           {list.map((n) => (
             <li key={n.id}>
               <CustomerNotificationRow
@@ -134,7 +135,7 @@ export function CustomerNotificationCenter({
           </Card>
         ) : (
           <div className="flex flex-col gap-6">
-            {group(t('notif.groupNew'), unreadItems)}
+            {group(null, unreadItems)}
             {filter === 'all' && group(t('notif.groupEarlier'), readItems)}
           </div>
         )}

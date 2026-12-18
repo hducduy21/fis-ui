@@ -5,14 +5,15 @@ import { TEXT_MAX, fieldErrorsOf, isValidAccountPhone, localizeFieldErrors } fro
 import type { TFn } from '../../data/i18n'
 import { avatarUploadErrorMessage } from '../../data/uploadErrors'
 import { useAvatar } from '../../hooks/useAvatar'
-import { Avatar, Button, Card, Input } from '../ui'
+import { LoadError } from '../LoadError'
+import { Avatar, Button, Card, Input, SkeletonBlock } from '../ui'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
 
 /** Profile card of the customer Settings (UI v2, US-84): avatar upload and the editable profile fields. */
 export function ProfileSection({ t }: { t: TFn }) {
-  const { profile, refetch: refetchProfile } = useUserProfile()
+  const { profile, loading, failed, refetch: refetchProfile } = useUserProfile()
   const { src: avatarSrc, refetch: refetchAvatar } = useAvatar(profile?.id, profile?.avatarUrl)
 
   const [name, setName] = useState('')
@@ -89,6 +90,22 @@ export function ProfileSection({ t }: { t: TFn }) {
     } finally {
       setUploadingAvatar(false)
     }
+  }
+
+  // No profile: never show an editable blank form (a save would send blank values, BUG-114).
+  if (!profile && loading) {
+    return (
+      <Card padded>
+        <SkeletonBlock lines={4} label={t('common.loading')} />
+      </Card>
+    )
+  }
+  if (!profile && failed) {
+    return (
+      <Card>
+        <LoadError t={t} message={t('set.loadError')} onRetry={refetchProfile} />
+      </Card>
+    )
   }
 
   return (

@@ -481,6 +481,36 @@
   background: var(--v2-blue);
 }
 
+/* Narrow screens: stack dot above label so all four steps fit without clipping (BUG-106). */
+@media (max-width: 480px) {
+  .v2 .v2-steps {
+    padding: 6px 0;
+    overflow-x: visible;
+    align-items: flex-start;
+  }
+  .v2 .v2-steps > li,
+  .v2 .v2-steps > li:last-child {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    white-space: normal;
+    text-align: center;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .v2 .v2-step-line {
+    position: absolute;
+    top: 14px;
+    left: calc(50% + 20px);
+    width: calc(100% - 40px);
+    min-width: 0;
+    flex: none;
+    margin: 0;
+  }
+}
+
 /* Popover + dialog */
 .v2 .v2-popover-anchor {
   position: relative;

@@ -120,9 +120,9 @@ export function PayOsModal({
   const isExpired = expiresInMs !== null && expiresInMs <= 0
 
   return (
-    <Dialog open onClose={onClose} title={t('pay.payos_title')} className="w-full max-w-[440px]">
+    <Dialog open onClose={onClose} title={t('pay.payos_title')} labelledBy="payos-dialog-title" className="w-full max-w-[440px]">
       <div className="flex items-start gap-4">
-        <h2 className="m-0 flex-1 text-xl font-bold tracking-tight text-v2-ink">
+        <h2 id="payos-dialog-title" className="m-0 flex-1 text-xl font-bold tracking-tight text-v2-ink">
           {t('pay.payos_title')}
         </h2>
         <button

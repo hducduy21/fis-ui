@@ -305,7 +305,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         <button type="button" onClick={leave} className="inline-flex min-h-[44px] items-center self-start text-[13px] font-semibold text-(--v2-bluetext) hover:underline">
           {t('common.backToProjects')}
         </button>
-        <h1 className="m-0 text-[28px] font-bold leading-tight tracking-tight text-(--v2-ink)">{t('newp_extra.heading')}</h1>
+        <h2 className="m-0 text-[28px] font-bold leading-tight tracking-tight text-(--v2-ink)">{t('newp_extra.heading')}</h2>
       </div>
 
       <Stepper steps={steps} current={step} label={t('newProject.stepperLabel')} />
@@ -636,9 +636,9 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         </div>
       </Card>
 
-      <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('newProject.cancelTitle')}>
+      <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('newProject.cancelTitle')} labelledBy="newp-leave-title">
         <div className="flex flex-col gap-4 p-6">
-          <h2 className="m-0 text-[18px] font-bold text-(--v2-ink)">{t('newProject.cancelTitle')}</h2>
+          <h2 id="newp-leave-title" className="m-0 text-[18px] font-bold text-(--v2-ink)">{t('newProject.cancelTitle')}</h2>
           <p className="m-0 text-[14px] leading-relaxed text-(--v2-ink2)">{t('newProject.cancelBody')}</p>
           <div className="flex justify-end gap-2.5">
             <Button variant="secondary" onClick={() => setConfirmLeave(false)}>{t('newProject.stay')}</Button>
