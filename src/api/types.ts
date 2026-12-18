@@ -562,6 +562,28 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   projectCancelled: boolean
 }
 
+export type ContractDocumentStatus =
+  | 'AWAITING_CUSTOMER_SIGNATURE'
+  | 'AWAITING_IDENTITY_VERIFICATION'
+  | 'AWAITING_ORIVO_SIGNATURE'
+  | 'FULLY_SIGNED'
+  | 'CANCELLED'
+
+/** One document of the Contract tab (US-61): the main contract or a CR appendix. */
+export interface ContractDocument {
+  type: 'CONTRACT' | 'APPENDIX'
+  changeRequestId?: string | null
+  /** Contract number, or the CR code for an appendix. */
+  code?: string | null
+  /** Null for the contract; the CR title for an appendix. */
+  title?: string | null
+  status: ContractDocumentStatus
+  generatedAt?: string | null
+  customerSignedAt?: string | null
+  identityVerifiedAt?: string | null
+  orivoSignedAt?: string | null
+}
+
 export type ProgressTaskStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE'
 
 export interface ProgressTask {

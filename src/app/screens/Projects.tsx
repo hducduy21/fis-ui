@@ -11,7 +11,7 @@ import { useChatWidget } from '../../components/ChatWidgetContext'
 import { ActivityChanges } from '../../components/ActivityChanges'
 import { ContractNotice } from '../../components/ContractNotice'
 import { ChangeRequestsPanel } from '../../components/projectDetail/ChangeRequestsPanel'
-import { ContractPanel } from '../../components/projectDetail/ContractPanel'
+import { ContractDocumentsPanel } from '../../components/projectDetail/contract/ContractDocumentsPanel'
 import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
 import { defaultTabFor } from '../../components/projectDetail/tabs'
@@ -510,7 +510,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
       </div>
             </>
           ),
-          contract: <ContractPanel project={p} isOwner t={t} onChanged={refetchProject} />,
+          contract: <ContractDocumentsPanel project={p} isOwner t={t} onChanged={refetchProject} />,
           progress: <ProgressPanel projectId={p.id} t={t} />,
           'change-requests': <ChangeRequestsPanel project={p} area="app" crId={openCrId} t={t} />,
         }}

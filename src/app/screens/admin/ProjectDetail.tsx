@@ -21,7 +21,7 @@ import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
 import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
-import { ContractPanel } from '../../../components/projectDetail/ContractPanel'
+import { ContractDocumentsPanel } from '../../../components/projectDetail/contract/ContractDocumentsPanel'
 import { AdminProgressUpload } from '../../../components/projectDetail/AdminProgressUpload'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
@@ -631,12 +631,12 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             </>
           ),
           contract: (
-            <ContractPanel project={p} isOwner={false} t={t} onChanged={refreshAll}>
+            <ContractDocumentsPanel project={p} isOwner={false} t={t} onChanged={refreshAll}>
               <VerifyIdentityBlock key={`identity-${p.id}`} project={p} t={t} onUpdated={refreshAll} />
               <OrivoSignPanel key={`orivo-${p.id}`} project={p} t={t} onUpdated={refreshAll} />
               <GenerateContractAction key={`generate-${p.id}`} project={p} t={t}
                 onSettled={() => { refreshAll(); select('contract') }} />
-            </ContractPanel>
+            </ContractDocumentsPanel>
           ),
           progress: <AdminProgressUpload key={p.id} project={p} t={t} onUploaded={refetchActivity} />,
           'change-requests': <ChangeRequestsPanel project={p} area="admin" crId={openCrId} t={t} onInvoicePaid={refreshAll} />,

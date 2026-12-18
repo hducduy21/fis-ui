@@ -289,6 +289,21 @@ const APP_I18N = {
         LOW: 'Low',
       },
     },
+    contractDocs: {
+      list: 'Contract documents',
+      main: 'Main contract',
+      appendix: 'Appendix',
+      loadError: 'Could not load the contract documents.',
+      appendixError: 'Could not load this appendix.',
+      openCr: 'Open {code} in Change requests',
+      status: {
+        AWAITING_CUSTOMER_SIGNATURE: 'Awaiting customer signature',
+        AWAITING_IDENTITY_VERIFICATION: 'Awaiting identity verification',
+        AWAITING_ORIVO_SIGNATURE: 'Awaiting Orivo signature',
+        FULLY_SIGNED: 'Fully signed',
+        CANCELLED: 'Cancelled',
+      },
+    },
     projectTabs: {
       label: 'Project sections',
       info: 'Project info',
@@ -1699,6 +1714,21 @@ const APP_I18N = {
         HIGH: 'Cao',
         MEDIUM: 'Trung bình',
         LOW: 'Thấp',
+      },
+    },
+    contractDocs: {
+      list: 'Tài liệu hợp đồng',
+      main: 'Hợp đồng chính',
+      appendix: 'Phụ lục',
+      loadError: 'Không tải được danh sách tài liệu hợp đồng.',
+      appendixError: 'Không tải được phụ lục này.',
+      openCr: 'Mở {code} trong CR',
+      status: {
+        AWAITING_CUSTOMER_SIGNATURE: 'Chờ khách hàng ký',
+        AWAITING_IDENTITY_VERIFICATION: 'Chờ xác minh danh tính',
+        AWAITING_ORIVO_SIGNATURE: 'Chờ Orivo ký',
+        FULLY_SIGNED: 'Đã ký đầy đủ',
+        CANCELLED: 'Đã huỷ',
       },
     },
     projectTabs: {

@@ -12,7 +12,12 @@ vi.mock('../../api/changeRequests', () => ({
   changeRequestsApi: { list: vi.fn(), get: vi.fn(), attachment: vi.fn() },
 }))
 vi.mock('../../api/projects', () => ({
-  projectsApi: { get: vi.fn(), references: vi.fn(), submitPriceDecision: vi.fn() },
+  projectsApi: {
+    get: vi.fn(),
+    references: vi.fn(),
+    submitPriceDecision: vi.fn(),
+    contractDocuments: vi.fn(),
+  },
 }))
 vi.mock('../../api/progress', () => ({
   progressApi: { get: vi.fn() },
@@ -69,6 +74,7 @@ beforeEach(() => {
   vi.mocked(projectsApi.references).mockResolvedValue(ok([]))
   vi.mocked(changeRequestsApi.list).mockResolvedValue(ok([]))
   vi.mocked(progressApi.get).mockResolvedValue(ok(null))
+  vi.mocked(projectsApi.contractDocuments).mockResolvedValue(ok([]))
 })
 afterEach(() => {
   cleanup()

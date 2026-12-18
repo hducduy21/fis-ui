@@ -1,6 +1,6 @@
 import { apiClient } from './client'
 import type {
-  ApiResult, ProjectSummaryResponse, ProjectDetailResponse,
+  ApiResult, ContractDocument, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
   PriceConfirmationRequest, SignerInfoRequest, CustomerSignRequest,
 } from './types'
@@ -25,6 +25,11 @@ export const projectsApi = {
   get: (id: string) =>
     apiClient
       .get<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}`)
+      .then((r) => r.data),
+
+  contractDocuments: (id: string) =>
+    apiClient
+      .get<ApiResult<ContractDocument[]>>(`/api/projects/${id}/contract-documents`)
       .then((r) => r.data),
 
   activity: (id: string) =>
