@@ -16,7 +16,7 @@ const ICONS: Record<NavKey, JSX.Element> = {
 }
 
 const RAIL_ITEM =
-  'flex w-[84px] flex-none flex-col items-center gap-[5px] rounded-v2-sm text-center text-[12px] font-medium text-v2-ink2 no-underline max-[820px]:w-[66px] max-[820px]:text-[11px]'
+  'flex w-[84px] flex-none flex-col items-center gap-[5px] rounded-v2-sm text-center text-[12px] font-medium no-underline compact:w-[66px] compact:text-[11px]'
 
 export function CustomerRail({
   t,
@@ -38,17 +38,17 @@ export function CustomerRail({
   const badge = badgeText(unread)
 
   return (
-    <aside className="flex w-[96px] flex-none flex-col items-center border-r border-v2-line bg-v2-surface pb-6 max-[820px]:w-full max-[820px]:flex-row max-[820px]:flex-wrap max-[820px]:gap-x-3 max-[820px]:gap-y-1 max-[820px]:border-r-0 max-[820px]:border-b max-[820px]:px-4 max-[820px]:pb-3 max-[820px]:pt-1 min-[821px]:sticky min-[821px]:top-0 min-[821px]:h-screen">
-      <div className="mt-4 flex flex-col items-center gap-3 max-[820px]:mt-0 max-[820px]:flex-row">
+    <aside className="flex w-[96px] flex-none flex-col items-center border-r border-v2-line bg-v2-surface pb-6 compact:w-full compact:flex-row compact:flex-wrap compact:gap-x-3 compact:gap-y-1 compact:border-r-0 compact:border-b compact:px-4 compact:pb-3 compact:pt-1 min-[821px]:sticky min-[821px]:top-0 min-[821px]:h-screen">
+      <div className="mt-4 flex flex-col items-center gap-3 compact:mt-0 compact:flex-row">
         <Link to="/app/dashboard" aria-label="Orivo" className="flex min-h-11 min-w-11 items-center justify-center rounded-v2-sm">
           <OrivoMark size={40} />
         </Link>
         <button
           type="button"
           onClick={onNewProject}
-          className="flex min-h-11 w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink max-[820px]:w-auto max-[820px]:flex-row max-[820px]:gap-2 max-[820px]:text-[11px]"
+          className="flex min-h-11 w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink compact:w-auto compact:flex-row compact:gap-2 compact:text-[11px]"
         >
-          <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-(--v2-onsolid) max-[820px]:size-10">
+          <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-(--v2-onsolid) compact:size-10">
             <Ico.plus />
           </span>
           {t('nav.newProject')}
@@ -57,7 +57,7 @@ export function CustomerRail({
 
       <nav
         aria-label={t('shell.mainNav')}
-        className="mt-6 flex flex-col items-center gap-1 max-[820px]:order-3 max-[820px]:mt-0 max-[820px]:w-full max-[820px]:flex-[1_1_100%] max-[820px]:flex-row max-[820px]:justify-between max-[820px]:overflow-x-auto max-[820px]:pt-1.5"
+        className="mt-6 flex flex-col items-center gap-1 compact:order-3 compact:mt-0 compact:w-full compact:flex-[1_1_100%] compact:flex-row compact:justify-between compact:overflow-x-auto compact:pt-1.5"
       >
         {ORDER.map((key) => {
           const on = active === key
@@ -67,7 +67,7 @@ export function CustomerRail({
               key={key}
               to={NAV_PATHS[key]}
               aria-current={on ? 'page' : undefined}
-              className={`${RAIL_ITEM} min-h-[44px] ${on ? 'font-semibold text-v2-blue' : ''}`}
+              className={`${RAIL_ITEM} min-h-[44px] ${on ? 'font-semibold text-v2-blueink' : 'text-v2-ink2'}`}
             >
               <span
                 className={`relative flex h-9 w-12 items-center justify-center rounded-v2-md text-[18px] ${
@@ -91,7 +91,7 @@ export function CustomerRail({
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col items-center gap-2 max-[820px]:mt-0 max-[820px]:ml-auto max-[820px]:flex-row">
+      <div className="mt-auto flex flex-col items-center gap-2 compact:mt-0 compact:ml-auto compact:flex-row">
         <Link to="/app/settings" aria-label={t('shell.account')} className="flex min-h-11 min-w-11 items-center justify-center rounded-full">
           <Avatar name={userName || '?'} src={avatarSrc} size={40} />
         </Link>

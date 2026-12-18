@@ -36,7 +36,7 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
       .filter(Boolean)
       .join(', ')
     return (
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-8 pt-8 pb-14 max-[820px]:px-4 max-[820px]:pt-5">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-8 pt-8 pb-14 compact:px-4 compact:pt-5">
         <div>
           <Link
             to={`${basePath}/projects/${projectId}`}
@@ -44,7 +44,7 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
           >
             {t('contractView.back')}
           </Link>
-          <h1 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink max-[820px]:text-[26px]">
+          <h1 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink compact:text-[26px]">
             {t('sign.title')}
           </h1>
           {subtitle && <p className="m-0 mt-1.5 text-v2-ink2">{subtitle}</p>}

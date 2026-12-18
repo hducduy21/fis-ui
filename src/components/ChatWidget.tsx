@@ -143,6 +143,9 @@ export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const [input, setInput] = useState('')
   const [connected, setConnected] = useState(false)
+  // Distinguishes first connect from a dropped socket and a client that gave up (BUG-101).
+  const [everConnected, setEverConnected] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [projectsCollapsed, setProjectsCollapsed] = useState(false)
   const [supportCollapsed, setSupportCollapsed] = useState(false)
@@ -188,11 +191,19 @@ export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
       },
     })
     const client = createChatClient(SOCKJS_URL, {
-      onConnect: () => { if (!destroyed) setConnected(true) },
+      onConnect: () => {
+        if (destroyed) return
+        setConnected(true)
+        setEverConnected(true)
+        setGaveUp(false)
+      },
       onDisconnect: () => { if (!destroyed) setConnected(false) },
       onError: outbox.handleError,
       onSocketClose: outbox.handleClose,
-      onStopped: outbox.handleStopped,
+      onStopped: () => {
+        if (!destroyed) setGaveUp(true)
+        outbox.handleStopped()
+      },
     })
     client.activate()
     stompRef.current = client
@@ -208,6 +219,8 @@ export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
       client.deactivate()
       stompRef.current = null
       setConnected(false)
+      setEverConnected(false)
+      setGaveUp(false)
     }
   }, [open])
 
@@ -427,7 +440,9 @@ export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
                 {inChat ? activeChannel?.name : 'Orivo Chat'}
               </div>
               <div style={{ fontSize: 11, opacity: 0.75, marginTop: 1 }}>
-                {connected ? 'Connected' : 'Connecting…'}
+                <span role="status">
+                  {connected ? 'Connected' : gaveUp ? 'Disconnected' : everConnected ? 'Reconnecting…' : 'Connecting…'}
+                </span>
               </div>
             </div>
             <button

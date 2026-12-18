@@ -10,6 +10,7 @@
   --color-v2-ink3: var(--v2-ink3);
   --color-v2-fill: var(--v2-fill);
   --color-v2-blue: var(--v2-bluetext);
+  --color-v2-blueink: var(--v2-blueink);
   --color-v2-blue-solid: var(--v2-blue);
   --color-v2-blue-bg: var(--v2-bluebg);
   --color-v2-warn: var(--v2-warnink);
@@ -102,9 +103,12 @@
 .v2 *::after {
   box-sizing: border-box;
 }
-.v2 :is(button, input, select, textarea) {
-  font: inherit;
-  color: inherit;
+/* In the base layer so utility classes (text-v2-*) still win on buttons (BUG-104). */
+@layer base {
+  .v2 :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
 }
 .v2 :is(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--v2-focus);
@@ -260,28 +264,38 @@
   accent-color: var(--v2-blue);
   flex: none;
 }
-.v2 .v2-switch {
+/* Switch: the input itself is a 44x44 target; the 44x26 track is drawn by ::before, the knob by ::after. */
+.v2 .v2-check input.v2-switch {
   appearance: none;
   width: 44px;
-  height: 26px;
+  height: 44px;
   margin: 0;
-  border-radius: 999px;
-  background: #7b8291;
+  background: transparent;
   position: relative;
   cursor: pointer;
   flex: none;
 }
+.v2 .v2-switch::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: #7b8291;
+}
 .v2 .v2-switch::after {
   content: '';
   position: absolute;
-  top: 3px;
+  top: 12px;
   left: 3px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
   background: #fff;
 }
-.v2 .v2-switch:checked {
+.v2 .v2-switch:checked::before {
   background: var(--v2-blue);
 }
 .v2 .v2-switch:checked::after {
@@ -324,6 +338,7 @@
 
 /* Table */
 .v2 .v2-table-wrap {
+  position: relative; /* contains sr-only cells so they cannot widen the page (BUG-099) */
   overflow-x: auto;
 }
 .v2 .v2-table {

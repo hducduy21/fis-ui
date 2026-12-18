@@ -29,7 +29,7 @@ export function CustomerHeader({
   const crumbs = breadcrumbs?.filter(Boolean)
 
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-v2-line bg-v2-surface px-7 py-2.5 max-[820px]:static max-[820px]:px-4">
+    <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-v2-line bg-v2-surface px-7 py-2.5 compact:static compact:px-4">
       <div className="min-w-0 flex-1">
         {crumbs && crumbs.length > 0 && (
           <nav aria-label={t('shell.breadcrumb')}>

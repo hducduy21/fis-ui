@@ -158,7 +158,7 @@ export function CustomerCrView(props: Props) {
       className={
         embedded
           ? 'min-w-0'
-          : 'mx-auto w-full max-w-[1280px] px-8 pt-8 pb-14 max-[820px]:px-4 max-[820px]:pt-5'
+          : 'mx-auto w-full max-w-[1280px] px-8 pt-8 pb-14 compact:px-4 compact:pt-5'
       }
     >
       <div className="flex flex-col gap-5">
@@ -170,7 +170,7 @@ export function CustomerCrView(props: Props) {
               <Pill tone={pill.tone}>{pill.text}</Pill>
               <span>{props.createdAt}</span>
             </div>
-            <Title className="m-0 mt-1 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance wrap-anywhere max-[820px]:text-[26px]">
+            <Title className="m-0 mt-1 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance wrap-anywhere compact:text-[26px]">
               {cr.title}
             </Title>
             <p className="mt-1.5 mb-0 text-v2-ink2 wrap-anywhere">

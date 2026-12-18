@@ -41,7 +41,7 @@ export function CustomerShell({
   const { src } = useAvatar(profile?.id, profile?.avatarUrl)
 
   return (
-    <V2Root dark={dark} className="flex min-h-screen max-[820px]:flex-col">
+    <V2Root dark={dark} className="flex min-h-screen compact:flex-col">
       <CustomerRail
         t={t}
         unread={unread}

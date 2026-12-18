@@ -145,4 +145,23 @@ describe('ChatWidget embedded (UI v2 header popover, US-71)', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('chat-panel')).toBeNull()
   })
+
+  it('shows Reconnecting after the socket closes and Disconnected when the client gives up (BUG-101)', () => {
+    render(
+      <ChatWidgetProvider>
+        <Toggle />
+        <ChatWidget embedded />
+      </ChatWidgetProvider>,
+    )
+    fireEvent.click(screen.getByText('is-closed'))
+    act(() => h.fake.connect())
+    expect(screen.getByText('Connected')).toBeTruthy()
+    act(() => h.fake.reject('SOCKET'))
+    expect(screen.getByText('Reconnecting…')).toBeTruthy()
+    act(() => h.fake.connect())
+    expect(screen.getByText('Connected')).toBeTruthy()
+    act(() => h.fake.reject('SOCKET'))
+    act(() => h.fake.stopped())
+    expect(screen.getByText('Disconnected')).toBeTruthy()
+  })
 })

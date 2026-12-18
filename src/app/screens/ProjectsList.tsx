@@ -49,9 +49,9 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   return (
     <tr>
       <th scope="row">
-        <Link to={`/app/projects/${p.id}`} className="block min-h-11 font-semibold text-v2-ink">
+        <Link to={`/app/projects/${p.id}`} className="block min-h-11 font-semibold wrap-anywhere text-v2-ink">
           {p.name}
-          <span className="block text-v2-sm font-normal text-v2-ink3">
+          <span className="block text-v2-sm font-normal wrap-anywhere text-v2-ink3">
             {p.code}, {getTypeLabel(p.type, t)}
           </span>
         </Link>
