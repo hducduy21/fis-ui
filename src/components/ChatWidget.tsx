@@ -128,7 +128,11 @@ function ChannelRow({ ch, unreadCount, onClick }: { ch: ChatChannelResponse; unr
   )
 }
 
-export function ChatWidget() {
+/**
+ * `embedded` (UI v2 shell): no floating button; the header button toggles the panel through
+ * `useChatWidget` and the panel hangs under the header. Chat logic is the same.
+ */
+export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
   const {
     open, openWidget, closeWidget, pendingProjectId, clearPendingProjectId,
     pendingChannelId, clearPendingChannelId,
@@ -317,6 +321,19 @@ export function ChatWidget() {
 
   const handleBack = () => setActiveId(null)
 
+  useEffect(() => {
+    if (!embedded || !open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeWidget()
+        clearPendingChannelId()
+        setActiveId(null)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [embedded, open, closeWidget, clearPendingChannelId])
+
   const allChannels = [...grouped.projectChannels, ...grouped.supportChannels]
   const activeChannel = allChannels.find((c) => c.id === activeId)
   const activeMessages = activeId !== null ? (messages[activeId] ?? []) : []
@@ -328,7 +345,7 @@ export function ChatWidget() {
   return (
     <>
       {/* Floating button */}
-      <button
+      {!embedded && <button
         onClick={() => (open ? handleClose() : openWidget())}
         title="Chat with Orivo team"
         aria-label="Chat with Orivo team"
@@ -360,14 +377,18 @@ export function ChatWidget() {
             {totalUnread > 99 ? '99+' : totalUnread}
           </div>
         )}
-      </button>
+      </button>}
 
       {/* Chat popup */}
       {open && (
         // BUG-061: full width minus a 16px gutter on phones (375px), fixed 380px from `sm` up.
         <div
           data-testid="chat-panel"
-          className="fixed bottom-24 left-4 right-4 z-[1000] h-[min(520px,calc(100dvh-112px))] sm:left-auto sm:right-7 sm:w-[380px]"
+          className={
+            embedded
+              ? 'fixed left-4 right-4 top-[72px] z-[1000] h-[min(520px,calc(100dvh-88px))] sm:left-auto sm:right-6 sm:w-[380px]'
+              : 'fixed bottom-24 left-4 right-4 z-[1000] h-[min(520px,calc(100dvh-112px))] sm:left-auto sm:right-7 sm:w-[380px]'
+          }
           style={{
           background: 'var(--app-surface)',
           border: '1px solid var(--app-border)',

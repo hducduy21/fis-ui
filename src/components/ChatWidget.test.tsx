@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeChat } from '../test/fakeChatClient'
 import { ChatWidget } from './ChatWidget'
-import { ChatWidgetProvider } from './ChatWidgetContext'
+import { ChatWidgetProvider, useChatWidget } from './ChatWidgetContext'
 import { setSession } from '../auth/session'
 
 const h = vi.hoisted(() => ({ fake: null as unknown as ReturnType<typeof createFakeChat> }))
@@ -105,5 +105,44 @@ describe('ChatWidget layout and labels (BUG-061, BUG-062)', () => {
     expect(screen.getByRole('button', { name: 'Back to channels' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Close chat' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Message' })).toBeTruthy()
+  })
+})
+
+describe('ChatWidget embedded (UI v2 header popover, US-71)', () => {
+  beforeEach(() => {
+    h.fake = createFakeChat()
+    Element.prototype.scrollIntoView = vi.fn()
+    setSession({ token: 't', refreshToken: 'r', userId: 'me', email: 'a@b.c', fullName: 'Me', role: 'CUSTOMER' })
+  })
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
+
+  function Toggle() {
+    const { open, openWidget } = useChatWidget()
+    return <button onClick={openWidget}>{open ? 'is-open' : 'is-closed'}</button>
+  }
+
+  it('has no floating button, opens from the context, shows status and sends, Escape closes', async () => {
+    render(
+      <ChatWidgetProvider>
+        <Toggle />
+        <ChatWidget embedded />
+      </ChatWidgetProvider>,
+    )
+    expect(screen.queryByTitle('Chat with Orivo team')).toBeNull()
+    fireEvent.click(screen.getByText('is-closed'))
+    expect(screen.getByTestId('chat-panel')).toBeTruthy()
+    expect(screen.getByText('Connecting…')).toBeTruthy()
+    act(() => h.fake.connect())
+    expect(screen.getByText('Connected')).toBeTruthy()
+    fireEvent.click(await screen.findByText('Acme help'))
+    const box = await screen.findByPlaceholderText('Message…')
+    fireEvent.change(box, { target: { value: 'hi' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(h.fake.sentBodies()).toEqual([JSON.stringify({ content: 'hi' })])
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByTestId('chat-panel')).toBeNull()
   })
 })

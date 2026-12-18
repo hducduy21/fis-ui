@@ -26,7 +26,7 @@ src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, 
 src/api/            client.ts (axios) + auth/user/projects/invoices/notifications/admin/chat.ts, types.ts
 src/hooks/          useAsync (fetch hook), useAvatar
 src/components/     shared.tsx (Button, Card, Pill, Avatar, ...), ChatWidget, PayOsModal, ...
-src/app/            AppLayout, AdminLayout; screens/ (customer), screens/admin/
+src/app/            AdminLayout; shell/ (UI v2 customer shell); screens/ (customer), screens/admin/
 src/data/           i18n.ts (vi default, en), copy.ts, mock.ts, utils.ts
 ```
 New code: prefer small feature-oriented components; do not grow the large screen files further.
@@ -99,6 +99,9 @@ Not yet implemented: BUILD-stage steps.
 - Admin UI: "Verify identity" action (any `ADMIN`) at the identity step; admin e-sign (any `ADMIN`), enabled only after the identity is verified.
 - The PDF is downloaded through an authenticated endpoint (via `apiClient` with the Bearer token, as a blob; no plain link).
 - Design: https://claude.ai/artifact/5knuV3XQwridwbyxdCRqyQ#type (user is updating it). Contract fields/endpoints must exist in `../openapi.yaml` before implementation (else Blocked + note).
+
+## UI v2 customer shell (epic-7, US-70/71)
+`/app/*` renders `app/shell/CustomerShell` inside `V2Root` (components in `components/ui/`, tokens scoped under `.v2`): 96 px `CustomerRail` (top bar at <= 820 px; sections in `shell/navConfig.ts`), `CustomerHeader` (breadcrumb, team-chat toggle, `BellPopover`). The chat is the existing `ChatWidget embedded` (no floating button; header button toggles it via `useChatWidget`). No search, dark-mode or language controls in the customer app (G5-G7). Admin shell and the old-look login are unchanged. FROZEN after US-71: shared `components/ui/*`, `v2.css`, `app/shell/*`, route/nav config change only through a small dedicated PR.
 
 ## Brand
 Orivo. Logo SVGs in `public/logo/` (source: `../brand/`), favicon `public/favicon.svg` = app icon. Use `OrivoLockup` (wordmark, min width 72px) and `OrivoMark` (app icon) from `components/shared.tsx`; Tailwind preflight ignores the img `height` attribute, so size with style/classes. New project codes start `ORV-`; older projects keep `FIS-` codes: show codes as received, never parse the prefix.

@@ -92,6 +92,16 @@ const APP_I18N = {
       newProject: 'New project',
     },
     topbar: { search: 'Search projects, files…' },
+    shell: {
+      mainNav: 'Main navigation',
+      account: 'Account',
+      breadcrumb: 'Breadcrumb',
+      chat: 'Team chat',
+      bellPopover: 'Latest notifications',
+      bellEmpty: 'No notifications yet.',
+      bellError: 'Could not load notifications.',
+      bellLoading: 'Loading notifications…',
+    },
     projectStatus: { ACTIVE: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
     activity: {
       empty: '—',
@@ -1552,6 +1562,16 @@ const APP_I18N = {
       newProject: 'Dự án mới',
     },
     topbar: { search: 'Tìm dự án, tệp…' },
+    shell: {
+      mainNav: 'Điều hướng chính',
+      account: 'Tài khoản',
+      breadcrumb: 'Đường dẫn',
+      chat: 'Chat với đội ngũ',
+      bellPopover: 'Thông báo mới nhất',
+      bellEmpty: 'Chưa có thông báo.',
+      bellError: 'Không tải được thông báo.',
+      bellLoading: 'Đang tải thông báo…',
+    },
     projectStatus: { ACTIVE: 'Đang thực hiện', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
     activity: {
       empty: '—',
