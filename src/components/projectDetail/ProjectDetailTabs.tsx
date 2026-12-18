@@ -7,10 +7,14 @@ interface Props {
   onSelect: (tab: ProjectTab) => void
   panels: Record<ProjectTab, ReactNode>
   t: TFn
+  /** UI v2 look (customer screen); the default keeps the admin look. */
+  v2?: boolean
+  /** v2 only: a count shown after the tab name. */
+  counts?: Partial<Record<ProjectTab, number>>
 }
 
 /** WAI-ARIA tabs. A panel is mounted on its first visit and then only hidden, so edits survive. */
-export function ProjectDetailTabs({ active, onSelect, panels, t }: Props) {
+export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: Props) {
   const id = useId()
   const buttons = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({})
   const [visited, setVisited] = useState<ProjectTab[]>([active])
@@ -37,7 +41,11 @@ export function ProjectDetailTabs({ active, onSelect, panels, t }: Props) {
       <div
         role="tablist"
         aria-label={t('projectTabs.label')}
-        className="mb-[18px] flex gap-1 overflow-x-auto border-b border-(--app-border)"
+        className={
+          v2
+            ? 'v2-tabs mb-5 overflow-x-auto'
+            : 'mb-[18px] flex gap-1 overflow-x-auto border-b border-(--app-border)'
+        }
       >
         {PROJECT_TABS.map((tab) => (
           <button
@@ -53,13 +61,20 @@ export function ProjectDetailTabs({ active, onSelect, panels, t }: Props) {
             tabIndex={tab === active ? 0 : -1}
             onClick={() => onSelect(tab)}
             onKeyDown={handleKey}
-            className={`shrink-0 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-4 py-2.5 text-[13.5px] font-semibold whitespace-nowrap -outline-offset-2 ${
-              tab === active
-                ? 'border-(--blue-600) text-(--app-ink)'
-                : 'border-transparent text-(--app-ink2)'
-            }`}
+            className={
+              v2
+                ? 'v2-tab shrink-0'
+                : `shrink-0 cursor-pointer border-0 border-b-2 border-solid bg-transparent px-4 py-2.5 text-[13.5px] font-semibold whitespace-nowrap -outline-offset-2 ${
+                    tab === active
+                      ? 'border-(--blue-600) text-(--app-ink)'
+                      : 'border-transparent text-(--app-ink2)'
+                  }`
+            }
           >
-            {t(`projectTabs.${tab}`)}
+            {v2 ? t(`projectDetail.tabs.${tab}`) : t(`projectTabs.${tab}`)}
+            {v2 && counts?.[tab] !== undefined && (
+              <span className="text-v2-xs font-semibold text-v2-ink3">{counts[tab]}</span>
+            )}
           </button>
         ))}
       </div>

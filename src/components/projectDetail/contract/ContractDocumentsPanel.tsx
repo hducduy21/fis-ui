@@ -6,9 +6,13 @@ import type { TFn } from '../../../data/i18n'
 import { useAsync } from '../../../hooks/useAsync'
 import { LoadError } from '../../LoadError'
 import { Card } from '../../shared'
+import { EmptyState, Pill } from '../../ui'
+import { parseServerDate } from '../../../data/serverDate'
+import { formatUiDate } from '../../../data/utils'
 import { ContractPanel } from '../ContractPanel'
 import { AppendixDocumentPane } from './AppendixDocumentPane'
 import { ContractDocumentList } from './ContractDocumentList'
+import { DOCUMENT_STATUS_TONE } from './documentTone'
 
 interface Props {
   project: ProjectDetailResponse
@@ -18,10 +22,12 @@ interface Props {
   onChanged: () => void
   /** Admin actions of the contract steps (shown with the main contract). */
   children?: ReactNode
+  /** UI v2 look (customer screen). */
+  v2?: boolean
 }
 
 /** The Contract tab (US-61): every contract document with its signing status, and the one chosen. */
-export function ContractDocumentsPanel({ project, isOwner, t, onChanged, children }: Props) {
+export function ContractDocumentsPanel({ project, isOwner, t, onChanged, children, v2 }: Props) {
   const { data, loading, error, refetch } = useAsync(
     () => projectsApi.contractDocuments(project.id),
     // Another step or signature changes the statuses.
@@ -29,13 +35,17 @@ export function ContractDocumentsPanel({ project, isOwner, t, onChanged, childre
   )
   const [chosen, setChosen] = useState<string | null>(null)
   const contract = (
-    <ContractPanel project={project} isOwner={isOwner} t={t} onChanged={onChanged}>
+    <ContractPanel v2={v2} project={project} isOwner={isOwner} t={t} onChanged={onChanged}>
       {children}
     </ContractPanel>
   )
 
   if (loading && !data) {
-    return (
+    return v2 ? (
+      <div role="status" className="v2-card v2-card-pad text-center text-v2-sm text-v2-ink3">
+        {t('common.loading')}
+      </div>
+    ) : (
       <Card pad={24}>
         <div role="status" className="text-center text-[13px] text-(--app-ink3)">
           {t('common.loading')}
@@ -44,7 +54,11 @@ export function ContractDocumentsPanel({ project, isOwner, t, onChanged, childre
     )
   }
   if (error || !data) {
-    return (
+    return v2 ? (
+      <div className="v2-card">
+        <LoadError t={t} message={t('contractDocs.loadError')} onRetry={refetch} />
+      </div>
+    ) : (
       <Card pad={0}>
         <LoadError t={t} message={t('contractDocs.loadError')} onRetry={refetch} />
       </Card>
@@ -59,6 +73,64 @@ export function ContractDocumentsPanel({ project, isOwner, t, onChanged, childre
   const changed = () => {
     refetch()
     onChanged()
+  }
+
+  if (v2) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        {project.step === 'CONFIRM_CONTRACT_GENERATING' && (
+          <div role="status" className="v2-card v2-card-pad text-v2-sm text-v2-ink">
+            {t('projectTabs.contractGenerating')}
+          </div>
+        )}
+        <div className="flex flex-wrap items-start gap-5">
+          <div className="min-w-0 flex-[1_1_300px]">
+            <ContractDocumentList v2 docs={data} selected={key} onSelect={setChosen} t={t} />
+          </div>
+          <section
+            className="flex min-w-0 flex-[999_1_520px] flex-col gap-4"
+            data-testid="contract-document"
+          >
+            <div className="v2-card v2-card-pad flex flex-wrap items-center gap-5">
+              <div className="min-w-0 flex-[1_1_280px]">
+                <div className="text-v2-xs font-semibold tracking-wider text-v2-ink3 uppercase">
+                  {t('detail.contractInfo.number')}
+                </div>
+                <div className="my-0.5 mb-2 text-lg font-bold tracking-tight wrap-anywhere text-v2-ink">
+                  {doc.code ?? t('contractDocs.main')}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-v2-sm text-v2-ink3">
+                  {doc.generatedAt && (
+                    <span>
+                      {t('projectDetail.contract.created', {
+                        date: formatUiDate(parseServerDate(doc.generatedAt), t),
+                      })}
+                    </span>
+                  )}
+                  <Pill tone={DOCUMENT_STATUS_TONE[doc.status]}>
+                    {t(`contractDocs.status.${doc.status}`)}
+                  </Pill>
+                </div>
+              </div>
+            </div>
+            {doc.type === 'CONTRACT' ? (
+              contract
+            ) : doc.changeRequestId ? (
+              <AppendixDocumentPane
+                key={doc.changeRequestId}
+                crId={doc.changeRequestId}
+                projectId={project.id}
+                area={isOwner ? 'app' : 'admin'}
+                t={t}
+                onChanged={changed}
+              />
+            ) : (
+              <EmptyState title={t('projectDetail.contract.empty')} />
+            )}
+          </section>
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -4,6 +4,7 @@ import type { TFn } from '../../data/i18n'
 import { ContractSummary } from '../ContractSummary'
 import { DownloadContractButton } from '../DownloadContractButton'
 import { Card } from '../shared'
+import { EmptyState } from '../ui'
 import { ContractWorkspace } from './ContractWorkspace'
 
 interface Props {
@@ -14,12 +15,36 @@ interface Props {
   onChanged: () => void
   /** Admin actions of the contract steps. */
   children?: ReactNode
+  /** UI v2 look (customer screen): the number and status are in the document header. */
+  v2?: boolean
 }
 
 /** The Contract tab: number, actions, download and the PDF. */
-export function ContractPanel({ project, isOwner, t, onChanged, children }: Props) {
+export function ContractPanel({ project, isOwner, t, onChanged, children, v2 }: Props) {
   const hasPdf =
     project.contractAvailable || project.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+
+  if (v2) {
+    return hasPdf ? (
+      <ContractWorkspace
+        key="owner"
+        layout="sign"
+        projectId={project.id}
+        project={project}
+        isOwner={isOwner}
+        t={t}
+        onChanged={onChanged}
+      />
+    ) : (
+      <EmptyState
+        title={t(
+          project.step === 'CONFIRM_CONTRACT_GENERATING'
+            ? 'projectTabs.contractGenerating'
+            : 'projectTabs.contractEmpty',
+        )}
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">

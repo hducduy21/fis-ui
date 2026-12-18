@@ -15,6 +15,7 @@ import {
   type SpecKind,
 } from '../data/projectSpecs'
 import { Button, Card } from './shared'
+import { Card as V2Card } from './ui'
 
 type Props = {
   kind: SpecKind
@@ -24,6 +25,8 @@ type Props = {
   /** Admin only; without it the list is read-only. */
   editable?: boolean
   onSaved?: () => void
+  /** UI v2 look (customer screen, read-only); the default keeps the admin look. */
+  v2?: boolean
 }
 
 type Row = { key: number; values: SpecDraft }
@@ -34,7 +37,7 @@ const linkClass =
   'cursor-pointer text-[12.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-50'
 
 /** Feature specifications or non-functional requirements of a project, in saved order. */
-export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved }: Props) {
+export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved, v2 }: Props) {
   const id = useId()
   const nextKey = useRef(0)
   const fields = SPEC_FIELDS[kind]
@@ -133,7 +136,10 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
     } catch (err) {
       setErrors(serverFieldErrors(err))
       const text = axios.isAxiosError<ApiResult<unknown>>(err) ? err.response?.data?.message : null
-      setMessage({ ok: false, text: contractLockErrorText(text, t) ?? (text || t('specs.saveFailed')) })
+      setMessage({
+        ok: false,
+        text: contractLockErrorText(text, t) ?? (text || t('specs.saveFailed')),
+      })
       if (text === CONTRACT_LOCKED_MESSAGE) onSaved?.()
     } finally {
       // The buttons were disabled while saving, which drops focus.
@@ -144,11 +150,20 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
 
   const full = (rows?.length ?? 0) >= SPEC_MAX_ENTRIES
 
+  const Wrapper = v2 ? V2Card : Card
+  const wrapperProps = v2 ? { padded: true } : { pad: 20 }
   return (
-    <Card pad={20}>
+    <Wrapper {...(wrapperProps as object)}>
       <section aria-labelledby={`${id}-title`}>
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${id}-title`} className="m-0 text-[15px] font-bold text-(--app-ink)">
+          <h3
+            id={`${id}-title`}
+            className={
+              v2
+                ? 'm-0 text-base font-bold tracking-tight text-v2-ink'
+                : 'm-0 text-[15px] font-bold text-(--app-ink)'
+            }
+          >
             {title}
           </h3>
           {editable && (
@@ -202,7 +217,15 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
         )}
 
         {(rows ?? current).length === 0 && (
-          <p className="m-0 text-[13px] text-(--app-ink3)">{t(`specs.${kind}.empty`)}</p>
+          <p
+            className={
+              v2
+                ? 'm-0 rounded-v2-md border-[1.5px] border-dashed border-v2-line2 px-4 py-5 text-center text-v2-sm text-v2-ink3'
+                : 'm-0 text-[13px] text-(--app-ink3)'
+            }
+          >
+            {t(`specs.${kind}.empty`)}
+          </p>
         )}
 
         {rows ? (
@@ -290,17 +313,38 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
           current.length > 0 && (
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {current.map((entry, i) => (
-                <li key={i} className="rounded-lg border border-(--app-border) p-3">
-                  <div className="text-[14px] font-semibold break-words text-(--app-ink)">
+                <li
+                  key={i}
+                  className={
+                    v2
+                      ? 'rounded-v2-md border border-v2-line p-3.5'
+                      : 'rounded-lg border border-(--app-border) p-3'
+                  }
+                >
+                  <div
+                    className={
+                      v2
+                        ? 'text-v2-base font-semibold break-words text-v2-ink'
+                        : 'text-[14px] font-semibold break-words text-(--app-ink)'
+                    }
+                  >
                     {entry[fields[0]]}
                   </div>
                   <dl className="m-0">
                     {fields.slice(1).map((field) => (
                       <div key={field} className="mt-2">
-                        <dt className="text-[12px] font-semibold text-(--app-ink2)">
+                        <dt
+                          className={
+                            v2
+                              ? 'text-v2-xs font-semibold text-v2-ink3'
+                              : 'text-[12px] font-semibold text-(--app-ink2)'
+                          }
+                        >
                           {t(`specs.fields.${field}`)}
                         </dt>
-                        <dd className="m-0 text-[13.5px] break-words whitespace-pre-wrap text-(--app-ink)">
+                        <dd
+                          className={`m-0 break-words whitespace-pre-wrap ${v2 ? 'text-v2-sm text-v2-ink2' : 'text-[13.5px] text-(--app-ink)'}`}
+                        >
                           {entry[field] || '—'}
                         </dd>
                       </div>
@@ -312,6 +356,6 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
           )
         )}
       </section>
-    </Card>
+    </Wrapper>
   )
 }

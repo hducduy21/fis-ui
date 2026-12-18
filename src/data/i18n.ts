@@ -376,6 +376,10 @@ const APP_I18N = {
       contractGenerating: 'The contract is being generated.',
     },
     projectDetail: {
+      tabs: { info: 'Info', contract: 'Contract', progress: 'Progress', 'change-requests': 'Change requests' },
+      info: { upload: 'Upload files' },
+      contract: { created: 'Created {date}', mainDoc: 'Main contract', empty: 'No contract document yet.' },
+      progress: { doneOf: '{done} / {total} tasks', completed: 'Completed', daysLeft: '{n} days left', lastUpdated: 'Orivo last updated {date}', epicTasks: '{done}/{total} tasks' },
       ordered: 'Ordered {date}',
       newCr: 'Create change request',
       stagesLabel: 'Project stages',
@@ -2001,6 +2005,10 @@ const APP_I18N = {
       contractGenerating: 'Hợp đồng đang được tạo.',
     },
     projectDetail: {
+      tabs: { info: 'Thông tin', contract: 'Hợp đồng', progress: 'Tiến độ', 'change-requests': 'Yêu cầu thay đổi' },
+      info: { upload: 'Tải tệp lên' },
+      contract: { created: 'Ngày tạo: {date}', mainDoc: 'Hợp đồng chính', empty: 'Chưa có tài liệu hợp đồng.' },
+      progress: { doneOf: '{done} / {total} việc', completed: 'Hoàn thành', daysLeft: 'còn {n} ngày', lastUpdated: 'Orivo cập nhật lần cuối {date}', epicTasks: '{done}/{total} việc' },
       ordered: 'Đặt ngày {date}',
       newCr: 'Tạo yêu cầu thay đổi',
       stagesLabel: 'Các giai đoạn dự án',

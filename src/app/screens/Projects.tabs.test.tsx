@@ -66,8 +66,10 @@ function open(path: string, step: ProjectStep = 'REQUIREMENT_ANALYSIS') {
 }
 
 const location = () => screen.getByTestId('location').textContent
-const tab = (name: string) => screen.getByRole('tab', { name: t(`projectTabs.${name}`) })
-const selected = () => screen.getByRole('tab', { selected: true }).textContent
+// The tab label is followed by its count (contracts, change requests).
+const tab = (name: string) =>
+  screen.getByRole('tab', { name: new RegExp(`^${t(`projectDetail.tabs.${name}`)}\\d*$`) })
+const selected = () => screen.getByRole('tab', { selected: true }).textContent?.replace(/\d+$/, '')
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -91,7 +93,7 @@ describe('project detail tabs (US-60)', () => {
   ] as const)('opens %j at %s on %s and keeps it in the URL', async (search, step, name) => {
     open(`/app/projects/p1${search}`, step)
     await screen.findByRole('tablist')
-    expect(selected()).toBe(t(`projectTabs.${name}`))
+    expect(selected()).toBe(t(`projectDetail.tabs.${name}`))
     await waitFor(() => expect(location()).toBe(`/app/projects/p1?tab=${name}`))
   })
 
@@ -101,12 +103,12 @@ describe('project detail tabs (US-60)', () => {
     fireEvent.click(tab('contract'))
     expect(location()).toBe('/app/projects/p1?tab=contract')
     fireEvent.keyDown(tab('contract'), { key: 'ArrowRight' })
-    expect(selected()).toBe(t('projectTabs.progress'))
+    expect(selected()).toBe(t('projectDetail.tabs.progress'))
     expect(document.activeElement).toBe(tab('progress'))
     fireEvent.keyDown(tab('progress'), { key: 'End' })
-    expect(selected()).toBe(t('projectTabs.change-requests'))
+    expect(selected()).toBe(t('projectDetail.tabs.change-requests'))
     fireEvent.click(screen.getByText('history-back'))
-    expect(selected()).toBe(t('projectTabs.progress'))
+    expect(selected()).toBe(t('projectDetail.tabs.progress'))
   })
 
   it('opens a linked CR in its tab, keeps it across tabs and returns to the list', async () => {
@@ -127,7 +129,7 @@ describe('project detail tabs (US-60)', () => {
     )
     open('/app/projects/p1/change-requests/c1', 'BUILD')
     await screen.findByRole('heading', { level: 2, name: 'Export to Excel' })
-    expect(selected()).toBe(t('projectTabs.change-requests'))
+    expect(selected()).toBe(t('projectDetail.tabs.change-requests'))
     expect(location()).toBe('/app/projects/p1/change-requests/c1')
 
     fireEvent.click(tab('info'))
@@ -151,6 +153,6 @@ describe('project detail tabs (US-60)', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: t('detail.confirmPrice') }),
     )
     await waitFor(() => expect(location()).toBe('/app/projects/p1?tab=contract'))
-    expect(selected()).toBe(t('projectTabs.contract'))
+    expect(selected()).toBe(t('projectDetail.tabs.contract'))
   })
 })
