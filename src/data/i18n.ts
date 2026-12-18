@@ -1177,6 +1177,7 @@ const APP_I18N = {
       invoices: {
         deposit: 'Deposit invoice',
         balance: 'Balance invoice',
+        number: 'Invoice no.',
         method: 'Payment',
         amount: 'Amount',
       },
@@ -2630,6 +2631,7 @@ const APP_I18N = {
       invoices: {
         deposit: 'Hoá đơn đặt cọc',
         balance: 'Hoá đơn số dư',
+        number: 'Số hoá đơn',
         method: 'Thanh toán',
         amount: 'Số tiền',
       },
