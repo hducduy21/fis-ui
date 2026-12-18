@@ -38,7 +38,7 @@ describe('UI v2 bug fixes (BUG-099..105)', () => {
   it('BUG-104: the active rail item uses the blueink colour only, inactive ones ink2', () => {
     render(
       <MemoryRouter initialEntries={['/app/payments']}>
-        <CustomerRail t={makeT('vi')} unread={0} userName="A" avatarSrc={null} onNewProject={() => {}} onSignOut={() => {}} />
+        <CustomerRail t={makeT('vi')} unread={0} userName="A" avatarSrc={null} />
       </MemoryRouter>,
     )
     const on = screen.getByRole('link', { name: /Thanh toán/ })

@@ -29,14 +29,13 @@ function Where() {
   return <div data-testid="where">{l.pathname}</div>
 }
 
-function renderRail(path: string, unread: number, onSignOut = vi.fn()) {
+function renderRail(path: string, unread: number) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <CustomerRail t={t} unread={unread} userName="An Nguyen" avatarSrc={null} onNewProject={vi.fn()} onSignOut={onSignOut} />
+      <CustomerRail t={t} unread={unread} userName="An Nguyen" avatarSrc={null} />
       <Where />
     </MemoryRouter>,
   )
-  return onSignOut
 }
 
 describe('CustomerRail', () => {
@@ -44,7 +43,7 @@ describe('CustomerRail', () => {
     renderRail('/app/projects/abc', 0)
     expect(screen.getByRole('link', { name: /Dự án/ }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: /Tổng quan/ }).getAttribute('aria-current')).toBeNull()
-    expect(screen.getByRole('button', { name: /Dự án mới/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Dự án mới/ })).toBeNull()
   })
 
   it('shows no badge at 0, the count up to 99 and 99+ above', () => {
@@ -59,12 +58,11 @@ describe('CustomerRail', () => {
     expect(screen.getByTestId('rail-unread-badge').textContent).toContain('99+')
   })
 
-  it('navigates and signs out', () => {
-    const out = renderRail('/app/dashboard', 0)
+  it('navigates and has no sign-out button', () => {
+    renderRail('/app/dashboard', 0)
     fireEvent.click(screen.getByRole('link', { name: /Thanh toán/ }))
     expect(screen.getByTestId('where').textContent).toBe('/app/payments')
-    fireEvent.click(screen.getByRole('button', { name: t('set.sign_out') }))
-    expect(out).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: t('set.sign_out') })).toBeNull()
   })
 })
 

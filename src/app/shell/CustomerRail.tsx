@@ -23,15 +23,11 @@ export function CustomerRail({
   unread,
   userName,
   avatarSrc,
-  onNewProject,
-  onSignOut,
 }: {
   t: TFn
   unread: number
   userName: string
   avatarSrc: string | null
-  onNewProject: () => void
-  onSignOut: () => void
 }) {
   const { pathname } = useLocation()
   const active = activeNavKey(pathname)
@@ -39,25 +35,15 @@ export function CustomerRail({
 
   return (
     <aside className="flex w-[96px] flex-none flex-col items-center border-r border-v2-line bg-v2-surface pb-6 compact:w-full compact:flex-row compact:flex-wrap compact:gap-x-3 compact:gap-y-1 compact:border-r-0 compact:border-b compact:px-4 compact:pb-3 compact:pt-1 min-[821px]:sticky min-[821px]:top-0 min-[821px]:h-screen">
-      <div className="mt-4 flex flex-col items-center gap-3 compact:mt-0 compact:flex-row">
+      <div className="mt-4 flex flex-col items-center compact:mt-0 compact:flex-row">
         <Link to="/app/dashboard" aria-label="Orivo" className="flex min-h-11 min-w-11 items-center justify-center rounded-v2-sm">
           <OrivoMark size={40} />
         </Link>
-        <button
-          type="button"
-          onClick={onNewProject}
-          className="flex min-h-11 w-[84px] cursor-pointer flex-col items-center gap-[5px] border-0 bg-transparent p-0 text-[12px] font-semibold text-v2-ink compact:w-auto compact:flex-row compact:gap-2 compact:text-[11px]"
-        >
-          <span className="flex size-12 items-center justify-center rounded-full bg-v2-solid text-(--v2-onsolid) compact:size-10">
-            <Ico.plus />
-          </span>
-          {t('nav.newProject')}
-        </button>
       </div>
 
       <nav
         aria-label={t('shell.mainNav')}
-        className="mt-6 flex flex-col items-center gap-1 compact:order-3 compact:mt-0 compact:w-full compact:flex-[1_1_100%] compact:flex-row compact:justify-between compact:overflow-x-auto compact:pt-1.5"
+        className="mt-8 flex flex-col items-center gap-4 compact:order-3 compact:mt-0 compact:w-full compact:flex-[1_1_100%] compact:flex-row compact:justify-between compact:overflow-x-auto compact:pt-1.5"
       >
         {ORDER.map((key) => {
           const on = active === key
@@ -95,15 +81,6 @@ export function CustomerRail({
         <Link to="/app/settings" aria-label={t('shell.account')} className="flex min-h-11 min-w-11 items-center justify-center rounded-full">
           <Avatar name={userName || '?'} src={avatarSrc} size={40} />
         </Link>
-        <button
-          type="button"
-          onClick={onSignOut}
-          title={t('set.sign_out')}
-          aria-label={t('set.sign_out')}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-v2-sm border border-v2-line bg-transparent text-[16px] text-v2-ink2 hover:bg-v2-fill"
-        >
-          <Ico.signOut />
-        </button>
       </div>
     </aside>
   )
