@@ -78,6 +78,16 @@ describe('OrivoSignPanel', () => {
     expect(button().disabled).toBe(true)
   })
 
+  it('counts a stroke released away from its last move, but not a tap in place (BUG-096)', () => {
+    renderPanel()
+    fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(canvas(), { pointerId: 1, clientX: 5, clientY: 5 })
+    expect(button().disabled).toBe(true)
+    fireEvent.pointerDown(canvas(), { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(canvas(), { pointerId: 1, clientX: 80, clientY: 60 })
+    expect(button().disabled).toBe(false)
+  })
+
   it('blocks an empty drawing and enables after drawing', () => {
     renderPanel()
     expect(button().disabled).toBe(true)
