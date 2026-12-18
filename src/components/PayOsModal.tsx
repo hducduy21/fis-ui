@@ -8,6 +8,7 @@ import { formatVND } from '../data/utils'
 import { parseServerDate } from '../data/serverDate'
 import { currencyErrorText } from '../data/currencyErrors'
 import { rememberPayOsOrder } from '../data/payosOrders'
+import { Button, Dialog } from './ui'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -119,143 +120,120 @@ export function PayOsModal({
   const isExpired = expiresInMs !== null && expiresInMs <= 0
 
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'rgba(0,0,0,0.65)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: 24,
-    }} onClick={onClose}>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: '100%', maxWidth: 420,
-          background: 'var(--app-surface)',
-          borderRadius: 16,
-          boxShadow: '0 32px 80px rgba(0,0,0,.45)',
-          display: 'flex', flexDirection: 'column',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid var(--app-border)' }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--app-ink)', letterSpacing: '-0.02em' }}>
-            {t('pay.payos_title')}
-          </h2>
-          <button
-            onClick={onClose}
-            aria-label={t('pay.payos_close')}
-            style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--app-ink3)', lineHeight: 1, padding: 4 }}
+    <Dialog open onClose={onClose} title={t('pay.payos_title')} className="w-full max-w-[440px]">
+      <div className="flex items-start gap-4">
+        <h2 className="m-0 flex-1 text-xl font-bold tracking-tight text-v2-ink">
+          {t('pay.payos_title')}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('pay.payos_close')}
+          className="-mt-2 -mr-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-v2-sm border-0 bg-transparent text-v2-ink2"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
           >
-            ✕
-          </button>
-        </div>
-
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-          {loading && !data && (
-            <div style={{ padding: '40px 0', fontSize: 14, color: 'var(--app-ink3)' }}>{t('pay.payos_creating')}</div>
-          )}
-
-          {error && (
-            <div style={{ width: '100%', textAlign: 'center' }}>
-              <div style={{
-                padding: '12px 16px', background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.25)',
-                borderRadius: 8, fontSize: 13, color: '#DC2626', marginBottom: 16,
-              }}>
-                {error}
-              </div>
-              <button
-                onClick={createLink}
-                style={{
-                  padding: '10px 24px', background: 'linear-gradient(180deg,#2E5CFF,#0B5FFF)', color: '#fff',
-                  border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-                }}
-              >
-                {t('pay.payos_tryAgain')}
-              </button>
-            </div>
-          )}
-
-          {paid && (
-            <div style={{ textAlign: 'center', padding: '20px 0' }}>
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                width: 48, height: 48, borderRadius: '50%', background: '#ECFDF5', marginBottom: 14,
-              }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>{t('pay.payos_success')}</div>
-            </div>
-          )}
-
-          {data && !paid && !error && (
-            <>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--app-ink2)', textAlign: 'center' }}>{t('pay.payos_subtitle')}</p>
-
-              <div style={{ padding: 16, background: '#fff', borderRadius: 12, border: '1px solid var(--app-border)' }}>
-                {isExpired ? (
-                  <div style={{ width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: 'var(--app-ink3)', textAlign: 'center', padding: 12 }}>
-                    {t('pay.payos_expired')}
-                  </div>
-                ) : (
-                  <QRCodeSVG value={data.qrCode} size={200} />
-                )}
-              </div>
-
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 12, color: 'var(--app-ink3)' }}>{t('pay.payos_amount')}</div>
-                <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--app-ink)' }}>{formatVND(data.amount)}</div>
-              </div>
-
-              {!isExpired && expiresInMs !== null && (
-                <div style={{ fontSize: 12.5, color: 'var(--app-ink3)' }}>
-                  {t('pay.payos_expiresIn', { d: formatCountdown(expiresInMs) })}
-                </div>
-              )}
-
-              {isExpired ? (
-                <button
-                  onClick={createLink}
-                  style={{
-                    padding: '10px 24px', background: 'linear-gradient(180deg,#2E5CFF,#0B5FFF)', color: '#fff',
-                    border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-                  }}
-                >
-                  {t('pay.payos_refresh')}
-                </button>
-              ) : (
-                <button
-                  onClick={handleIvePaid}
-                  disabled={loading}
-                  style={{
-                    width: '100%', padding: '10px 24px', background: 'linear-gradient(180deg,#2E5CFF,#0B5FFF)', color: '#fff',
-                    border: 'none', borderRadius: 10, fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
-                    cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1,
-                  }}
-                >
-                  {loading ? '…' : t('pay.payos_ivePaid')}
-                </button>
-              )}
-
-              <div style={{ fontSize: 12, color: 'var(--app-ink3)', textAlign: 'center' }}>{t('pay.payos_waiting')}</div>
-
-              <div style={{ width: '100%', borderTop: '1px solid var(--app-border)', paddingTop: 14, textAlign: 'center' }}>
-                <div style={{ fontSize: 12.5, color: 'var(--app-ink3)', marginBottom: 8 }}>{t('pay.payos_checkoutFallback')}</div>
-                <a
-                  href={data.checkoutUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    display: 'inline-block', padding: '8px 16px', border: '1px solid var(--app-border)',
-                    borderRadius: 8, fontSize: 13, fontWeight: 600, color: 'var(--app-ink2)', textDecoration: 'none',
-                  }}
-                >
-                  {t('pay.payos_openCheckout')}
-                </a>
-              </div>
-            </>
-          )}
-        </div>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
       </div>
-    </div>
+
+      <div className="mt-2 flex flex-col items-center gap-4 text-center">
+        {loading && !data && (
+          <div role="status" className="py-10 text-v2-base text-v2-ink3">
+            {t('pay.payos_creating')}
+          </div>
+        )}
+
+        {error && (
+          <div className="flex w-full flex-col items-center gap-4">
+            <div
+              role="alert"
+              className="w-full rounded-v2-sm bg-v2-red/10 px-4 py-3 text-v2-sm text-v2-red"
+            >
+              {error}
+            </div>
+            <Button onClick={createLink}>{t('pay.payos_tryAgain')}</Button>
+          </div>
+        )}
+
+        {paid && (
+          <div role="status" className="flex flex-col items-center gap-3 py-5">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--v2-okbg)] text-v2-ok">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </span>
+            <div className="text-v2-base font-semibold text-v2-ink">{t('pay.payos_success')}</div>
+          </div>
+        )}
+
+        {data && !paid && !error && (
+          <>
+            <div className="text-v2-sm text-v2-ink2">{t('pay.payos_subtitle')}</div>
+            <div className="v2-num text-v2-2xl font-bold leading-none tracking-tight text-v2-ink">
+              {formatVND(data.amount)}
+            </div>
+
+            <div className="rounded-v2-xl border border-v2-line bg-white p-4">
+              {isExpired ? (
+                <div className="flex h-[200px] w-[200px] items-center justify-center p-3 text-v2-sm text-v2-ink3">
+                  {t('pay.payos_expired')}
+                </div>
+              ) : (
+                <QRCodeSVG value={data.qrCode} size={200} />
+              )}
+            </div>
+
+            {!isExpired && expiresInMs !== null && (
+              <div className="text-v2-sm text-v2-ink3">
+                {t('pay.payos_expiresIn', { d: formatCountdown(expiresInMs) })}
+              </div>
+            )}
+
+            {isExpired ? (
+              <Button onClick={createLink}>{t('pay.payos_refresh')}</Button>
+            ) : (
+              <Button className="w-full" onClick={handleIvePaid} disabled={loading}>
+                {loading ? '…' : t('pay.payos_ivePaid')}
+              </Button>
+            )}
+
+            <p className="m-0 max-w-[34ch] text-v2-sm text-v2-ink3">{t('payments.qrHelp')}</p>
+            <div className="text-v2-xs text-v2-ink3">{t('pay.payos_waiting')}</div>
+
+            <div className="w-full border-t border-v2-line pt-3.5">
+              <div className="mb-2 text-v2-sm text-v2-ink3">{t('pay.payos_checkoutFallback')}</div>
+              <a
+                href={data.checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="v2-btn v2-btn-secondary no-underline"
+              >
+                {t('pay.payos_openCheckout')}
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+    </Dialog>
   )
 }
