@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { V2Root } from '../../components/ui'
 import { ChatWidget } from '../../components/ChatWidget'
 import { useAuth } from '../../auth/AuthContext'
@@ -16,7 +15,6 @@ export function CustomerShell({
   breadcrumbs,
   unread,
   onNotificationsChange,
-  onSignOut,
   lang,
   setLang,
   dark,
@@ -28,14 +26,12 @@ export function CustomerShell({
   breadcrumbs?: string[]
   unread: number
   onNotificationsChange: () => void
-  onSignOut: () => void
   lang?: AppLang
   setLang?: (l: AppLang) => void
   dark?: boolean
   setDark?: (d: boolean) => void
   children: ReactNode
 }) {
-  const navigate = useNavigate()
   const { session } = useAuth()
   const { profile } = useUserProfile()
   const { src } = useAvatar(profile?.id, profile?.avatarUrl)
@@ -47,8 +43,6 @@ export function CustomerShell({
         unread={unread}
         userName={session?.fullName ?? ''}
         avatarSrc={src}
-        onNewProject={() => navigate('/app/projects/new')}
-        onSignOut={onSignOut}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <CustomerHeader

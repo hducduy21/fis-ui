@@ -137,11 +137,6 @@ function AppShell({ dark, setDark, lang, setLang }: {
     navigate('/', { replace: true })
   }
 
-  async function handleLogout() {
-    await logout()
-    navigate('/login', { replace: true })
-  }
-
   const { key: routeKey, projectName } = deriveRoute(location.pathname)
   const topbarMeta = TOPBAR[routeKey](t, projectName)
 
@@ -153,7 +148,6 @@ function AppShell({ dark, setDark, lang, setLang }: {
         breadcrumbs={topbarMeta.breadcrumbs}
         unread={unread}
         onNotificationsChange={refetchNotifs}
-        onSignOut={handleLogout}
         lang={lang}
         setLang={setLang}
         dark={dark}

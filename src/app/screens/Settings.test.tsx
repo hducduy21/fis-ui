@@ -6,6 +6,9 @@ import { makeT } from '../../data/i18n'
 import type { TFn } from '../../data/i18n'
 import { ScreenSettings } from './Settings'
 
+const logout = vi.fn().mockResolvedValue(undefined)
+vi.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ logout }) }))
+
 vi.mock('../../api/user', () => ({
   userApi: {
     notificationPreferences: vi.fn(),
@@ -173,5 +176,15 @@ describe('ScreenSettings avatar upload error (BUG-076)', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'fake-avatar.png', { type: 'image/png' })] } })
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(t('uploadErrors.avatar.INVALID_AVATAR_FILE_TYPE'))
+  })
+})
+
+describe('ScreenSettings sign out', () => {
+  it('signs out from the settings page', async () => {
+    vi.mocked(userApi.notificationPreferences).mockResolvedValue({ success: true, message: '', data: prefs })
+    const t = makeT('vi')
+    renderSettings(t)
+    fireEvent.click(screen.getByRole('button', { name: t('set.sign_out') }))
+    await waitFor(() => expect(logout).toHaveBeenCalled())
   })
 })

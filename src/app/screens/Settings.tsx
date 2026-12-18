@@ -1,9 +1,10 @@
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthContext'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import { CustomerNotificationPreferences } from '../../components/settings/CustomerNotificationPreferences'
 import { PasswordSection } from '../../components/settings/PasswordSection'
 import { ProfileSection } from '../../components/settings/ProfileSection'
-import { Tabs } from '../../components/ui'
+import { Button, Tabs } from '../../components/ui'
 import type { TFn } from '../../data/i18n'
 
 type Tab = 'profile' | 'security' | 'notifications'
@@ -15,6 +16,13 @@ export function ScreenSettings({ t }: { t: TFn }) {
   const tabParam = searchParams.get('tab')
   const tab: Tab = tabParam === 'security' || tabParam === 'notifications' ? tabParam : 'profile'
   const { profile } = useUserProfile()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleSignOut() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
@@ -35,6 +43,11 @@ export function ScreenSettings({ t }: { t: TFn }) {
         {tab === 'notifications' && (
           <CustomerNotificationPreferences t={t} email={profile?.email ?? ''} />
         )}
+      </div>
+      <div className="flex justify-start border-t border-v2-line pt-6">
+        <Button variant="secondary" onClick={handleSignOut}>
+          {t('set.sign_out')}
+        </Button>
       </div>
     </div>
   )
