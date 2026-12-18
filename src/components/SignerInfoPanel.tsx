@@ -150,7 +150,7 @@ export function SignerInfoPanel({
             })}{' '}
             <button
               type="button"
-              className={`${linkButton} min-h-6`}
+              className={`${linkButton} inline-flex min-h-11 items-center`}
               disabled={busy}
               onClick={() => setStep(1)}
             >

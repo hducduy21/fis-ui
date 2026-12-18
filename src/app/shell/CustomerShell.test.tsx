@@ -112,7 +112,10 @@ describe('CustomerHeader', () => {
         </ChatWidgetProvider>
       </MemoryRouter>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Đổi ngôn ngữ/ }))
+    const button = screen.getByRole('button', { name: /Đổi ngôn ngữ/ })
+    // WCAG 2.5.3 (BUG-136): the accessible name starts with the visible text.
+    expect((button.getAttribute('aria-label') ?? '').startsWith(button.textContent ?? '')).toBe(true)
+    fireEvent.click(button)
     expect(setLang).toHaveBeenCalledWith('en')
   })
 

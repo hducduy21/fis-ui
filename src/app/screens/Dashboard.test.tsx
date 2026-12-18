@@ -124,3 +124,14 @@ describe('ScreenDashboard', () => {
     await waitFor(() => expect(screen.queryByText(/vòng lặp/i)).toBeNull())
   })
 })
+
+describe('ScreenDashboard layout (BUG-138)', () => {
+  it('keeps the same centred content gutter as Projects and Payments', async () => {
+    mockApi([])
+    renderDashboard()
+    await screen.findByText(t('emptyStates.dashboardTitle'))
+    const page = screen.getByTestId('dashboard-page')
+    expect(page.className).toContain('max-w-[1280px]')
+    expect(page.className).toContain('sm:p-6')
+  })
+})

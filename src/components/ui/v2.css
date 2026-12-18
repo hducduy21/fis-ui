@@ -240,6 +240,12 @@
 .v2 .v2-input[aria-invalid='true'] {
   border-color: var(--v2-redink);
 }
+/* Phones: 16 px inputs stop iOS Safari zooming on focus (BUG-130, contract signing page). */
+@media (max-width: 480px) {
+  .v2 .v2-mobile-16 .v2-input {
+    font-size: 16px;
+  }
+}
 .v2 .v2-error {
   font-size: 13px;
   color: var(--v2-redink);

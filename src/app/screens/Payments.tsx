@@ -31,7 +31,12 @@ function PaymentsSkeleton({ t }: { t: TFn }) {
 }
 
 export function ScreenPayments({ t }: { t: TFn }) {
-  const { data: invoices, loading: loadingInvoices, refetch } = useAsync(invoicesApi.list)
+  const {
+    data: invoices,
+    loading: loadingInvoices,
+    error: invoicesError,
+    refetch,
+  } = useAsync(invoicesApi.list)
   const {
     data: stats,
     loading: loadingStats,
@@ -126,7 +131,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 </span>
                 {canPay(inv) && (
                   <Button
-                    aria-label={t('payments.payAria', { n: inv.invoiceNumber })}
+                    aria-label={`${t('pay.payNow')} ${inv.invoiceNumber}`}
                     onClick={() => setPayOsInvoiceId(inv.id)}
                   >
                     {t('pay.payNow')}
@@ -142,7 +147,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
         <h2 className="m-0 px-6 pt-4 pb-1 text-v2-lg font-semibold text-v2-ink">
           {t('payments.history')}
         </h2>
-        {list.length === 0 ? (
+        {invoicesError !== null && !invoices ? (
+          <LoadError t={t} message={invoicesError} onRetry={refetch} />
+        ) : list.length === 0 ? (
           <EmptyState
             title={t('emptyStates.paymentsTitle')}
             description={t('emptyStates.paymentsMsg')}
@@ -189,7 +196,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     {inv.status !== 'PAID' && canPay(inv) && (
                       <Button
                         variant="secondary"
-                        aria-label={t('payments.payAria', { n: inv.invoiceNumber })}
+                        aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
                         onClick={() => setPayOsInvoiceId(inv.id)}
                       >
                         {t('pay.payBtn')}

@@ -115,6 +115,19 @@ describe('ScreenContractView', () => {
     expect(await screen.findByTitle(t('contractView.title'))).toBeTruthy()
   })
 
+  it('keeps the back link and the edit button 44 px high and the page inputs 16 px on phones (BUG-129, BUG-130)', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(detail(true))
+    vi.mocked(projectsApi.regenerateContract).mockResolvedValue(detail(true))
+    renderView()
+    await screen.findByRole('button', { name: t('sign.updateAndSign') })
+    expect(screen.getByRole('link', { name: t('contractView.back') }).className).toContain('min-h-11')
+    expect(button().closest('.v2-mobile-16')).not.toBeNull()
+    await fill()
+    fireEvent.click(button())
+    const edit = await screen.findByRole('button', { name: t('sign.edit') })
+    expect(edit.className).toContain('min-h-11')
+  })
+
   it('enables Regenerate only when valid, then tracks edits made afterwards', async () => {
     vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(false)).mockResolvedValue(detail(true))
     vi.mocked(projectsApi.regenerateContract).mockResolvedValue(detail(true))

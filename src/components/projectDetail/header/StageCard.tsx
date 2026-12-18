@@ -47,17 +47,24 @@ export function StageCard({
       className="v2-card v2-card-pad mb-[18px] flex flex-col gap-[18px]"
     >
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div className="min-w-[150px] flex-[0_1_170px]">
-          <div className="text-[30px] leading-[1.1] font-bold tracking-[-0.03em] text-(--v2-bluetext)">
-            {Math.round(p.progress)}%
+        {p.status === 'CANCELLED' ? (
+          // TrangThaiDuAn: a cancelled project shows its status, no progress (BUG-133).
+          <div className="min-w-[150px] flex-[0_1_170px] text-[18px] font-semibold text-(--v2-ink2)">
+            {t('projectStatus.CANCELLED')}
           </div>
-          <div className="mt-2.5">
-            <ProgressBar value={p.progress} label={t('dashboard.progress')} />
+        ) : (
+          <div className="min-w-[150px] flex-[0_1_170px]">
+            <div className="text-[30px] leading-[1.1] font-bold tracking-[-0.03em] text-(--v2-bluetext)">
+              {Math.round(p.progress)}%
+            </div>
+            <div className="mt-2.5">
+              <ProgressBar value={p.progress} label={t('dashboard.progress')} />
+            </div>
+            {active && addsToStageLabel(p.step) && (
+              <div className="mt-2 text-[13px] font-semibold">{stepLabel(p.step, t)}</div>
+            )}
           </div>
-          {active && addsToStageLabel(p.step) && (
-            <div className="mt-2 text-[13px] font-semibold">{stepLabel(p.step, t)}</div>
-          )}
-        </div>
+        )}
         <div className="min-w-0 flex-[1_1_400px]">
           <Stepper
             steps={STAGE_KEYS.map((k) => t(`stage.${k}`))}

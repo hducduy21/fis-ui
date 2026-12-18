@@ -207,3 +207,33 @@ describe('ScreenPayments dates and overdue flag (BUG-111, BUG-112)', () => {
     expect(screen.getByText('16 Dec 2026')).toBeTruthy()
   })
 })
+
+describe('ScreenPayments load failure (BUG-131, BUG-137)', () => {
+  it('shows an error with retry instead of the empty state when the invoice list fails', async () => {
+    vi.mocked(invoicesApi.list).mockRejectedValueOnce({
+      response: { data: { message: 'Internal error' } },
+    })
+    vi.mocked(invoicesApi.list).mockResolvedValue({ success: true, message: '', data: [] })
+    vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
+    expect(await screen.findByText('Internal error')).toBeTruthy()
+    expect(screen.queryByText(t('emptyStates.paymentsTitle'))).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: t('common.retry') }).at(-1) as HTMLElement)
+    expect(await screen.findByText(t('emptyStates.paymentsTitle'))).toBeTruthy()
+  })
+
+  it('names pay buttons starting with their visible text', async () => {
+    vi.mocked(invoicesApi.list).mockResolvedValue({
+      success: true,
+      message: '',
+      data: [{ ...invoice('VND'), dueAt: '2099-01-01T00:00:00Z' }],
+    })
+    vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
+    await screen.findAllByText('INV-VND')
+    for (const b of screen.getAllByRole('button', { name: /INV-VND/ })) {
+      const name = b.getAttribute('aria-label') ?? ''
+      expect(name.startsWith((b.textContent ?? '').trim())).toBe(true)
+    }
+  })
+})

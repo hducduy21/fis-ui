@@ -45,7 +45,7 @@ export function FeaturePicker({ value, onChange, t, compact = false, inputId, er
   const presetButtons = (keys: string[]) => keys.map((k) => {
     const feat = presetFeatureValue(k)
     return (
-      <button key={k} type="button" onClick={() => toggle(feat)} style={chip(has(feat))}>
+      <button key={k} type="button" aria-pressed={has(feat)} onClick={() => toggle(feat)} style={chip(has(feat))}>
         {t(`newp.featuresList.${k}`)}
       </button>
     )

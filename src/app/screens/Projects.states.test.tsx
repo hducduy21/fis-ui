@@ -83,6 +83,22 @@ describe('project detail finished states (US-91)', () => {
     expect(steps.querySelectorAll('.v2-step-done')).toHaveLength(0)
   })
 
+  it('CANCELLED shows no stage progress and no team-chat action (BUG-133)', async () => {
+    renderStatus('CANCELLED')
+    await screen.findByTestId('status-banner')
+    const stage = screen.getByRole('region', { name: t('dash.currentStage') })
+    expect(within(stage).queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByRole('button', { name: t('common.messageTeam') })).toBeNull()
+  })
+
+  it('COMPLETED keeps the stage progress and the team-chat action', async () => {
+    renderStatus('COMPLETED')
+    await screen.findByTestId('status-banner')
+    const stage = screen.getByRole('region', { name: t('dash.currentStage') })
+    expect(within(stage).getByRole('progressbar')).toBeTruthy()
+    expect(screen.getByRole('button', { name: t('common.messageTeam') })).toBeTruthy()
+  })
+
   it('shows an inline error with retry when the project fails to load', async () => {
     vi.mocked(projectsApi.get).mockRejectedValue({ response: { status: 500, data: {} } })
     render(

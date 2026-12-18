@@ -36,11 +36,11 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
       .filter(Boolean)
       .join(', ')
     return (
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-8 pt-8 pb-14 compact:px-4 compact:pt-5">
+      <div className="v2-mobile-16 mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-8 pt-8 pb-14 compact:px-4 compact:pt-5">
         <div>
           <Link
             to={`${basePath}/projects/${projectId}`}
-            className="mb-2 inline-block text-v2-sm font-semibold text-v2-blue no-underline hover:underline"
+            className="mb-1 inline-flex min-h-11 items-center text-v2-sm font-semibold text-v2-blue no-underline hover:underline"
           >
             {t('contractView.back')}
           </Link>

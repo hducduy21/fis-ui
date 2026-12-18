@@ -45,9 +45,11 @@ export function ProjectHeader({
         <p className="mt-1 mb-0 text-(--v2-ink2)">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={onMessage}>
-          {t('common.messageTeam')}
-        </Button>
+        {p.status !== 'CANCELLED' && (
+          <Button variant="secondary" onClick={onMessage}>
+            {t('common.messageTeam')}
+          </Button>
+        )}
         {canCreateChangeRequest(p) && (
           <Link to={`/app/projects/${p.id}/change-requests/new`} className="v2-btn v2-btn-primary">
             {t('projectDetail.newCr')}

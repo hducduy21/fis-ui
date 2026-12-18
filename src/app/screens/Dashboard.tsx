@@ -16,6 +16,15 @@ import { useAsync } from '../../hooks/useAsync'
 
 /** Customer dashboard (UI v2, US-75): data and endpoints are unchanged, only the presentation. */
 export function ScreenDashboard({ t }: { t: TFn }) {
+  // Same content gutter and width as Projects and Payments (BUG-138).
+  return (
+    <div data-testid="dashboard-page" className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
+      <DashboardContent t={t} />
+    </div>
+  )
+}
+
+function DashboardContent({ t }: { t: TFn }) {
   const { session } = useAuth()
   const firstName = session?.fullName?.split(' ')[0] ?? ''
 

@@ -58,7 +58,7 @@ export function CustomerHeader({
       {lang && setLang && (
         <button
           type="button"
-          aria-label={`${t('shell.language')} (${lang.toUpperCase()})`}
+          aria-label={`${lang.toUpperCase()} ${t('shell.language')}`}
           title={t('shell.language')}
           onClick={() => setLang(lang === 'vi' ? 'en' : 'vi')}
           className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-v2-sm border border-v2-line bg-v2-surface px-2.5 text-[13px] font-semibold text-v2-ink hover:bg-v2-fill"
