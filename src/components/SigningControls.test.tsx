@@ -33,7 +33,7 @@ function renderControls(ready = true) {
 
 const canvas = () => screen.getByRole('img', { name: t('contractView.sign.canvas') })
 const signButton = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: t('contractView.sign.submit') })
+  screen.getByRole<HTMLButtonElement>('button', { name: t('sign.submitContract') })
 const place = () => screen.getByLabelText<HTMLInputElement>(`${t('contractView.sign.place')} *`)
 const agree = () => screen.getByRole<HTMLInputElement>('checkbox')
 

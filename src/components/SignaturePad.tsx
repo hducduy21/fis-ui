@@ -76,9 +76,9 @@ export function SignaturePad({ t, disabled, empty, onChange }: Props) {
   }
 
   return (
-    <div>
+    <div className="flex flex-col items-start gap-1">
       <div
-        className={`overflow-hidden rounded-lg border border-dashed border-(--app-border) bg-white ${disabled ? 'opacity-60' : ''}`}
+        className={`relative w-full overflow-hidden rounded-xl border-[1.5px] border-dashed border-(--v2-line2,var(--app-border)) bg-white ${disabled ? 'opacity-60' : ''}`}
       >
         <canvas
           ref={canvas}
@@ -93,12 +93,20 @@ export function SignaturePad({ t, disabled, empty, onChange }: Props) {
           onPointerUp={end}
           onPointerCancel={end}
         />
+        {empty && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-(--v2-ink3,var(--app-ink2))"
+          >
+            {t('sign.canvasHint')}
+          </span>
+        )}
       </div>
       <button
         type="button"
         onClick={clear}
         disabled={disabled || empty}
-        className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold text-(--blue-600) disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-9 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-(--v2-bluetext,var(--blue-600)) hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
       >
         {t('contractView.sign.clear')}
       </button>
