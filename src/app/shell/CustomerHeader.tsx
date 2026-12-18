@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { TFn } from '../../data/i18n'
+import type { AppLang, TFn } from '../../data/i18n'
 import { Ico } from '../../components/shared'
 import { useChatWidget } from '../../components/ChatWidgetContext'
 import { BellPopover } from './BellPopover'
@@ -10,12 +10,16 @@ export function CustomerHeader({
   breadcrumbs,
   unread,
   onNotificationsChange,
+  lang,
+  setLang,
 }: {
   t: TFn
   title: string
   breadcrumbs?: string[]
   unread: number
   onNotificationsChange: () => void
+  lang?: AppLang
+  setLang?: (l: AppLang) => void
 }) {
   const { open, openWidget, closeWidget } = useChatWidget()
   const crumbs = breadcrumbs?.filter(Boolean)
@@ -47,6 +51,17 @@ export function CustomerHeader({
         <h1 className="m-0 truncate text-[18px] font-bold text-v2-ink">{title}</h1>
       </div>
 
+      {lang && setLang && (
+        <button
+          type="button"
+          aria-label={`${t('shell.language')} (${lang.toUpperCase()})`}
+          title={t('shell.language')}
+          onClick={() => setLang(lang === 'vi' ? 'en' : 'vi')}
+          className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-v2-sm border border-v2-line bg-v2-surface px-2.5 text-[13px] font-semibold text-v2-ink hover:bg-v2-fill"
+        >
+          {lang.toUpperCase()}
+        </button>
+      )}
       <button
         type="button"
         aria-expanded={open}

@@ -95,12 +95,25 @@ function renderHeader(unread = 1) {
 }
 
 describe('CustomerHeader', () => {
-  it('shows breadcrumb, unread dot and no search/language/dark controls', () => {
+  it('shows breadcrumb, unread dot and no search control', () => {
     renderHeader()
     expect(screen.getByRole('navigation', { name: t('shell.breadcrumb') })).toBeTruthy()
     expect(screen.getByText('Alpha').getAttribute('aria-current')).toBe('page')
     expect(screen.getByTestId('bell-dot')).toBeTruthy()
     expect(screen.queryByPlaceholderText(/Tìm/)).toBeNull()
+  })
+
+  it('switches language via the header button', () => {
+    const setLang = vi.fn()
+    render(
+      <MemoryRouter initialEntries={['/app/dashboard']}>
+        <ChatWidgetProvider>
+          <CustomerHeader t={t} title="Tổng quan" unread={0} onNotificationsChange={vi.fn()} lang="vi" setLang={setLang} />
+        </ChatWidgetProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Đổi ngôn ngữ/ }))
+    expect(setLang).toHaveBeenCalledWith('en')
   })
 
   it('hides the dot without unread', () => {

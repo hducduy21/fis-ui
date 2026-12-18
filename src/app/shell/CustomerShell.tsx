@@ -5,7 +5,7 @@ import { ChatWidget } from '../../components/ChatWidget'
 import { useAuth } from '../../auth/AuthContext'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import { useAvatar } from '../../hooks/useAvatar'
-import type { TFn } from '../../data/i18n'
+import type { AppLang, TFn } from '../../data/i18n'
 import { CustomerRail } from './CustomerRail'
 import { CustomerHeader } from './CustomerHeader'
 
@@ -17,6 +17,8 @@ export function CustomerShell({
   unread,
   onNotificationsChange,
   onSignOut,
+  lang,
+  setLang,
   children,
 }: {
   t: TFn
@@ -25,6 +27,8 @@ export function CustomerShell({
   unread: number
   onNotificationsChange: () => void
   onSignOut: () => void
+  lang?: AppLang
+  setLang?: (l: AppLang) => void
   children: ReactNode
 }) {
   const navigate = useNavigate()
@@ -49,6 +53,8 @@ export function CustomerShell({
           breadcrumbs={breadcrumbs}
           unread={unread}
           onNotificationsChange={onNotificationsChange}
+          lang={lang}
+          setLang={setLang}
         />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
