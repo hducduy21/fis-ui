@@ -9,7 +9,7 @@ type Switch = Exclude<keyof NotificationPreferenceResponse, 'emailLanguage'>
 const CATEGORIES: { key: string; inApp: Switch; email?: Switch }[] = [
   { key: 'progress', inApp: 'stageChanges', email: 'stageChangesEmail' },
   { key: 'payments', inApp: 'paymentReceipts', email: 'paymentReceiptsEmail' },
-  { key: 'messages', inApp: 'teamMessages' },
+  { key: 'messages', inApp: 'teamMessages', email: 'teamMessagesEmail' },
   { key: 'product', inApp: 'productUpdates', email: 'productUpdatesEmail' },
 ]
 

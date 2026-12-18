@@ -20,6 +20,7 @@ const prefs = {
   paymentReceipts: true,
   paymentReceiptsEmail: true,
   teamMessages: true,
+  teamMessagesEmail: true,
   productUpdates: false,
   productUpdatesEmail: false,
 }
@@ -104,11 +105,11 @@ describe('ScreenSettings notification preferences', () => {
     fireEvent.click(await screen.findByText('Notifications'))
     await waitFor(() => expect((screen.getAllByRole('switch')[0] as HTMLButtonElement).disabled).toBe(false))
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(7)
+    expect(switches).toHaveLength(8)
     for (const sw of switches) expect(sw.getAttribute('aria-label')).toBeTruthy()
     const first = switches[0]
     expect(first.getAttribute('aria-checked')).toBe('true')
-    expect(switches[5].getAttribute('aria-checked')).toBe('false')
+    expect(switches[6].getAttribute('aria-checked')).toBe('false')
     fireEvent.click(first)
     expect(first.getAttribute('aria-checked')).toBe('false')
     const name = first.getAttribute('aria-label') ?? ''

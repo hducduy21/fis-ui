@@ -94,6 +94,8 @@ export interface NotificationPreferenceResponse {
   paymentReceipts: boolean
   paymentReceiptsEmail: boolean
   teamMessages: boolean
+  /** Email of unread chat messages, batched per channel (US-57). Always present in responses. */
+  teamMessagesEmail: boolean
   productUpdates: boolean
   productUpdatesEmail: boolean
   /** Always sent by the server; optional for older responses. */
@@ -497,6 +499,8 @@ export interface NotificationPreferenceRequest {
   paymentReceipts?: boolean
   paymentReceiptsEmail?: boolean
   teamMessages?: boolean
+  /** Omitted/null keeps the stored value. */
+  teamMessagesEmail?: boolean
   productUpdates?: boolean
   productUpdatesEmail?: boolean
   /** Omitted keeps the stored value. */
