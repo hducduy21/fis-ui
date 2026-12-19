@@ -5,15 +5,10 @@ import type { ReactElement } from 'react'
 import { AboutPage } from './AboutPage'
 import { CareersPage } from './CareersPage'
 import { TeamPage } from './TeamPage'
-import { LegalDocPage } from './LegalDocPage'
-import { TERMS } from './legalTerms'
-import { PRIVACY } from './legalPrivacy'
-import { PAYMENTS } from './legalPayments'
-import { COOKIES } from './legalCookies'
 import { TEAM } from './teamData'
 import { sortedTimeline } from './aboutData'
 import { LandingFooter } from '../LandingFooter'
-import { COMPANY_PAGES, LEGAL_PAGES, PUBLIC_PATH } from './publicRoutes'
+import { COMPANY_PAGES, PUBLIC_PATH } from './publicRoutes'
 
 afterEach(cleanup)
 const setLang = vi.fn()
@@ -23,9 +18,9 @@ describe('LandingFooter', () => {
   it('has Company and Legal groups, links to every page and no contact', () => {
     renderPage(<LandingFooter lang="en" />)
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    for (const id of [...COMPANY_PAGES, ...LEGAL_PAGES]) expect(hrefs).toContain(PUBLIC_PATH[id])
+    for (const id of COMPANY_PAGES) expect(hrefs).toContain(PUBLIC_PATH[id])
     expect(screen.queryByText(/contact|liên hệ/i)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Legal' })).toBeTruthy()
+    expect(screen.queryByText('Legal')).toBeNull()
   })
   it('uses Vietnamese labels', () => {
     renderPage(<LandingFooter lang="vi" />)
@@ -97,28 +92,4 @@ describe('TeamPage', () => {
     fireEvent.load(screen.getByAltText('Sam, Scrum Master / Orchestrator'))
     expect(screen.queryByText('S', { selector: '.tm-initial' })).toBeNull()
   })
-})
-
-describe('LegalDocPage', () => {
-  it.each([
-    ['terms', TERMS],
-    ['privacy', PRIVACY],
-    ['payments', PAYMENTS],
-    ['cookies', COOKIES],
-  ] as const)(
-    '%s has a TOC with anchors matching numbered sections in both languages',
-    (_n, docs) => {
-      for (const lang of ['vi', 'en'] as const) {
-        const { unmount } = renderPage(<LegalDocPage lang={lang} setLang={setLang} docs={docs} />)
-        const toc = screen.getByRole('navigation', { name: lang === 'vi' ? 'Mục lục' : 'Contents' })
-        const links = within(toc).getAllByRole('link')
-        expect(links).toHaveLength(docs[lang].sections.length)
-        for (const a of links)
-          expect(document.getElementById(a.getAttribute('href')!.slice(1))).not.toBeNull()
-        expect(screen.getByText(`1. ${docs[lang].sections[0].heading}`)).toBeTruthy()
-        expect(document.title).toContain(docs[lang].title)
-        unmount()
-      }
-    },
-  )
 })

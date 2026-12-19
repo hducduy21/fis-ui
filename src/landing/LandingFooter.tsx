@@ -5,7 +5,6 @@ import { LANDING_COPY } from './landingCopy'
 import {
   COMPANY_PAGES,
   GROUP_LABEL,
-  LEGAL_PAGES,
   PAGE_LABEL,
   PUBLIC_PATH,
 } from './pages/publicRoutes'
@@ -47,7 +46,7 @@ function FooterGroup({ heading, children }: { heading: string; children: React.R
   )
 }
 
-/** Landing footer (Services, Company, Legal). Contact is deliberately not offered. */
+/** Landing footer (Services, Company). Contact is deliberately not offered. */
 export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLanding?: boolean }) {
   const c = LANDING_COPY[lang]
   const labels = PAGE_LABEL[lang]
@@ -95,7 +94,6 @@ export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLandi
           </FooterGroup>
         ))}
         <FooterGroup heading={GROUP_LABEL[lang].company}>{COMPANY_PAGES.map(page)}</FooterGroup>
-        <FooterGroup heading={GROUP_LABEL[lang].legal}>{LEGAL_PAGES.map(page)}</FooterGroup>
       </div>
       <div className="w muted" style={{ marginTop: 40, fontSize: 12 }}>
         {c.footer.copy}
