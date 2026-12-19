@@ -53,7 +53,7 @@
 }
 .lp3 .row-head p {
   margin: 0;
-  max-width: 420px;
+  flex: 1 1 380px;
   font-size: 17px;
   line-height: 1.5;
 }

@@ -73,7 +73,7 @@ export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLandi
           <OrivoLockup dark height={30} />
           <p
             className="muted"
-            style={{ margin: '14px 0 0', maxWidth: 280, fontSize: 13, lineHeight: 1.6 }}
+            style={{ margin: '14px 0 0', fontSize: 13, lineHeight: 1.6 }}
           >
             {c.footer.tagline}
           </p>
