@@ -67,6 +67,35 @@ describe('ScreenAdminProjectDetail entity position', () => {
   })
   afterEach(cleanup)
 
+  it('hides the position for an individual entity', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: { ...project, entityType: 'individual' } as ProjectDetailResponse })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    expect(screen.queryByText(t('admin.projectDetail.f_entityUserPosition'))).toBeNull()
+  })
+
+  it('requires an address for a non-individual entity', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: { ...project, entityType: 'company', entityAddress: 'Old' } as ProjectDetailResponse })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    fireEvent.change(screen.getByRole('textbox', { name: /Address/ }), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: t('admin.projectDetail.save') }))
+    expect((await screen.findAllByText(t('newp_extra.errorEntityAddress'))).length).toBeGreaterThan(0)
+    expect(adminApi.updateProject).not.toHaveBeenCalled()
+  })
+
   it('sends the changed position', async () => {
     await edit('CEO')
     await waitFor(() =>

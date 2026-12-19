@@ -235,6 +235,13 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     refetchActivity()
   }
 
+  /** Entity rules shared with NewProject: individuals have no position; others need an address. */
+  const effectiveEntityType = editing && 'entityType' in draft ? draft.entityType : p.entityType
+  const isIndividual = effectiveEntityType === 'individual'
+  const addressRequired = !!effectiveEntityType && !isIndividual
+  const isHidden = (key: FieldKey) => key === 'entityUserPosition' && isIndividual
+  const isRequired = (f: Field) => f.required || (f.key === 'entityAddress' && addressRequired)
+
   const shownPositionError = isEntityPositionTooLong(draft.entityUserPosition ?? '')
     ? t('newp_extra.entityPositionTooLong')
     : positionError
@@ -276,6 +283,14 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       setMessage({ ok: false, text: t('projectErrors.summary') })
       return
     }
+    if (!locked && addressRequired) {
+      const address = 'entityAddress' in changes ? changes.entityAddress : draft.entityAddress ?? p.entityAddress
+      if (!String(address ?? '').trim()) {
+        setFieldErrors({ entityAddress: t('newp_extra.errorEntityAddress') })
+        setMessage({ ok: false, text: t('newp_extra.errorEntityAddress') })
+        return
+      }
+    }
     const missing = fields.find((f) => f.required && f.key in changes && changes[f.key] == null)
     if (missing) {
       setMessage({ ok: false, text: t('admin.projectDetail.errorRequired', { field: t(`admin.projectDetail.f_${missing.key}`) }) })
@@ -285,7 +300,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       setMessage({ ok: false, text: t('common.invalidPhone') })
       return
     }
-    if (!locked && isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
+    if (!locked && !isIndividual && isEntityPositionTooLong(draft.entityUserPosition ?? '')) {
       setMessage({ ok: false, text: t('newp_extra.entityPositionTooLong') })
       return
     }
@@ -515,13 +530,13 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
           {sections.map((s) => (
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
-                {s.fields.map((f) => {
+                {s.fields.filter((f) => !isHidden(f.key)).map((f) => {
                   const inEdit = editing && !isLocked(f.key)
                   // The feature picker is a group of controls, so it has no single input to label.
                   const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
                   return (
                     <div key={f.key} style={{ gridColumn: f.wide ? '1 / -1' : undefined, minWidth: 0 }}>
-                      <Label htmlFor={Label === 'label' ? `field-${f.key}` : undefined} style={{ ...labelStyle, display: 'block' }}>{t(`admin.projectDetail.f_${f.key}`)}{inEdit && f.required ? ' *' : ''}</Label>
+                      <Label htmlFor={Label === 'label' ? `field-${f.key}` : undefined} style={{ ...labelStyle, display: 'block' }}>{t(`admin.projectDetail.f_${f.key}`)}{inEdit && isRequired(f) ? ' *' : ''}</Label>
                       <div style={{ fontSize: 14, color: 'var(--app-ink)', lineHeight: 1.5 }}>{inEdit ? renderInput(f) : renderValue(f)}</div>
                     </div>
                   )

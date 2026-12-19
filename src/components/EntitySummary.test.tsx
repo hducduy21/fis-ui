@@ -17,4 +17,9 @@ describe('EntitySummary', () => {
     render(<EntitySummary project={{ entityName: 'Acme', entityUserPosition: null }} t={t} />)
     expect(screen.getByText('—')).toBeTruthy()
   })
+
+  it('hides the position for an individual', () => {
+    render(<EntitySummary project={{ entityName: 'An', entityType: 'individual', entityUserPosition: 'x' }} t={t} />)
+    expect(screen.queryByText(t('newp_extra.entityPositionLabel'))).toBeNull()
+  })
 })

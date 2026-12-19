@@ -4,7 +4,7 @@ import { Card } from './shared'
 import { Card as V2Card } from './ui'
 
 type Props = {
-  project: Pick<ProjectDetailResponse, 'entityName' | 'entityUserPosition'>
+  project: Pick<ProjectDetailResponse, 'entityName' | 'entityUserPosition' | 'entityType'>
   t: TFn
   /** UI v2 look (customer screen). */
   v2?: boolean
@@ -14,7 +14,9 @@ type Props = {
 export function EntitySummary({ project, t, v2 }: Props) {
   const rows = [
     { label: t('newp_extra.entityNameLabel'), value: project.entityName },
-    { label: t('newp_extra.entityPositionLabel'), value: project.entityUserPosition },
+    ...(project.entityType === 'individual'
+      ? []
+      : [{ label: t('newp_extra.entityPositionLabel'), value: project.entityUserPosition }]),
   ]
 
   if (v2) {
