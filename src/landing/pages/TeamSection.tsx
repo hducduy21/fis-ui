@@ -4,8 +4,8 @@ import { TEAM } from './teamData'
 import { TeamAvatar } from './TeamAvatar'
 
 const INTRO: Record<Lang, string> = {
-  vi: 'Các thành viên trong đội ngũ Orivo là AI agent, làm việc cùng nhau theo một quy trình chung. Mai (Sales Executive) là persona của đội, không có agent d3d.',
-  en: 'The members of the Orivo team are AI agents, working together in one shared process. Mai (Sales Executive) is a team persona without a d3d agent.',
+  vi: 'Các thành viên trong đội ngũ Orivo là AI agent, làm việc cùng nhau theo một quy trình chung.',
+  en: 'The members of the Orivo team are AI agents, working together in one shared process.',
 }
 
 export function TeamSection({ lang }: { lang: Lang }) {
