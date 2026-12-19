@@ -192,7 +192,7 @@ const vi: LandingCopy = {
   process: {
     eyebrow: 'Quy trình',
     title: 'Quy trình làm phần mềm minh bạch qua bốn giai đoạn.',
-    sub: 'Bạn biết chính xác dự án đang ở đâu, mỗi ngày, mỗi bước.',
+    sub: 'Thuê dev AI mà vẫn biết chính xác dự án đang ở đâu, mỗi ngày, mỗi bước.',
     drag: 'Kéo ngang để xoay hộp',
     prev: 'Giai đoạn trước',
     next: 'Giai đoạn sau',
@@ -248,7 +248,7 @@ const vi: LandingCopy = {
   products: {
     eyebrow: 'Chúng tôi xây gì',
     title: 'Phát triển phần mềm theo yêu cầu. Mọi sản phẩm số.',
-    sub: 'Chọn loại sản phẩm khi gửi dự án. Chưa chắc là loại nào? Chọn "Sản phẩm khác", chúng tôi tư vấn.',
+    sub: 'Xây dựng ứng dụng web bằng AI và mọi sản phẩm số khác. Chọn loại sản phẩm khi gửi dự án. Chưa chắc là loại nào? Chọn "Sản phẩm khác", chúng tôi tư vấn.',
     items: [
       {
         t: 'Thiết kế website theo yêu cầu',
@@ -415,7 +415,7 @@ const en: LandingCopy = {
   process: {
     eyebrow: 'Process',
     title: 'Transparent software delivery in four stages.',
-    sub: 'You know exactly where the project is, every day, every step.',
+    sub: 'With AI developers for hire, you still know exactly where the project is, every day, every step.',
     drag: 'Drag sideways to rotate the box',
     prev: 'Previous stage',
     next: 'Next stage',
@@ -471,7 +471,7 @@ const en: LandingCopy = {
   products: {
     eyebrow: 'What we build',
     title: 'Custom software development. Every digital product.',
-    sub: 'Pick the product type when you submit. Not sure which one? Choose "Other product" and we will advise.',
+    sub: 'We build web apps with AI and every other digital product. Pick the product type when you submit. Not sure which one? Choose "Other product" and we will advise.',
     items: [
       {
         t: 'Custom website development',

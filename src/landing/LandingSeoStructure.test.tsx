@@ -12,6 +12,11 @@ const PRIMARY: Record<Lang, RegExp> = {
   en: /hire an ai software development team/i,
 }
 
+const SECONDARY: Record<Lang, string[]> = {
+  vi: ['thuê dev ai', 'xây dựng ứng dụng web bằng ai'],
+  en: ['ai developers for hire', 'build web apps with ai'],
+}
+
 function renderLanding(lang: Lang) {
   return render(
     <MemoryRouter>
@@ -68,5 +73,11 @@ describe.each(['vi', 'en'] as const)('landing SEO structure (%s)', (lang) => {
       .toLowerCase()
     const matches = text.match(new RegExp(PRIMARY[lang].source, 'gi'))
     expect((matches ?? []).length).toBeLessThanOrEqual(3)
+  })
+
+  it('contains each approved secondary keyword literally (BUG-147)', () => {
+    const { container } = renderLanding(lang)
+    const text = (container.textContent ?? '').toLowerCase()
+    for (const kw of SECONDARY[lang]) expect(text).toContain(kw)
   })
 })
