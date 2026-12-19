@@ -35,8 +35,9 @@ export function buildSitemapXml(siteUrl: string, lastmod: string): string {
 export function buildRobotsTxt(siteUrl: string): string {
   return [
     'User-agent: *',
-    'Allow: /',
+    // Disallow first: first-match parsers (python urllib.robotparser) must see them before `Allow: /` (BUG-146).
     ...NOINDEX_PREFIXES.map((p) => `Disallow: ${p}`),
+    'Allow: /',
     '',
     `Sitemap: ${siteUrl}/sitemap.xml`,
     '',

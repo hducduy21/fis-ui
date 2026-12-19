@@ -32,6 +32,15 @@ describe('robots.txt', () => {
     expect(txt).toContain('Allow: /')
     for (const p of NOINDEX_PREFIXES) expect(txt).toContain(`Disallow: ${p}`)
   })
+  it('emits every Disallow line before Allow: / (BUG-146)', () => {
+    const lines = txt.split('\n')
+    const allowAt = lines.indexOf('Allow: /')
+    expect(allowAt).toBeGreaterThan(-1)
+    for (const p of NOINDEX_PREFIXES) {
+      expect(lines.indexOf(`Disallow: ${p}`)).toBeGreaterThan(-1)
+      expect(lines.indexOf(`Disallow: ${p}`)).toBeLessThan(allowAt)
+    }
+  })
   it('ends with the Sitemap line', () => {
     expect(txt.trimEnd().split('\n').at(-1)).toBe('Sitemap: https://orivo.cloud/sitemap.xml')
   })
