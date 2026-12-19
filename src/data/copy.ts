@@ -88,7 +88,6 @@ export const ORIVO_COPY = {
       items: [
         { q: 'We described our café over coffee. Six days later we had a real website taking online orders. Felt like magic.', name: 'Mai Nguyen', role: 'Owner, Mai\'s Bakery', hue: 20 },
         { q: "I'd quoted 150.000.000 VND from an agency for a site I got from Orivo for 35.000.000 VND — and Orivo was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
-        { q: 'They actually answer Slack. Two months in, they fixed a bug at midnight before our launch event. Worth every dong.', name: 'Linh Pham', role: 'Marketing lead, Orivo Studio', hue: 280 },
       ],
     },
     team: {
@@ -212,7 +211,6 @@ export const ORIVO_COPY = {
       items: [
         { q: 'Mình mô tả quán cà phê trong bữa cà phê. Sáu ngày sau có website thật nhận đơn online. Như phép thuật.', name: 'Mai Nguyễn', role: 'Chủ tiệm bánh Mai', hue: 20 },
         { q: 'Agency báo giá 150.000.000 VND cho website mà Orivo làm được với 35.000.000 VND — nhanh hơn, code sạch hơn.', name: 'Tân Lê', role: 'Co-founder, Loop Logistics', hue: 200 },
-        { q: 'Họ trả lời Slack thật. Sau hai tháng, họ vá bug lúc nửa đêm trước sự kiện. Đáng từng đồng.', name: 'Linh Phạm', role: 'Marketing lead', hue: 280 },
       ],
     },
     team: {

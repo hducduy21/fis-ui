@@ -232,7 +232,7 @@ export function LandingPage({
             </ul>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ display: 'flex' }}>
-                {[20, 200, 280].map((h, i) => (
+                {[20, 200].map((h, i) => (
                   <div
                     key={h}
                     style={{
@@ -241,7 +241,7 @@ export function LandingPage({
                       borderRadius: '50%',
                     }}
                   >
-                    <Avatar name={['Mai Nguyen', 'Tan Le', 'Linh Pham'][i]} size={36} hue={h} />
+                    <Avatar name={['Mai Nguyen', 'Tan Le'][i]} size={36} hue={h} />
                   </div>
                 ))}
               </div>
