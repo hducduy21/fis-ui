@@ -103,7 +103,10 @@ describe('ScreenNewProject currency', () => {
 
   it('lays out the budget row: amount grows, currency select is compact (not width:100%)', () => {
     fillEntity('')
-    submitRest()
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
     const amount = screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') })
     const select = screen.getByRole('combobox', { name: t('money.currency') })
     expect(amount.className).toContain('v2-input-grow')
