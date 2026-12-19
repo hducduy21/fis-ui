@@ -27,6 +27,9 @@ import { CustomerShell } from './app/shell/CustomerShell'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { UserProfileProvider, useUserProfile } from './auth/UserProfileContext'
+import { usePageMeta } from './seo/usePageMeta'
+import { LANDING_META } from './seo/landingMeta'
+import { RouteMeta } from './seo/RouteMeta'
 import { ProtectedRoute, AdminRoute, CustomerRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { getSession } from './auth/session'
@@ -86,6 +89,7 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
 
 function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
+  usePageMeta({ ...LANDING_META[lang], path: '/', lang })
   return <LandingPage lang={lang} setLang={setLang} onOpenApp={() => navigate('/login')} />
 }
 
@@ -267,6 +271,7 @@ export default function App() {
 
   return (
     <AuthProvider>
+      <RouteMeta />
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
         <Route path="/company" element={<CompanyPage lang={lang as Lang} setLang={setLang} />} />
