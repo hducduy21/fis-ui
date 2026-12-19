@@ -1,0 +1,580 @@
+import type { Lang } from '../data/copy'
+
+export type LandingCopy = {
+  nav: {
+    process: string
+    portal: string
+    products: string
+    warranty: string
+    pricing: string
+    signin: string
+    cta: string
+  }
+  hero: {
+    pill: string
+    h1a: string
+    h1b: string
+    sub: string
+    cta1: string
+    cta2: string
+    chips: [string, string, string]
+    rating: string
+  }
+  chipsFloat: {
+    loop: string
+    loopSub: string
+    quote: string
+    quoteVal: string
+    deployed: string
+    deployedSub: string
+  }
+  phone: {
+    title: string
+    project: string
+    stage: string
+    loop: string
+    cr: string
+    crSub: string
+    deposit: string
+    depositSub: string
+    paid: string
+    balance: string
+    balanceSub: string
+    held: string
+    msg: string
+  }
+  scroll: string
+  tech: string
+  warranty: {
+    title: string
+    titleMuted: string
+    stats: { k: string; v: string; l: string }[]
+    prodTitle: string
+    prodBody: string
+  }
+  process: {
+    eyebrow: string
+    title: string
+    sub: string
+    drag: string
+    prev: string
+    next: string
+    view: string
+    face: string
+    stages: { t: string; d: string }[]
+  }
+  portal: {
+    eyebrow: string
+    title: string
+    sub: string
+    items: { t: string; d: string; icon: string }[]
+  }
+  products: {
+    eyebrow: string
+    title: string
+    sub: string
+    items: { t: string; d: string; icon: string }[]
+    audienceTitle: string
+    audience: { t: string; d: string; h: string }[]
+  }
+  pricing: {
+    eyebrow: string
+    title: string
+    cta: string
+    note: string
+    ref: string
+    factors: { t: string; d: string }[]
+  }
+  after: {
+    eyebrow: string
+    title: string
+    items: { t: string; p: string; d: string }[]
+  }
+  final: {
+    title: string
+    cta: string
+    note: string
+    cardLine: string
+    cardWarranty: string
+    backTitle: string
+    backSub: string
+    cardAlt: string
+  }
+  footer: { tagline: string; cols: { h: string; items: string[] }[]; copy: string }
+}
+
+const ICON = {
+  chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+  doc: 'M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9zM14 3v6h6M8 17c2-3 3 1 5-2s2 1 3 0',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3',
+  plus: 'M12 5v14M5 12h14',
+  chat: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
+  bell: 'M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0',
+  globe:
+    'M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2a15 15 0 014 10 15 15 0 01-4 10 15 15 0 01-4-10 15 15 0 014-10z',
+  cog: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+  bot: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 10h.01M12 10h.01M16 10h.01',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  mobile: 'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM12 18h.01',
+  bolt: 'M13 2L3 14h7l-1 8 10-12h-7l1-8z',
+}
+
+const vi: LandingCopy = {
+  nav: {
+    process: 'Quy trình',
+    portal: 'Cổng dự án',
+    products: 'Sản phẩm',
+    warranty: 'Bảo hành',
+    pricing: 'Bảng giá',
+    signin: 'Đăng nhập',
+    cta: 'Gửi dự án',
+  },
+  hero: {
+    pill: 'Outsource AI Studio',
+    h1a: 'Một đội phát triển riêng,',
+    h1b: 'không cần\u00a0tuyển.',
+    sub: 'Bạn có đội làm website, công cụ nội bộ, bot, sheet app, mobile app hay bất cứ điều gì về công nghệ mà không cần tuyển ai. Trao đổi với team trực tiếp, xem tiến độ mỗi ngày và ký mọi thứ online.',
+    cta1: 'Gửi dự án →',
+    cta2: 'Nói chuyện với người thật',
+    chips: ['Bảo hành bug 1 năm', 'Deploy lên production', 'Hợp đồng & NDA'],
+    rating: '4.9/5 từ 18 khách hàng pilot',
+  },
+  chipsFloat: {
+    loop: 'Vòng lặp phát triển #2',
+    loopSub: 'Lặp đến khi bạn duyệt',
+    quote: 'Báo giá cố định',
+    quoteVal: 'trong 48 giờ',
+    deployed: '● Đã deploy production',
+    deployedSub: 'Bảo hành bug 1 năm',
+  },
+  phone: {
+    title: 'Dự án của bạn',
+    project: 'Website bán hàng',
+    stage: 'Phát triển',
+    loop: 'Vòng lặp #2',
+    cr: 'Phụ lục CR-02 chờ bạn ký',
+    crSub: 'Team bắt đầu ngay khi bạn ký.',
+    deposit: 'Đặt cọc 50%',
+    depositSub: 'Qua QR PayOS',
+    paid: 'Đã trả',
+    balance: 'Số dư cuối',
+    balanceSub: 'Trả khi nghiệm thu',
+    held: 'Giữ lại',
+    msg: 'Nhắn cho team',
+  },
+  scroll: 'Cuộn để khám phá',
+  tech: 'Công nghệ chúng tôi dùng',
+  warranty: {
+    title: 'Giá tốt. Làm nhanh. Chất lượng thật.',
+    titleMuted: 'Và bảo hành 1 năm.',
+    stats: [
+      { k: 'Giá tốt', v: 'Rẻ', l: 'Team agent tiết kiệm hơn team nhiều nhân sự trước đây.' },
+      {
+        k: 'Chất lượng',
+        v: 'Chuẩn',
+        l: 'AI áp dụng các pattern hiệu quả, đảm bảo khả năng mở rộng và bảo trì. Agent kiểm thử tất cả các case.',
+      },
+      { k: 'Tốc độ', v: 'Nhanh', l: 'Tốc độ vượt trội của AI.' },
+      { k: 'Giao diện', v: 'Đẹp', l: 'Xây dựng giao diện bắt mắt, hiện đại.' },
+      {
+        k: 'Bảo hành',
+        v: 'Lâu',
+        l: 'Bảo hành 1 năm cho bất kỳ bug nào phát sinh trên production.',
+      },
+    ],
+    prodTitle: 'Không chỉ giao code. Chúng tôi đưa sản phẩm lên production.',
+    prodBody:
+      'Team hỗ trợ deploy lên môi trường thật và kiểm tra cùng bạn trước khi nghiệm thu. Sau đó, bảo hành bug 1 năm bắt đầu tính.',
+  },
+  process: {
+    eyebrow: 'Quy trình',
+    title: 'Bốn giai đoạn. Minh bạch toàn bộ.',
+    sub: 'Bạn biết chính xác dự án đang ở đâu, mỗi ngày, mỗi bước.',
+    drag: 'Kéo ngang để xoay hộp',
+    prev: 'Giai đoạn trước',
+    next: 'Giai đoạn sau',
+    view: 'Xem giai đoạn',
+    face: 'GIAI ĐOẠN',
+    stages: [
+      { t: 'Yêu cầu', d: 'Gửi dự án và Orivo tìm hiểu, phân tích những gì bạn muốn làm.' },
+      { t: 'Xác nhận', d: 'Báo giá, xác nhận giá và ký hợp đồng.' },
+      {
+        t: 'Phát triển',
+        d: 'Team agent thực hiện sản phẩm của bạn. Bạn có thể theo dõi quá trình này.',
+      },
+      { t: 'Bàn giao', d: 'Nghiệm thu, đưa lên production.' },
+    ],
+  },
+  portal: {
+    eyebrow: 'Cổng dự án',
+    title: 'Mọi thứ về dự án, trong một cổng.',
+    sub: 'Không cần hỏi "xong chưa?". Tiến độ, hợp đồng, hoá đơn và tin nhắn với team đều ở một chỗ.',
+    items: [
+      {
+        t: 'Theo dõi tiến độ',
+        d: 'Giai đoạn, phần trăm hoàn thành, sprint và backlog, cập nhật liên tục.',
+        icon: ICON.chart,
+      },
+      {
+        t: 'Ký hợp đồng online',
+        d: 'Hợp đồng, phụ lục và NDA ký ngay trên trình duyệt, không cần in giấy.',
+        icon: ICON.doc,
+      },
+      {
+        t: 'Thanh toán bằng QR',
+        d: 'Hoá đơn rõ ràng từng khoản. Quét mã PayOS, hoá đơn tự cập nhật khi Orivo nhận tiền.',
+        icon: ICON.qr,
+      },
+      {
+        t: 'Yêu cầu thay đổi',
+        d: 'Cần thêm việc ngoài hợp đồng? Gửi yêu cầu, nhận báo giá, ký phụ lục, team làm.',
+        icon: ICON.plus,
+      },
+      {
+        t: 'Nhắn với team',
+        d: 'Chat trực tiếp với đội đang làm dự án, gửi kèm tệp và tài liệu.',
+        icon: ICON.chat,
+      },
+      {
+        t: 'Thông báo kịp thời',
+        d: 'Báo giá, hợp đồng, hoá đơn và tiến độ, trong app và qua email, bằng tiếng Việt hoặc tiếng Anh.',
+        icon: ICON.bell,
+      },
+    ],
+  },
+  products: {
+    eyebrow: 'Chúng tôi xây gì',
+    title: 'Một studio. Mọi sản phẩm số.',
+    sub: 'Chọn loại sản phẩm khi gửi dự án. Chưa chắc là loại nào? Chọn "Sản phẩm khác", chúng tôi tư vấn.',
+    items: [
+      {
+        t: 'Website',
+        d: 'Landing page, trang bán hàng, web app. Tối ưu di động, hỗ trợ đa ngôn ngữ.',
+        icon: ICON.globe,
+      },
+      {
+        t: 'Công cụ nội bộ',
+        d: 'Admin panel, dashboard và công cụ vận hành cho đội ngũ của bạn.',
+        icon: ICON.cog,
+      },
+      {
+        t: 'Bot',
+        d: 'Bot Zalo, Telegram và các nền tảng chat khác, trả lời và xử lý việc thay bạn.',
+        icon: ICON.bot,
+      },
+      {
+        t: 'Sheet App',
+        d: 'Google Sheets, Excel có logic: biến bảng tính thành ứng dụng thật.',
+        icon: ICON.grid,
+      },
+      { t: 'Mobile App', d: 'Ứng dụng iOS, Android hoặc cross-platform.', icon: ICON.mobile },
+      {
+        t: 'Sản phẩm khác',
+        d: 'Bất kỳ sản phẩm công nghệ nào. Mô tả nhu cầu, chúng tôi đánh giá và tư vấn.',
+        icon: ICON.bolt,
+      },
+    ],
+    audienceTitle: 'Phù hợp mọi quy mô, từ cá nhân đến doanh nghiệp trên 1.000 nhân viên',
+    audience: [
+      { t: 'Cá nhân & freelancer', d: 'Portfolio, side project, công cụ cá nhân.', h: '130px' },
+      {
+        t: 'Shop, cửa hàng, F&B',
+        d: 'Shop online, cửa hàng dịch vụ, nhà hàng, quán cà phê.',
+        h: '160px',
+      },
+      {
+        t: 'Hộ kinh doanh & DN nhỏ',
+        d: 'Hộ kinh doanh, DN một thành viên, dưới 100 nhân viên.',
+        h: '190px',
+      },
+      {
+        t: 'Doanh nghiệp vừa & lớn',
+        d: 'Từ 100 đến trên 1.000 nhân viên, cần NDA và hợp đồng chặt chẽ.',
+        h: '220px',
+      },
+    ],
+  },
+  pricing: {
+    eyebrow: 'Bảng giá',
+    title: 'Báo giá cho từng yêu cầu cụ thể',
+    cta: 'Nhận báo giá miễn phí →',
+    note: 'Không cam kết cho đến khi bạn ký hợp đồng.',
+    ref: 'Giá tham khảo',
+    factors: [
+      { t: '699k – 2 triệu', d: 'Thiết kế landing page' },
+      { t: 'Từ 5 triệu', d: 'Hệ thống app nhỏ – trung bình' },
+      { t: 'Từ 30 triệu', d: 'Hệ thống enterprise' },
+    ],
+  },
+  after: {
+    eyebrow: 'Sau bàn giao',
+    title: 'Lên sóng rồi, vẫn có chúng tôi',
+    items: [
+      {
+        t: 'Bảo hành bug 1 năm',
+        p: 'Miễn phí',
+        d: 'Lỗi phát sinh trong 12 tháng sau bàn giao, team sửa không tính phí.',
+      },
+      {
+        t: 'Hỗ trợ deploy lên production',
+        p: 'Đi kèm dự án',
+        d: 'Đưa sản phẩm lên môi trường thật và kiểm tra cùng bạn trước khi nghiệm thu.',
+      },
+      {
+        t: 'Yêu cầu thay đổi',
+        p: 'Báo giá riêng',
+        d: 'Thêm tính năng bất cứ lúc nào: gửi yêu cầu, xác nhận giá, ký phụ lục, team làm.',
+      },
+    ],
+  },
+  final: {
+    title: 'Sẵn sàng lên sóng?',
+    cta: 'Gửi dự án →',
+    note: 'Không cam kết cho đến khi bạn ký hợp đồng.',
+    cardLine: 'Thiết kế · Code · Deploy',
+    cardWarranty: 'BẢO HÀNH BUG 1 NĂM',
+    backTitle: 'Báo giá trong 48 giờ',
+    backSub: 'Giá cố định. Hợp đồng rõ ràng.',
+    cardAlt: 'Thẻ dự án Orivo xoay trong không gian 3D',
+  },
+  footer: {
+    tagline: 'Outsource AI studio',
+    cols: [
+      { h: 'Dịch vụ', items: ['Quy trình', 'Cổng dự án', 'Bảng giá', 'Bảo hành'] },
+      { h: 'Công ty', items: ['Giới thiệu', 'Đội ngũ', 'Tuyển dụng', 'Liên hệ'] },
+      { h: 'Pháp lý', items: ['Điều khoản dịch vụ', 'Quyền riêng tư', 'NDA'] },
+    ],
+    copy: '© 2026 Orivo',
+  },
+}
+
+const en: LandingCopy = {
+  nav: {
+    process: 'Process',
+    portal: 'Project portal',
+    products: 'Products',
+    warranty: 'Warranty',
+    pricing: 'Pricing',
+    signin: 'Sign in',
+    cta: 'Submit a project',
+  },
+  hero: {
+    pill: 'Outsource AI Studio',
+    h1a: 'Your own dev team,',
+    h1b: 'no\u00a0hiring.',
+    sub: 'Get a team for websites, internal tools, bots, sheet apps, mobile apps or anything tech, without hiring anyone. Talk to the team directly, follow progress every day and sign everything online.',
+    cta1: 'Submit a project →',
+    cta2: 'Talk to a real person',
+    chips: ['1-year bug warranty', 'Deployed to production', 'Contract & NDA'],
+    rating: '4.9/5 from 18 pilot customers',
+  },
+  chipsFloat: {
+    loop: 'Development loop #2',
+    loopSub: 'Iterate until you approve',
+    quote: 'Fixed quote',
+    quoteVal: 'within 48 hours',
+    deployed: '● Deployed to production',
+    deployedSub: '1-year bug warranty',
+  },
+  phone: {
+    title: 'Your projects',
+    project: 'Online store',
+    stage: 'Build',
+    loop: 'Loop #2',
+    cr: 'Appendix CR-02 awaits your signature',
+    crSub: 'The team starts as soon as you sign.',
+    deposit: '50% deposit',
+    depositSub: 'Via PayOS QR',
+    paid: 'Paid',
+    balance: 'Final balance',
+    balanceSub: 'Paid on acceptance',
+    held: 'Held',
+    msg: 'Message the team',
+  },
+  scroll: 'Scroll to explore',
+  tech: 'Technology we use',
+  warranty: {
+    title: 'Fair price. Fast. Real quality.',
+    titleMuted: 'And a 1-year warranty.',
+    stats: [
+      { k: 'Price', v: 'Low', l: 'An agent team costs less than a large human team.' },
+      {
+        k: 'Quality',
+        v: 'Solid',
+        l: 'AI applies proven patterns for scalability and maintainability. Agents test every case.',
+      },
+      { k: 'Speed', v: 'Fast', l: 'The speed of AI.' },
+      { k: 'Design', v: 'Sharp', l: 'Eye-catching, modern interfaces.' },
+      { k: 'Warranty', v: 'Long', l: '1-year warranty for any bug that appears in production.' },
+    ],
+    prodTitle: 'We do not just hand over code. We put your product in production.',
+    prodBody:
+      'The team helps deploy to the real environment and checks it with you before acceptance. The 1-year bug warranty starts after that.',
+  },
+  process: {
+    eyebrow: 'Process',
+    title: 'Four stages. Fully transparent.',
+    sub: 'You know exactly where the project is, every day, every step.',
+    drag: 'Drag sideways to rotate the box',
+    prev: 'Previous stage',
+    next: 'Next stage',
+    view: 'View stage',
+    face: 'STAGE',
+    stages: [
+      {
+        t: 'Requirements',
+        d: 'Submit your project and Orivo studies and analyses what you want to build.',
+      },
+      { t: 'Confirm', d: 'Quote, price confirmation and contract signing.' },
+      { t: 'Build', d: 'The agent team builds your product. You can follow the process.' },
+      { t: 'Handover', d: 'Acceptance and release to production.' },
+    ],
+  },
+  portal: {
+    eyebrow: 'Project portal',
+    title: 'Everything about your project, in one portal.',
+    sub: 'No need to ask "is it done?". Progress, contracts, invoices and team messages are in one place.',
+    items: [
+      {
+        t: 'Track progress',
+        d: 'Stage, percent complete, sprint and backlog, always up to date.',
+        icon: ICON.chart,
+      },
+      {
+        t: 'Sign contracts online',
+        d: 'Contracts, appendices and NDAs signed in the browser, no printing.',
+        icon: ICON.doc,
+      },
+      {
+        t: 'Pay by QR',
+        d: 'Clear invoice per item. Scan the PayOS code and the invoice updates when Orivo receives the money.',
+        icon: ICON.qr,
+      },
+      {
+        t: 'Change requests',
+        d: 'Need work outside the contract? Submit a request, get a quote, sign the appendix, the team builds.',
+        icon: ICON.plus,
+      },
+      {
+        t: 'Message the team',
+        d: 'Chat directly with the team on your project, with files and documents.',
+        icon: ICON.chat,
+      },
+      {
+        t: 'Timely notifications',
+        d: 'Quotes, contracts, invoices and progress, in the app and by email, in Vietnamese or English.',
+        icon: ICON.bell,
+      },
+    ],
+  },
+  products: {
+    eyebrow: 'What we build',
+    title: 'One studio. Every digital product.',
+    sub: 'Pick the product type when you submit. Not sure which one? Choose "Other product" and we will advise.',
+    items: [
+      {
+        t: 'Website',
+        d: 'Landing pages, online stores, web apps. Mobile-friendly and multilingual.',
+        icon: ICON.globe,
+      },
+      {
+        t: 'Internal tools',
+        d: 'Admin panels, dashboards and operations tools for your team.',
+        icon: ICON.cog,
+      },
+      {
+        t: 'Bots',
+        d: 'Zalo, Telegram and other chat bots that answer and handle work for you.',
+        icon: ICON.bot,
+      },
+      {
+        t: 'Sheet App',
+        d: 'Google Sheets and Excel with logic: turn a spreadsheet into a real application.',
+        icon: ICON.grid,
+      },
+      { t: 'Mobile App', d: 'iOS, Android or cross-platform apps.', icon: ICON.mobile },
+      {
+        t: 'Other product',
+        d: 'Any tech product. Describe the need, we assess and advise.',
+        icon: ICON.bolt,
+      },
+    ],
+    audienceTitle: 'Fits any size, from individuals to companies with over 1,000 employees',
+    audience: [
+      {
+        t: 'Individuals & freelancers',
+        d: 'Portfolios, side projects, personal tools.',
+        h: '130px',
+      },
+      {
+        t: 'Shops, stores, F&B',
+        d: 'Online shops, service stores, restaurants, cafes.',
+        h: '160px',
+      },
+      {
+        t: 'Small businesses',
+        d: 'Sole proprietors and companies under 100 employees.',
+        h: '190px',
+      },
+      {
+        t: 'Mid-size & large companies',
+        d: '100 to over 1,000 employees, needing NDAs and tight contracts.',
+        h: '220px',
+      },
+    ],
+  },
+  pricing: {
+    eyebrow: 'Pricing',
+    title: 'A quote for each specific request',
+    cta: 'Get a free quote →',
+    note: 'No commitment until you sign the contract.',
+    ref: 'Reference prices',
+    factors: [
+      { t: '699k – 2M VND', d: 'Landing page design' },
+      { t: 'From 5M VND', d: 'Small to medium app systems' },
+      { t: 'From 30M VND', d: 'Enterprise systems' },
+    ],
+  },
+  after: {
+    eyebrow: 'After handover',
+    title: 'Live, and we are still here',
+    items: [
+      {
+        t: '1-year bug warranty',
+        p: 'Free',
+        d: 'Bugs that appear within 12 months after handover are fixed at no charge.',
+      },
+      {
+        t: 'Production deploy support',
+        p: 'Included',
+        d: 'We put the product in the real environment and check it with you before acceptance.',
+      },
+      {
+        t: 'Change requests',
+        p: 'Quoted separately',
+        d: 'Add features any time: submit a request, confirm the price, sign the appendix, the team builds.',
+      },
+    ],
+  },
+  final: {
+    title: 'Ready to go live?',
+    cta: 'Submit a project →',
+    note: 'No commitment until you sign the contract.',
+    cardLine: 'Design · Code · Deploy',
+    cardWarranty: '1-YEAR BUG WARRANTY',
+    backTitle: 'Quote within 48 hours',
+    backSub: 'Fixed price. Clear contract.',
+    cardAlt: 'Orivo project card rotating in 3D',
+  },
+  footer: {
+    tagline: 'Outsource AI studio',
+    cols: [
+      { h: 'Services', items: ['Process', 'Project portal', 'Pricing', 'Warranty'] },
+      { h: 'Company', items: ['About', 'Team', 'Careers', 'Contact'] },
+      { h: 'Legal', items: ['Terms of service', 'Privacy', 'NDA'] },
+    ],
+    copy: '© 2026 Orivo',
+  },
+}
+
+export const LANDING_COPY: Record<Lang, LandingCopy> = { vi, en }

@@ -1,502 +1,1130 @@
-import { useState, useEffect, type JSX } from 'react'
-import { ORIVO_COPY, type Lang } from '../data/copy'
-import { Pill, Button, Avatar, TechLogo, Ico, LangSwitch, StagePipeline, OrivoLockup } from '../components/shared'
-import { BuildMock } from './BuildMock'
-import { makeT, type AppLang } from '../data/i18n'
-import { STAGES } from '../data/mock'
-import founderImg from '../assets/founder.png'
+import type { CSSProperties } from 'react'
+import {
+  Pill,
+  Button,
+  Avatar,
+  TechLogo,
+  LangSwitch,
+  OrivoLockup,
+  OrivoMark,
+} from '../components/shared'
+import type { AppLang } from '../data/i18n'
+import type { Lang } from '../data/copy'
+import { HeroVisual } from './HeroVisual'
+import { ProcessCube } from './ProcessCube'
+import { LANDING_COPY } from './landingCopy'
+import './landing.css'
 
-// Team section is temporarily hidden (flip to show it again).
-const SHOW_TEAM_SECTION: boolean = false
+const TECH = ['React', 'Next.js', 'Vercel', 'Tailwind', 'Postgres', 'Supabase', 'Stripe']
+const CHIP_STYLES: CSSProperties[] = [
+  { background: 'rgba(16,185,129,.14)', border: '1px solid rgba(16,185,129,.5)', color: '#d1fae5' },
+  { background: 'rgba(11,95,255,.16)', border: '1px solid rgba(92,130,255,.55)', color: '#dbe5ff' },
+  {
+    background: 'rgba(255,255,255,.06)',
+    border: '1px solid rgba(255,255,255,.16)',
+    color: '#e5e7eb',
+  },
+]
+const EXTRUDE =
+  '1px 1px 0 #5c82ff, 2px 2px 0 #4a72ff, 3px 3px 0 #2e5cff, 4px 4px 0 #2554f0, 5px 5px 0 #0b5fff, 6px 6px 0 #0a4acc, 7px 7px 0 #083a9e, 8px 8px 0 #062b73, 14px 18px 30px rgba(0,0,0,.6)'
+const AUDIENCE_SHADOW =
+  '1px 1px 0 #2e5cff, 2px 2px 0 #2e5cff, 3px 3px 0 #0b5fff, 4px 4px 0 #0b5fff, 5px 5px 0 #0a4acc, 6px 6px 0 #0a4acc, 7px 7px 0 #083a9e, 8px 8px 0 #083a9e, 20px 26px 40px rgba(17,24,39,.25)'
+const STAGE_COLORS = ['#8b5cf6', '#f59e0b', '#2e5cff', '#10b981']
+const SERVICE_HREFS = ['#quy-trinh', '#cong-du-an', '#bang-gia', '#bao-hanh']
+const ZS = ['0px', '50px', '100px']
 
-export function LandingPage({ lang, setLang, dark, onOpenApp }: { lang: Lang; setLang: (l: AppLang) => void; dark: boolean; onOpenApp: () => void }) {
-  const t = ORIVO_COPY[lang]
-  const v = t.v2
-  const ink = dark ? '#fff' : 'var(--ink-900)'
-  const ink2 = dark ? 'rgba(255,255,255,.7)' : 'var(--ink-600)'
-  const surface = dark ? 'var(--ink-950)' : '#fff'
-  const surface2 = dark ? '#0F1426' : 'var(--ink-50)'
-  const border = dark ? 'rgba(255,255,255,.10)' : 'var(--ink-200)'
+function Icon({ d, size = 22 }: { d: string; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
 
-  const appT = makeT(lang as AppLang)
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => setStep((s) => (s + 1) % 4), 2400)
-    return () => clearInterval(id)
-  }, [])
+const chipIcons = [
+  <svg
+    key="a"
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#34d399"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" />
+    <path d="M8.5 12l2.5 2.5 4.5-5" />
+  </svg>,
+  <svg
+    key="b"
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#8aa8ff"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 15V3M7 8l5-5 5 5" />
+    <path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4" />
+  </svg>,
+  <svg
+    key="c"
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#d1d5db"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z" />
+    <path d="M14 3v6h6M9 15l2 2 4-4" />
+  </svg>,
+]
+
+export function LandingPage({
+  lang,
+  setLang,
+  onOpenApp,
+}: {
+  lang: Lang
+  setLang: (l: AppLang) => void
+  onOpenApp: () => void
+}) {
+  const c = LANDING_COPY[lang]
+  const navLinks: [string, string][] = [
+    ['#quy-trinh', c.nav.process],
+    ['#cong-du-an', c.nav.portal],
+    ['#san-pham', c.nav.products],
+    ['#bao-hanh', c.nav.warranty],
+    ['#bang-gia', c.nav.pricing],
+  ]
 
   return (
-    <div style={{ background: surface, fontFamily: 'var(--font-sans)', color: ink, lineHeight: 1.5 }}>
-      {/* NAV */}
-      <nav className="lp-nav" style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '18px 56px', borderBottom: `1px solid ${border}`,
-        background: dark ? 'rgba(10,14,26,.85)' : 'rgba(255,255,255,.85)',
-        backdropFilter: 'blur(12px)', position: 'sticky', top: 0, zIndex: 10, gap: 12,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <OrivoLockup dark={dark} height={28} />
-          <Pill style={{ marginLeft: 8, fontSize: 11, padding: '3px 8px' }}>{t.badgeShort}</Pill>
-        </div>
-        <div className="lp-nav-links" style={{ alignItems: 'center', gap: 28, fontSize: 14, fontWeight: 500, color: ink2 }}>
-          <a href="#process" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.process}</a>
-          <a href="#pricing" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.pricing}</a>
-          <a href="#team" style={{ color: 'inherit', textDecoration: 'none' }}>{t.nav.team}</a>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LangSwitch lang={lang as AppLang} setLang={setLang} dark={dark} />
-          <Button kind="ghost" size="sm" dark={dark} onClick={onOpenApp}>{t.nav.signin}</Button>
-          <Button kind="primary" size="sm" onClick={onOpenApp}>{t.nav.cta}</Button>
-        </div>
-      </nav>
+    <div className="lp3" id="top">
+      <header className="lp3-nav">
+        <nav aria-label="Main">
+          <a
+            href="#top"
+            aria-label="Orivo"
+            style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}
+          >
+            <OrivoLockup dark height={28} />
+          </a>
+          <div className="links">
+            {navLinks.map(([h, l]) => (
+              <a key={h} href={h}>
+                {l}
+              </a>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <LangSwitch lang={lang as AppLang} setLang={setLang} dark />
+            <Button kind="ghost" size="sm" dark onClick={onOpenApp}>
+              {c.nav.signin}
+            </Button>
+            <Button kind="primary" size="sm" onClick={onOpenApp}>
+              {c.nav.cta}
+            </Button>
+          </div>
+        </nav>
+      </header>
 
       {/* HERO */}
-      <section className="lp-section" style={{
-        padding: '80px 56px 100px',
-        background: dark ? 'var(--ink-950)' : 'linear-gradient(180deg, #FCFCFE 0%, #fff 100%)',
-        position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', top: -100, right: -100, width: 500, height: 500, borderRadius: 250, background: 'radial-gradient(circle, rgba(11,95,255,.10), transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1280, margin: '0 auto', position: 'relative' }}>
-        <div className="lp-hero">
-          <div>
-            <Pill dark={dark} dot style={{ marginBottom: 24 }}>{v.eyebrow}</Pill>
-            <h1 className="orivo-display lp-h1" style={{ fontSize: 78, fontWeight: 700, lineHeight: 0.98, color: ink, margin: '0 0 24px', letterSpacing: '-0.045em' }}>
-              {v.h1a} <span style={{ color: 'var(--blue-600)' }}>{v.h1b}</span>
-              <br />{v.h1c}
+      <section
+        style={{
+          position: 'relative',
+          padding: '64px 24px 24px',
+          background:
+            'radial-gradient(800px 560px at 74% 42%, rgba(11,95,255,.28), transparent 70%)',
+        }}
+      >
+        <div
+          className="w"
+          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 32 }}
+        >
+          <div style={{ flex: '1 1 520px', minWidth: 0, position: 'relative', zIndex: 2 }}>
+            <Pill dark dot>
+              {c.hero.pill}
+            </Pill>
+            <h1
+              className="orivo-display big-h"
+              style={{
+                margin: '28px 0 24px',
+                fontSize: 88,
+                lineHeight: 0.95,
+                fontWeight: 800,
+                letterSpacing: '-0.05em',
+                color: '#fff',
+              }}
+            >
+              {c.hero.h1a}{' '}
+              <span
+                style={{
+                  background: 'linear-gradient(90deg,#8aa8ff,#0b5fff 60%,#10b981)',
+                  WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                {c.hero.h1b}
+              </span>
             </h1>
-            <p style={{ fontSize: 19, lineHeight: 1.55, color: ink2, maxWidth: 520, margin: '0 0 32px' }}>{v.sub}</p>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 28 }}>
-              <Button kind="primary" size="lg" onClick={onOpenApp} icon={<Ico.arrow />}>{v.cta1}</Button>
-              <Button kind="secondary" size="lg" dark={dark}>{v.cta2}</Button>
+            <p
+              className="muted"
+              style={{ margin: '0 0 36px', maxWidth: 560, fontSize: 19, lineHeight: 1.55 }}
+            >
+              {c.hero.sub}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
+              <Button kind="primary" size="lg" onClick={onOpenApp}>
+                {c.hero.cta1}
+              </Button>
+              <Button kind="secondary" size="lg" dark onClick={onOpenApp}>
+                {c.hero.cta2}
+              </Button>
             </div>
+            <ul
+              style={{
+                listStyle: 'none',
+                margin: '0 0 30px',
+                padding: 0,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              {c.hero.chips.map((t, i) => (
+                <li
+                  key={t}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 14px',
+                    borderRadius: 999,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    ...CHIP_STYLES[i],
+                  }}
+                >
+                  {chipIcons[i]}
+                  {t}
+                </li>
+              ))}
+            </ul>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ display: 'flex' }}>
-                {[200, 260, 160].map((h, i) => (
-                  <div key={i} style={{ marginLeft: i ? -10 : 0, border: `2px solid ${surface}`, borderRadius: '50%' }}>
-                    <Avatar name={['Jane Doe', 'Tan Le', 'Mai N'][i]} size={36} hue={h} />
+                {[20, 200, 280].map((h, i) => (
+                  <div
+                    key={h}
+                    style={{
+                      marginLeft: i ? -10 : 0,
+                      border: '2px solid #05070f',
+                      borderRadius: '50%',
+                    }}
+                  >
+                    <Avatar name={['Mai Nguyen', 'Tan Le', 'Linh Pham'][i]} size={36} hue={h} />
                   </div>
                 ))}
               </div>
-              <div>
-                <div style={{ display: 'flex', gap: 2, color: 'var(--accent-amber)', fontSize: 14 }}>
-                  {[0, 1, 2, 3, 4].map((i) => <Ico.star key={i} />)}
-                </div>
-                <div style={{ fontSize: 13, color: ink2, marginTop: 2 }}>
-                  {lang === 'vi' ? '4.9/5 từ 18 khách hàng pilot' : '4.9/5 from 18 pilot customers'}
-                </div>
+              <div className="muted" style={{ fontSize: 13 }}>
+                <span style={{ color: '#f59e0b', letterSpacing: 2 }}>★★★★★</span>
+                <br />
+                {c.hero.rating}
               </div>
             </div>
           </div>
-          <div className="lp-hero-mock">
-            <BuildMock step={step} dark={dark} lang={lang} />
-          </div>
+          <HeroVisual c={c} />
         </div>
-        </div>
-      </section>
-
-      {/* WHY */}
-      <section className="lp-section" style={{ padding: '80px 64px', background: surface2 }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ maxWidth: 680, marginBottom: 48 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Why Orivo</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.why.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.why.sub}</p>
-          </div>
-          <div className="lp-3col" style={{ gap: 1, background: border, borderRadius: 18, overflow: 'hidden', border: `1px solid ${border}` }}>
-            {t.why.items.map((it, i) => {
-              const icons = [<Ico.bolt />, <Ico.spark />, <Ico.shield />]
-              return (
-                <div key={i} style={{ padding: 36, background: dark ? '#0B0F1F' : '#fff' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--blue-50)', color: 'var(--blue-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
-                      {icons[i]}
-                    </div>
-                    <span className="orivo-mono" style={{ fontSize: 12, color: ink2, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                      {String(i + 1).padStart(2, '0')} · {it.tag}
-                    </span>
-                  </div>
-                  <h3 className="orivo-display" style={{ fontSize: 22, fontWeight: 700, color: ink, margin: '0 0 10px', letterSpacing: '-0.02em' }}>{it.t}</h3>
-                  <p style={{ fontSize: 14.5, color: ink2, margin: 0, lineHeight: 1.55 }}>{it.d}</p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* PLATFORMS */}
-      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Chúng tôi xây gì' : 'What we build'}</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.platforms.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.platforms.sub}</p>
-          </div>
-          <div className="lp-3col" style={{ gap: 16 }}>
-            {t.platforms.items.map((item, i) => {
-              const platformIcons: Record<string, JSX.Element> = {
-                globe: <Ico.globe />, mobile: <Ico.mobile />, cog: <Ico.cog />,
-                grid: <Ico.grid />, bag: <Ico.bag />, bolt: <Ico.bolt />,
-              }
-              const accentColors = ['var(--blue-600)', '#7C3AED', '#0891B2', '#059669', '#DC2626', '#D97706']
-              const accent = accentColors[i]
-              return (
-                <div key={i} style={{
-                  padding: '28px 28px', borderRadius: 18,
-                  background: dark ? '#0F1426' : '#fff',
-                  border: `1px solid ${border}`,
-                  boxShadow: dark ? 'none' : '0 1px 4px rgba(11,17,47,.05)',
-                  transition: 'transform .15s, box-shadow .15s',
-                }}>
-                  <div style={{
-                    width: 42, height: 42, borderRadius: 12, marginBottom: 18,
-                    background: `color-mix(in oklab, ${accent} 12%, transparent)`,
-                    color: accent,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-                    border: `1px solid color-mix(in oklab, ${accent} 20%, transparent)`,
-                  }}>
-                    {platformIcons[item.icon]}
-                  </div>
-                  <h3 className="orivo-display" style={{ fontSize: 18, fontWeight: 700, color: ink, margin: '0 0 8px', letterSpacing: '-0.02em' }}>{item.t}</h3>
-                  <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
-                </div>
-              )
-            })}
-          </div>
+        <div className="w" style={{ display: 'flex', justifyContent: 'center' }}>
+          <a
+            href="#marquee"
+            className="cue"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12,
+              color: '#9ca3af',
+              letterSpacing: '.06em',
+              textTransform: 'uppercase',
+              minHeight: 44,
+            }}
+          >
+            {c.scroll}
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 5v14M5 12l7 7 7-7" />
+            </svg>
+          </a>
         </div>
       </section>
 
-      {/* AUDIENCE */}
-      <section className="lp-section" style={{ padding: '80px 64px', background: surface2 }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ maxWidth: 680, marginBottom: 48 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Dành cho ai' : 'Who we serve'}</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.audience.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.audience.sub}</p>
+      {/* MARQUEE */}
+      <section id="marquee" style={{ padding: '56px 0', overflow: 'hidden', perspective: 900 }}>
+        <div
+          aria-hidden="true"
+          style={{
+            transform: 'rotateX(18deg) rotateZ(-2deg)',
+            background:
+              'linear-gradient(90deg, rgba(11,95,255,0), rgba(11,95,255,.16), rgba(11,95,255,0))',
+            borderTop: '1px solid rgba(92,130,255,.3)',
+            borderBottom: '1px solid rgba(92,130,255,.3)',
+            padding: '22px 0',
+          }}
+        >
+          <div
+            className="marq"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 64,
+              width: 'max-content',
+              color: '#e5e7eb',
+            }}
+          >
+            {[...TECH, ...TECH, ...TECH].map((n, i) => (
+              <TechLogo key={i} name={n} mono />
+            ))}
           </div>
-          <div className="lp-4col" style={{ gap: 14 }}>
-            {t.audience.items.map((item, i) => {
-              const audienceIcons: Record<string, JSX.Element> = {
-                user: <Ico.user />, bag: <Ico.bag />, building: <Ico.building />, users: <Ico.users />,
-              }
-              const scales = [
-                { label: lang === 'vi' ? 'Cá nhân' : 'Solo', color: '#7C3AED' },
-                { label: lang === 'vi' ? 'Cửa hàng' : 'Shop', color: '#0891B2' },
-                { label: lang === 'vi' ? 'SME' : 'SME', color: '#059669' },
-                { label: lang === 'vi' ? 'Enterprise' : 'Enterprise', color: 'var(--blue-600)' },
-              ]
-              const s = scales[i]
-              return (
-                <div key={i} style={{
-                  padding: '28px 24px', borderRadius: 18,
-                  background: dark ? '#0B0F1F' : '#fff',
-                  border: `1px solid ${border}`,
-                  position: 'relative', overflow: 'hidden',
-                }}>
-                  <div style={{
-                    position: 'absolute', top: 0, left: 0, right: 0, height: 3,
-                    background: s.color, borderRadius: '18px 18px 0 0',
-                  }} />
-                  <div style={{
-                    width: 42, height: 42, borderRadius: 12, marginBottom: 16,
-                    background: `color-mix(in oklab, ${s.color} 10%, transparent)`,
-                    color: s.color,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20,
-                  }}>
-                    {audienceIcons[item.icon]}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <h3 className="orivo-display" style={{ fontSize: 17, fontWeight: 700, color: ink, margin: 0, letterSpacing: '-0.02em' }}>{item.t}</h3>
-                  </div>
-                  <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.6 }}>{item.d}</p>
+        </div>
+        <p
+          className="muted"
+          style={{
+            margin: '22px 0 0',
+            textAlign: 'center',
+            fontSize: 12,
+            fontWeight: 600,
+            letterSpacing: '.08em',
+            textTransform: 'uppercase',
+          }}
+        >
+          {c.tech}
+        </p>
+      </section>
+
+      {/* WARRANTY */}
+      <section id="bao-hanh" style={{ padding: '110px 24px' }}>
+        <div className="w">
+          <h2
+            className="orivo-display rv"
+            style={{
+              margin: '0 0 64px',
+              maxWidth: 920,
+              fontSize: 60,
+              lineHeight: 1.04,
+              fontWeight: 800,
+              letterSpacing: '-0.04em',
+              color: '#fff',
+            }}
+          >
+            {c.warranty.title} <span className="muted">{c.warranty.titleMuted}</span>
+          </h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: 16,
+              perspective: 1200,
+            }}
+          >
+            {c.warranty.stats.map((s) => (
+              <div
+                key={s.k}
+                className="fl"
+                style={{
+                  borderRadius: 24,
+                  padding: '32px 24px',
+                  background:
+                    'linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.01))',
+                  border: '1px solid rgba(255,255,255,.1)',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    letterSpacing: '.08em',
+                    textTransform: 'uppercase',
+                    color: '#8aa8ff',
+                    marginBottom: 14,
+                  }}
+                >
+                  {s.k}
                 </div>
-              )
-            })}
+                <div
+                  className="orivo-display"
+                  style={{
+                    fontSize: 58,
+                    lineHeight: 1,
+                    fontWeight: 800,
+                    letterSpacing: '-0.04em',
+                    color: '#fff',
+                    textShadow: EXTRUDE,
+                  }}
+                >
+                  {s.v}
+                </div>
+                <div className="muted" style={{ marginTop: 22, fontSize: 15, lineHeight: 1.5 }}>
+                  {s.l}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div
+            className="rv"
+            style={{
+              marginTop: 20,
+              borderRadius: 24,
+              padding: 32,
+              background: 'linear-gradient(120deg, rgba(11,95,255,.22), rgba(11,95,255,.04))',
+              border: '1px solid rgba(92,130,255,.35)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 28,
+              alignItems: 'center',
+            }}
+          >
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 18,
+                background: '#0b5fff',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 16px 40px rgba(11,95,255,.45)',
+              }}
+            >
+              <Icon d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4" size={30} />
+            </div>
+            <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+              <div
+                className="orivo-display"
+                style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: '#fff' }}
+              >
+                {c.warranty.prodTitle}
+              </div>
+              <p style={{ margin: '8px 0 0', fontSize: 16, lineHeight: 1.55, color: '#d1d5db' }}>
+                {c.warranty.prodBody}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* PROCESS */}
-      <section id="process" className="lp-section" style={{ padding: '100px 64px', background: surface }}>
-        <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56 }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Process</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 12px', letterSpacing: '-0.035em' }}>{t.process.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.process.sub}</p>
+      <section
+        id="quy-trinh"
+        style={{
+          padding: '110px 24px 60px',
+          background: 'linear-gradient(180deg, #05070f, #0a0e1a)',
+        }}
+      >
+        <div className="w">
+          <div className="rv" style={{ marginBottom: 40 }}>
+            <div className="eyebrow">{c.process.eyebrow}</div>
+            <h2 className="sec-h" style={{ margin: '0 0 14px', color: '#fff' }}>
+              {c.process.title}
+            </h2>
+            <p className="muted" style={{ margin: 0, maxWidth: 560, fontSize: 17 }}>
+              {c.process.sub}
+            </p>
           </div>
-
-          {/* Visual pipeline card */}
-          <div style={{
-            background: dark ? '#0F1426' : '#F4F7FF',
-            border: `1px solid ${border}`,
-            borderRadius: 20,
-            padding: '32px 48px 40px',
-            marginBottom: 20,
-          }}>
-            <div style={{
-              fontSize: 11, fontWeight: 700, color: ink2, textTransform: 'uppercase',
-              letterSpacing: '.1em', textAlign: 'center', marginBottom: 28,
-            }}>
-              {lang === 'vi' ? 'Vòng đời dự án' : 'Project lifecycle'}
-            </div>
-            <StagePipeline stage={2} t={appT} />
-          </div>
-
-          {/* Stage description cards */}
-          <div className="lp-4col" style={{ gap: 14 }}>
-            {t.process.stages.map((s, i) => {
-              const stageColor = STAGES[i]?.color ?? 'var(--blue-600)'
-              return (
-                <div key={i} style={{
-                  padding: '22px 22px',
-                  borderRadius: 14,
-                  background: dark ? '#0F1426' : '#fff',
-                  border: `1px solid ${border}`,
-                  boxShadow: dark ? 'none' : '0 1px 3px rgba(11,17,47,.04)',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
-                    <div style={{
-                      width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                      background: stageColor, color: '#fff',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, fontWeight: 700,
-                    }}>{i + 1}</div>
-                    <span style={{ fontSize: 14, fontWeight: 700, color: stageColor, letterSpacing: '-0.01em' }}>{s.t}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
+            <ProcessCube c={c.process} />
+            <div
+              style={{ flex: '1 1 440px', minWidth: 0, display: 'flex', flexDirection: 'column' }}
+            >
+              {c.process.stages.map((s, i) => (
+                <div
+                  key={s.t}
+                  className="rv"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                    padding: '26px 0',
+                    borderTop: '1px solid rgba(255,255,255,.08)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: '50%',
+                        background: STAGE_COLORS[i],
+                        color: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {i + 1}
+                    </span>
+                    <h3
+                      className="orivo-display"
+                      style={{
+                        fontSize: 34,
+                        fontWeight: 800,
+                        letterSpacing: '-0.03em',
+                        color: '#fff',
+                      }}
+                    >
+                      {s.t}
+                    </h3>
                   </div>
-                  <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.6 }}>{s.d}</p>
+                  <p
+                    style={{
+                      margin: 0,
+                      maxWidth: 460,
+                      fontSize: 18,
+                      lineHeight: 1.6,
+                      color: '#d1d5db',
+                    }}
+                  >
+                    {s.d}
+                  </p>
                 </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* PRICING */}
-      <section id="pricing" className="lp-section" style={{ padding: '100px 64px', background: surface2 }}>
-        <div style={{ maxWidth: 900, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 620, marginInline: 'auto' }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Pricing</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.05, color: ink, margin: '0 0 16px', letterSpacing: '-0.035em' }}>{t.pricing.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0, lineHeight: 1.6 }}>{t.pricing.sub}</p>
-          </div>
-
-          {/* Pricing factors */}
-          <div className="lp-3col" style={{ gap: 16, marginBottom: 28 }}>
-            {t.pricing.factors.map((f, i) => {
-              const icons = [<Ico.spark />, <Ico.bolt />, <Ico.shield />]
-              return (
-                <div key={i} style={{
-                  padding: '28px 26px', borderRadius: 18,
-                  background: dark ? '#0B0F1F' : '#fff',
-                  border: `1px solid ${border}`,
-                }}>
-                  <div style={{
-                    width: 36, height: 36, borderRadius: 10, marginBottom: 16,
-                    background: 'var(--blue-50)', color: 'var(--blue-600)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
-                  }}>
-                    {icons[i]}
-                  </div>
-                  <div className="orivo-display" style={{ fontSize: 16, fontWeight: 700, color: ink, marginBottom: 8, letterSpacing: '-0.01em' }}>{f.label}</div>
-                  <p style={{ fontSize: 14, color: ink2, margin: 0, lineHeight: 1.6 }}>{f.desc}</p>
-                </div>
-              )
-            })}
-          </div>
-
-          {/* CTA card */}
-          <div style={{
-            padding: '36px 40px', borderRadius: 18, textAlign: 'center',
-            background: dark ? 'linear-gradient(135deg, #142658, #0A2256)' : 'linear-gradient(135deg, var(--ink-950), #0B5FFF)',
-            marginBottom: 16,
-          }}>
-            <p style={{ fontSize: 15, color: 'rgba(255,255,255,.75)', margin: '0 0 20px' }}>{t.pricing.ctaSub}</p>
-            <Button kind="primary" size="lg" onClick={onOpenApp} icon={<Ico.arrow />} style={{ background: '#fff', color: 'var(--blue-700)' }}>{t.pricing.cta}</Button>
-          </div>
-
-          {/* Note */}
-          <div style={{
-            textAlign: 'center', fontSize: 13.5, color: ink2,
-            padding: '14px 24px', borderRadius: 10,
-            background: dark ? 'rgba(255,255,255,.04)' : 'rgba(11,17,47,.04)',
-            border: `1px solid ${border}`,
-          }}>
-            {t.pricing.note}
-          </div>
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section className="lp-section" style={{ padding: '100px 64px', background: surface }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 48, maxWidth: 680, marginInline: 'auto' }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>{lang === 'vi' ? 'Phản hồi' : 'Testimonials'}</Pill>
-            <h2 className="orivo-display lp-h2" style={{ fontSize: 42, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.testimonials.title}</h2>
-            <p style={{ fontSize: 17, color: ink2, margin: 0 }}>{t.testimonials.sub}</p>
-          </div>
-          <div className="lp-3col" style={{ gap: 18 }}>
-            {t.testimonials.items.map((q, i) => (
-              <figure key={i} style={{ margin: 0, padding: 28, borderRadius: 18, background: dark ? '#0F1426' : 'var(--ink-50)', border: `1px solid ${border}`, display: 'flex', flexDirection: 'column', gap: 24 }}>
-                <div style={{ display: 'flex', gap: 2, color: 'var(--accent-amber)', fontSize: 14 }}>
-                  {[0, 1, 2, 3, 4].map((s) => <Ico.star key={s} />)}
-                </div>
-                <blockquote className="orivo-display" style={{ margin: 0, fontSize: 18, lineHeight: 1.4, color: ink, letterSpacing: '-0.015em', fontWeight: 500 }}>
-                  "{q.q}"
-                </blockquote>
-                <figcaption style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 'auto' }}>
-                  <Avatar name={q.name} size={40} hue={q.hue} />
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: ink, letterSpacing: '-0.01em' }}>{q.name}</div>
-                    <div style={{ fontSize: 12.5, color: ink2 }}>{q.role}</div>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SERVICES + TRUST */}
-      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div className="lp-2col" style={{ gap: 64, marginBottom: 64, alignItems: 'center' }}>
-            <div>
-              <Pill dark={dark} style={{ marginBottom: 14 }}>Add-ons</Pill>
-              <h2 className="orivo-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.1, color: ink, margin: '0 0 12px', letterSpacing: '-0.03em' }}>{t.services.title}</h2>
-              <p style={{ fontSize: 16, color: ink2, margin: 0 }}>{t.services.sub}</p>
-            </div>
-            <div style={{ display: 'grid', gap: 12 }}>
-              {t.services.items.map((s, i) => {
-                const icons: Record<string, JSX.Element> = { cloud: <Ico.cloud />, wrench: <Ico.wrench />, spark: <Ico.spark /> }
-                return (
-                  <div key={i} style={{ padding: 20, borderRadius: 14, background: dark ? '#0F1426' : 'var(--ink-50)', border: `1px solid ${border}`, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0, background: '#fff', color: 'var(--blue-600)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 2px 6px rgba(11,17,47,.06)' }}>
-                      {icons[s.icon]}
-                    </div>
-                    <div>
-                      <h4 style={{ fontSize: 15, fontWeight: 600, color: ink, margin: '0 0 3px' }}>{s.t}</h4>
-                      <p style={{ fontSize: 13.5, color: ink2, margin: 0, lineHeight: 1.45 }}>{s.d}</p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          <div style={{ paddingTop: 48, borderTop: `1px solid ${border}` }}>
-            <div style={{ textAlign: 'center', marginBottom: 32 }}>
-              <p style={{ fontSize: 12.5, fontWeight: 600, color: ink2, textTransform: 'uppercase', letterSpacing: '0.12em', margin: 0 }}>{t.trust.title}</p>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 36, justifyContent: 'center', opacity: 0.85 }}>
-              {['Next.js', 'React', 'Vercel', 'Tailwind', 'Supabase', 'Stripe', 'Postgres'].map((n) => (
-                <TechLogo key={n} name={n} mono={dark} />
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* TEAM — tạm ẩn */}
-      {SHOW_TEAM_SECTION && <section id="team" style={{ padding: '100px 64px', background: surface2 }}>
-        <div style={{ maxWidth: 900, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56, maxWidth: 640, marginInline: 'auto' }}>
-            <Pill dark={dark} style={{ marginBottom: 14 }}>Team</Pill>
-            <h2 className="orivo-display" style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.15, color: ink, margin: 0, letterSpacing: '-0.03em' }}>{t.team.title}</h2>
-            {t.team.sub && <p style={{ fontSize: 16, color: ink2, margin: '14px 0 0', lineHeight: 1.6 }}>{t.team.sub}</p>}
+      {/* PORTAL */}
+      <section
+        id="cong-du-an"
+        style={{ padding: '40px 24px 120px', background: '#0a0e1a', perspective: 1400 }}
+      >
+        <div className="w">
+          <div className="rv row-head">
+            <div>
+              <div className="eyebrow">{c.portal.eyebrow}</div>
+              <h2 className="sec-h" style={{ color: '#fff' }}>
+                {c.portal.title}
+              </h2>
+            </div>
+            <p className="muted">{c.portal.sub}</p>
           </div>
-          {t.team.members.map((m, i) => (
-            <div key={i} style={{
-              borderRadius: 24, background: dark ? '#0B0F1F' : '#fff',
-              border: `1px solid ${border}`, overflow: 'hidden',
-              display: 'grid', gridTemplateColumns: '280px 1fr',
-            }}>
-              {/* Photo column */}
-              <div style={{ position: 'relative', background: dark ? '#0F1426' : 'var(--ink-100)' }}>
-                <img
-                  src={founderImg} alt={m.name}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block', minHeight: 320 }}
-                />
-                <div style={{
-                  position: 'absolute', inset: 0,
-                  background: 'linear-gradient(to top, rgba(0,0,0,.55) 0%, transparent 50%)',
-                }} />
-                <div style={{ position: 'absolute', bottom: 20, left: 20, right: 20 }}>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em', lineHeight: 1.2 }}>{m.name}</div>
-                  <div style={{ fontSize: 12.5, fontWeight: 500, color: 'rgba(255,255,255,.75)', marginTop: 3 }}>{m.role}</div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: 16,
+            }}
+          >
+            {c.portal.items.map((f) => (
+              <div
+                key={f.t}
+                className="fl tilt glass"
+                style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+              >
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    background: 'rgba(11,95,255,.2)',
+                    border: '1px solid rgba(92,130,255,.45)',
+                    color: '#b8cbff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon d={f.icon} />
                 </div>
+                <h3
+                  style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', color: '#fff' }}
+                >
+                  {f.t}
+                </h3>
+                <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>
+                  {f.d}
+                </p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-              {/* Content column */}
-              <div style={{ padding: '36px 40px', display: 'flex', flexDirection: 'column', gap: 28 }}>
-                <p style={{ fontSize: 15.5, color: ink2, margin: 0, lineHeight: 1.65 }}>{m.bio}</p>
-
-                {/* Stats */}
-                <div style={{ display: 'flex', gap: 0, borderRadius: 14, overflow: 'hidden', border: `1px solid ${border}` }}>
-                  {m.stats.map((s, si) => (
-                    <div key={si} style={{
-                      flex: 1, padding: '16px 20px', textAlign: 'center',
-                      borderRight: si < m.stats.length - 1 ? `1px solid ${border}` : 'none',
-                      background: dark ? '#0F1426' : 'var(--ink-50)',
-                    }}>
-                      <div className="orivo-display" style={{ fontSize: 26, fontWeight: 700, color: 'var(--blue-600)', letterSpacing: '-0.03em', lineHeight: 1 }}>{s.value}</div>
-                      <div style={{ fontSize: 12, color: ink2, marginTop: 4, fontWeight: 500 }}>{s.label}</div>
+      {/* PRODUCTS */}
+      <section
+        id="san-pham"
+        className="light"
+        style={{ padding: '120px 24px', borderRadius: '48px 48px 0 0', overflow: 'hidden' }}
+      >
+        <div className="w">
+          <div className="rv row-head" style={{ marginBottom: 56 }}>
+            <div>
+              <div className="eyebrow" style={{ color: '#0b5fff' }}>
+                {c.products.eyebrow}
+              </div>
+              <h2 className="sec-h">{c.products.title}</h2>
+            </div>
+            <p style={{ color: '#4b5563' }}>{c.products.sub}</p>
+          </div>
+          <div
+            className="wall"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: 20,
+              transformOrigin: '50% 0%',
+            }}
+          >
+            {c.products.items.map((p) => (
+              <div
+                key={p.t}
+                className="tilt"
+                style={{
+                  background: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: 22,
+                  padding: 30,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 16,
+                  boxShadow: '0 1px 0 #e5e7eb',
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  style={{ width: 52, height: 52, perspective: 400, margin: '4px 0 6px 4px' }}
+                >
+                  <div className="ic p3" style={{ position: 'relative', width: 44, height: 44 }}>
+                    <div
+                      className="f"
+                      style={{
+                        inset: 0,
+                        borderRadius: 8,
+                        background: '#0b5fff',
+                        color: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: 'translateZ(22px)',
+                      }}
+                    >
+                      <Icon d={p.icon} />
                     </div>
-                  ))}
-                </div>
-
-                {/* Skills */}
-                <div>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: ink2, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 10 }}>Stack & skills</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {m.skills.map((skill) => (
-                      <span key={skill} style={{
-                        fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 99,
-                        background: dark ? 'rgba(11,95,255,.15)' : 'rgba(11,95,255,.08)',
-                        color: 'var(--blue-600)', border: '1px solid rgba(11,95,255,.2)',
-                      }}>{skill}</span>
-                    ))}
+                    <div
+                      className="f"
+                      style={{
+                        inset: 0,
+                        borderRadius: 8,
+                        background: '#062b73',
+                        transform: 'rotateY(90deg) translateZ(22px)',
+                      }}
+                    />
+                    <div
+                      className="f"
+                      style={{
+                        inset: 0,
+                        borderRadius: 8,
+                        background: '#5c82ff',
+                        transform: 'rotateX(90deg) translateZ(22px)',
+                      }}
+                    />
+                    <div
+                      className="f"
+                      style={{
+                        inset: 0,
+                        borderRadius: 8,
+                        background: '#0a4acc',
+                        color: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: 'rotateY(180deg) translateZ(22px)',
+                      }}
+                    >
+                      <Icon d={p.icon} />
+                    </div>
+                    <div
+                      className="f"
+                      style={{
+                        inset: 0,
+                        borderRadius: 8,
+                        background: '#083a9e',
+                        transform: 'rotateY(-90deg) translateZ(22px)',
+                      }}
+                    />
                   </div>
                 </div>
+                <h3 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>{p.t}</h3>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#4b5563' }}>{p.d}</p>
               </div>
+            ))}
+          </div>
+          <div className="rv" style={{ marginTop: 80 }}>
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: '.06em',
+                textTransform: 'uppercase',
+                color: '#4b5563',
+                marginBottom: 22,
+              }}
+            >
+              {c.products.audienceTitle}
             </div>
-          ))}
-        </div>
-      </section>}
-
-      {/* FINAL CTA */}
-      <section className="lp-section" style={{ padding: '80px 64px', background: surface }}>
-        <div style={{
-          maxWidth: 1100, margin: '0 auto', padding: '56px 64px',
-          background: dark ? 'linear-gradient(135deg, #142658, #0A2256)' : 'linear-gradient(135deg, var(--ink-950) 0%, #0B5FFF 100%)',
-          borderRadius: 28, color: '#fff', position: 'relative', overflow: 'hidden',
-        }}>
-          <div style={{ position: 'absolute', right: -80, top: -80, width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,.4), transparent 70%)', pointerEvents: 'none' }} />
-          <div className="lp-cta-inner" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 48 }}>
-            <div>
-              <h2 className="orivo-display" style={{ fontSize: 48, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.035em', margin: '0 0 12px' }}>{t.finalCta.title}</h2>
-              <p style={{ fontSize: 17, opacity: 0.85, margin: 0, maxWidth: 480 }}>{t.finalCta.sub}</p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end' }}>
-              <Button size="lg" style={{ background: '#fff', color: 'var(--blue-700)' }} onClick={onOpenApp} icon={<Ico.arrow />}>{t.finalCta.cta1}</Button>
-              <div style={{ fontSize: 12.5, opacity: 0.7 }}>{t.finalCta.note}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-end' }}>
+              {c.products.audience.map((a) => (
+                <div
+                  key={a.t}
+                  className="tilt"
+                  style={{
+                    flex: '1 1 250px',
+                    borderRadius: 18,
+                    background: '#111827',
+                    color: '#f3f4f6',
+                    padding: '22px 24px',
+                    minHeight: a.h,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    boxShadow: AUDIENCE_SHADOW,
+                  }}
+                >
+                  <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em' }}>
+                    {a.t}
+                  </div>
+                  <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.5, color: '#9ca3af' }}>
+                    {a.d}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="lp-nav" style={{ padding: '40px 56px', borderTop: `1px solid ${border}`, background: dark ? 'var(--ink-950)' : '#fff', color: ink2 }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 24 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <OrivoLockup dark={dark} height={28} />
-            <span style={{ fontSize: 13, opacity: 0.6, marginLeft: 12 }}>{t.footer.tag}</span>
+      {/* PRICING */}
+      <section
+        id="bang-gia"
+        style={{ padding: '120px 24px', background: '#05070f', perspective: 1600 }}
+      >
+        <div
+          className="rv w"
+          style={{
+            borderRadius: 36,
+            padding: '64px 48px',
+            background:
+              'radial-gradient(700px 380px at 88% 0%, rgba(11,95,255,.4), transparent 70%), #0f1426',
+            border: '1px solid rgba(255,255,255,.1)',
+            boxShadow: '0 60px 120px rgba(11,95,255,.15)',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
+            <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+              <div className="eyebrow">{c.pricing.eyebrow}</div>
+              <h2
+                className="orivo-display"
+                style={{
+                  margin: '0 0 32px',
+                  fontSize: 52,
+                  lineHeight: 1.04,
+                  fontWeight: 800,
+                  letterSpacing: '-0.04em',
+                  color: '#fff',
+                }}
+              >
+                {c.pricing.title}
+              </h2>
+              <Button kind="primary" size="lg" onClick={onOpenApp}>
+                {c.pricing.cta}
+              </Button>
+              <p className="muted" style={{ margin: '14px 0 0', fontSize: 13 }}>
+                {c.pricing.note}
+              </p>
+            </div>
+            <div
+              className="p3"
+              style={{
+                flex: '1 1 420px',
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+                transform: 'rotateY(-14deg) rotateX(6deg)',
+              }}
+            >
+              <div
+                className="muted"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  letterSpacing: '.06em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {c.pricing.ref}
+              </div>
+              {c.pricing.factors.map((f, i) => (
+                <div
+                  key={f.t}
+                  style={{
+                    borderRadius: 18,
+                    padding: '22px 26px',
+                    background: 'rgba(255,255,255,.06)',
+                    border: '1px solid rgba(255,255,255,.12)',
+                    transform: `translateZ(${ZS[i]})`,
+                    boxShadow: '0 24px 50px rgba(0,0,0,.35)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                    gap: '8px 24px',
+                  }}
+                >
+                  <div
+                    className="orivo-display"
+                    style={{
+                      fontSize: 30,
+                      fontWeight: 800,
+                      letterSpacing: '-0.03em',
+                      color: '#fff',
+                    }}
+                  >
+                    {f.t}
+                  </div>
+                  <div style={{ fontSize: 15, lineHeight: 1.5, color: '#d1d5db' }}>{f.d}</div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: 24, fontSize: 13 }}>
-            {t.footer.cols.flatMap((c) => c.items).slice(0, 6).map((it, j) => (
-              <a key={j} href="#" style={{ color: 'inherit', textDecoration: 'none' }}>{it}</a>
+        </div>
+      </section>
+
+      {/* AFTER HANDOVER */}
+      <section className="light" style={{ padding: '120px 24px', borderRadius: '48px 48px 0 0' }}>
+        <div
+          className="w"
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'flex-start' }}
+        >
+          <div className="rv" style={{ flex: '1 1 360px', minWidth: 0 }}>
+            <div className="eyebrow" style={{ color: '#0b5fff' }}>
+              {c.after.eyebrow}
+            </div>
+            <h2
+              className="orivo-display"
+              style={{
+                margin: '0 0 12px',
+                fontSize: 52,
+                lineHeight: 1.04,
+                fontWeight: 800,
+                letterSpacing: '-0.04em',
+              }}
+            >
+              {c.after.title}
+            </h2>
+          </div>
+          <div
+            style={{
+              flex: '1 1 560px',
+              minWidth: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+            }}
+          >
+            {c.after.items.map((s) => (
+              <div
+                key={s.t}
+                className="fl"
+                style={{
+                  background: '#fff',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: 16,
+                  padding: 24,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                  }}
+                >
+                  <div style={{ fontSize: 17, fontWeight: 700 }}>{s.t}</div>
+                  <div className="orivo-mono" style={{ fontSize: 13, color: '#0a4acc' }}>
+                    {s.p}
+                  </div>
+                </div>
+                <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.55, color: '#4b5563' }}>
+                  {s.d}
+                </div>
+              </div>
             ))}
           </div>
-          <div style={{ fontSize: 13, opacity: 0.6 }}>{t.footer.copyright}</div>
+        </div>
+      </section>
+
+      {/* FINAL CTA */}
+      <section
+        style={{
+          position: 'relative',
+          padding: '130px 24px',
+          background:
+            'radial-gradient(700px 500px at 50% 40%, rgba(11,95,255,.3), transparent 70%), #05070f',
+          overflow: 'hidden',
+          textAlign: 'center',
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: 290,
+            width: 0,
+            height: 0,
+            perspective: 1200,
+          }}
+        >
+          <div
+            className="ring"
+            style={{
+              position: 'absolute',
+              width: 820,
+              height: 820,
+              left: -410,
+              top: -410,
+              borderRadius: '50%',
+              border: '1px solid rgba(92,130,255,.3)',
+            }}
+          />
+          <div
+            className="ring"
+            style={{
+              position: 'absolute',
+              width: 600,
+              height: 600,
+              left: -300,
+              top: -300,
+              borderRadius: '50%',
+              border: '2px dashed rgba(16,185,129,.4)',
+              animationDuration: '16s',
+            }}
+          />
+        </div>
+        <div
+          style={{
+            position: 'relative',
+            height: 340,
+            perspective: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            className="mcard p3"
+            role="img"
+            aria-label={c.final.cardAlt}
+            style={{ position: 'relative', width: 420, height: 264 }}
+          >
+            <div
+              className="f"
+              style={{
+                inset: 0,
+                borderRadius: 22,
+                padding: 28,
+                textAlign: 'left',
+                background:
+                  'linear-gradient(125deg,#0b5fff 0%,#2e5cff 35%,#8aa8ff 50%,#0a4acc 65%,#062b73 100%)',
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,.5)',
+                transform: 'translateZ(4px)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                color: '#fff',
+              }}
+            >
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <OrivoMark size={30} />
+                <span className="orivo-mono" style={{ fontSize: 12, opacity: 0.85 }}>
+                  ORIVO
+                </span>
+              </div>
+              <div
+                style={{
+                  width: 46,
+                  height: 34,
+                  borderRadius: 7,
+                  background: 'linear-gradient(135deg,#fde68a,#f59e0b)',
+                }}
+              />
+              <div>
+                <div
+                  className="orivo-display"
+                  style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}
+                >
+                  {c.final.cardLine}
+                </div>
+                <div className="orivo-mono" style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>
+                  {c.final.cardWarranty}
+                </div>
+              </div>
+            </div>
+            <div
+              className="f"
+              style={{
+                inset: 0,
+                borderRadius: 22,
+                padding: 28,
+                textAlign: 'left',
+                background: 'linear-gradient(125deg,#111827,#1f2937 50%,#0a0e1a)',
+                border: '1px solid rgba(255,255,255,.15)',
+                transform: 'rotateY(180deg) translateZ(4px)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-end',
+                color: '#fff',
+              }}
+            >
+              <div style={{ height: 38, margin: '10px -28px auto', background: '#000' }} />
+              <div className="orivo-display" style={{ fontSize: 20, fontWeight: 800 }}>
+                {c.final.backTitle}
+              </div>
+              <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>{c.final.backSub}</div>
+            </div>
+            <div
+              className="f"
+              style={{
+                top: 18,
+                bottom: 18,
+                left: 206,
+                width: 8,
+                borderRadius: 4,
+                background: '#062b73',
+                transform: 'rotateY(90deg) translateZ(210px)',
+              }}
+            />
+            <div
+              className="f"
+              style={{
+                top: 18,
+                bottom: 18,
+                left: 206,
+                width: 8,
+                borderRadius: 4,
+                background: '#062b73',
+                transform: 'rotateY(-90deg) translateZ(210px)',
+              }}
+            />
+          </div>
+        </div>
+        <div className="rv" style={{ position: 'relative', maxWidth: 760, margin: '40px auto 0' }}>
+          <h2
+            className="orivo-display big-h"
+            style={{
+              margin: '0 0 36px',
+              fontSize: 80,
+              lineHeight: 1,
+              fontWeight: 800,
+              letterSpacing: '-0.05em',
+              color: '#fff',
+            }}
+          >
+            {c.final.title}
+          </h2>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <Button kind="primary" size="xl" onClick={onOpenApp}>
+              {c.final.cta}
+            </Button>
+          </div>
+          <p className="muted" style={{ margin: '16px 0 0', fontSize: 13 }}>
+            {c.final.note}
+          </p>
+        </div>
+      </section>
+
+      <footer
+        style={{
+          padding: '56px 24px 40px',
+          borderTop: '1px solid rgba(255,255,255,.08)',
+          background: '#05070f',
+        }}
+      >
+        <div
+          className="w"
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 48, justifyContent: 'space-between' }}
+        >
+          <div style={{ flex: '1 1 280px' }}>
+            <OrivoLockup dark height={30} />
+            <p
+              className="muted"
+              style={{ margin: '14px 0 0', maxWidth: 280, fontSize: 13, lineHeight: 1.6 }}
+            >
+              {c.footer.tagline}
+            </p>
+          </div>
+          {c.footer.cols.map((col, ci) => (
+            <div key={col.h} style={{ flex: '0 1 160px' }}>
+              <div
+                className="muted"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  letterSpacing: '.06em',
+                  textTransform: 'uppercase',
+                  marginBottom: 14,
+                }}
+              >
+                {col.h}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
+                {col.items.map((it, ii) => (
+                  <a key={it} href={ci === 0 ? SERVICE_HREFS[ii] : '#top'} style={{ color: '#d1d5db', minHeight: 24 }}>
+                    {it}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="w muted" style={{ marginTop: 40, fontSize: 12 }}>
+          {c.footer.copy}
         </div>
       </footer>
     </div>
