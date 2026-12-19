@@ -19,6 +19,7 @@ export type LandingCopy = {
     cta2: string
     chips: [string, string, string]
     rating: string
+    visualAlt: string
   }
   chipsFloat: {
     loop: string
@@ -131,13 +132,15 @@ const vi: LandingCopy = {
   },
   hero: {
     pill: 'Outsource AI Studio',
-    h1a: 'Một đội phát triển riêng,',
+    h1a: 'Thuê đội ngũ AI phát triển phần mềm,',
     h1b: 'không cần\u00a0tuyển.',
     sub: 'Bạn có đội làm website, công cụ nội bộ, bot, sheet app, mobile app hay bất cứ điều gì về công nghệ mà không cần tuyển ai. Trao đổi với team trực tiếp, xem tiến độ mỗi ngày và ký mọi thứ online.',
     cta1: 'Gửi dự án →',
     cta2: 'Nói chuyện với người thật',
     chips: ['Bảo hành bug 1 năm', 'Deploy lên production', 'Hợp đồng & NDA'],
     rating: '4.9/5 từ 18 khách hàng pilot',
+    visualAlt:
+      'Minh hoạ đội ngũ AI Orivo phát triển phần mềm theo yêu cầu: vòng lặp phát triển, báo giá và deploy lên production',
   },
   chipsFloat: {
     loop: 'Vòng lặp phát triển #2',
@@ -188,7 +191,7 @@ const vi: LandingCopy = {
   },
   process: {
     eyebrow: 'Quy trình',
-    title: 'Bốn giai đoạn. Minh bạch toàn bộ.',
+    title: 'Quy trình làm phần mềm minh bạch qua bốn giai đoạn.',
     sub: 'Bạn biết chính xác dự án đang ở đâu, mỗi ngày, mỗi bước.',
     drag: 'Kéo ngang để xoay hộp',
     prev: 'Giai đoạn trước',
@@ -211,7 +214,7 @@ const vi: LandingCopy = {
     sub: 'Không cần hỏi "xong chưa?". Tiến độ, hợp đồng, hoá đơn và tin nhắn với team đều ở một chỗ.',
     items: [
       {
-        t: 'Theo dõi tiến độ',
+        t: 'Theo dõi tiến độ dự án phần mềm',
         d: 'Giai đoạn, phần trăm hoàn thành, sprint và backlog, cập nhật liên tục.',
         icon: ICON.chart,
       },
@@ -244,12 +247,12 @@ const vi: LandingCopy = {
   },
   products: {
     eyebrow: 'Chúng tôi xây gì',
-    title: 'Một studio. Mọi sản phẩm số.',
+    title: 'Phát triển phần mềm theo yêu cầu. Mọi sản phẩm số.',
     sub: 'Chọn loại sản phẩm khi gửi dự án. Chưa chắc là loại nào? Chọn "Sản phẩm khác", chúng tôi tư vấn.',
     items: [
       {
-        t: 'Website',
-        d: 'Landing page, trang bán hàng, web app. Tối ưu di động, hỗ trợ đa ngôn ngữ.',
+        t: 'Thiết kế website theo yêu cầu',
+        d: 'Landing page, trang bán hàng, ứng dụng web xây dựng bằng AI. Tối ưu di động, hỗ trợ đa ngôn ngữ.',
         icon: ICON.globe,
       },
       {
@@ -296,7 +299,7 @@ const vi: LandingCopy = {
   },
   pricing: {
     eyebrow: 'Bảng giá',
-    title: 'Báo giá cho từng yêu cầu cụ thể',
+    title: 'Báo giá phần mềm cho từng yêu cầu cụ thể',
     cta: 'Nhận báo giá miễn phí →',
     note: 'Không cam kết cho đến khi bạn ký hợp đồng.',
     ref: 'Giá tham khảo',
@@ -356,13 +359,15 @@ const en: LandingCopy = {
   },
   hero: {
     pill: 'Outsource AI Studio',
-    h1a: 'Your own dev team,',
-    h1b: 'no\u00a0hiring.',
+    h1a: 'Hire an AI software development team,',
+    h1b: 'no\u00a0in-house hiring.',
     sub: 'Get a team for websites, internal tools, bots, sheet apps, mobile apps or anything tech, without hiring anyone. Talk to the team directly, follow progress every day and sign everything online.',
     cta1: 'Submit a project →',
     cta2: 'Talk to a real person',
     chips: ['1-year bug warranty', 'Deployed to production', 'Contract & NDA'],
     rating: '4.9/5 from 18 pilot customers',
+    visualAlt:
+      'Illustration of the Orivo AI team building custom software: development loop, fixed quote and production deploy',
   },
   chipsFloat: {
     loop: 'Development loop #2',
@@ -409,7 +414,7 @@ const en: LandingCopy = {
   },
   process: {
     eyebrow: 'Process',
-    title: 'Four stages. Fully transparent.',
+    title: 'Transparent software delivery in four stages.',
     sub: 'You know exactly where the project is, every day, every step.',
     drag: 'Drag sideways to rotate the box',
     prev: 'Previous stage',
@@ -432,7 +437,7 @@ const en: LandingCopy = {
     sub: 'No need to ask "is it done?". Progress, contracts, invoices and team messages are in one place.',
     items: [
       {
-        t: 'Track progress',
+        t: 'Track software project progress online',
         d: 'Stage, percent complete, sprint and backlog, always up to date.',
         icon: ICON.chart,
       },
@@ -465,12 +470,12 @@ const en: LandingCopy = {
   },
   products: {
     eyebrow: 'What we build',
-    title: 'One studio. Every digital product.',
+    title: 'Custom software development. Every digital product.',
     sub: 'Pick the product type when you submit. Not sure which one? Choose "Other product" and we will advise.',
     items: [
       {
-        t: 'Website',
-        d: 'Landing pages, online stores, web apps. Mobile-friendly and multilingual.',
+        t: 'Custom website development',
+        d: 'Landing pages, online stores, web apps built with AI. Mobile-friendly and multilingual.',
         icon: ICON.globe,
       },
       {
@@ -521,7 +526,7 @@ const en: LandingCopy = {
   },
   pricing: {
     eyebrow: 'Pricing',
-    title: 'A quote for each specific request',
+    title: 'A software quote for each specific request',
     cta: 'Get a free quote →',
     note: 'No commitment until you sign the contract.',
     ref: 'Reference prices',
