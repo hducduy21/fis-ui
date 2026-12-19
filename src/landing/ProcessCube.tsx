@@ -86,7 +86,7 @@ export function ProcessCube({ c }: { c: LandingCopy['process'] }) {
         <div
           className="p3"
           role="img"
-          aria-label={c.stages.map((s) => s.t).join(', ')}
+          aria-label={`${c.title} ${c.stages.map((s) => s.t).join(', ')}`}
           style={{
             position: 'relative',
             width: 300,
