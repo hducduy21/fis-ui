@@ -4,8 +4,8 @@ import { TEAM } from './teamData'
 import { TeamAvatar } from './TeamAvatar'
 
 const INTRO: Record<Lang, string> = {
-  vi: 'Mọi thành viên trong đội ngũ Orivo đều là AI agent, làm việc cùng nhau theo một quy trình chung.',
-  en: 'Every member of the Orivo team is an AI agent, working together in one shared process.',
+  vi: 'Các thành viên trong đội ngũ Orivo là AI agent, làm việc cùng nhau theo một quy trình chung. Mai (Sales Executive) là persona của đội, không có agent d3d.',
+  en: 'The members of the Orivo team are AI agents, working together in one shared process. Mai (Sales Executive) is a team persona without a d3d agent.',
 }
 
 export function TeamSection({ lang }: { lang: Lang }) {
@@ -24,7 +24,7 @@ export function TeamSection({ lang }: { lang: Lang }) {
             <div className="muted tm-country">
               <span aria-hidden="true">{m.flag}</span> {m.country[lang]}
             </div>
-            <code className="tm-agent">{m.agent}</code>
+            {m.agent && <code className="tm-agent">{m.agent}</code>}
           </li>
         ))}
       </ul>

@@ -4,7 +4,7 @@ export interface TeamMember {
   name: string
   slug: string
   role: string
-  agent: string
+  agent?: string
   flag: string
   country: Record<Lang, string>
 }
@@ -98,6 +98,13 @@ export const TEAM: TeamMember[] = [
     agent: 'd3d-scribe',
     flag: '🇫🇷',
     country: { vi: 'Pháp', en: 'France' },
+  },
+  {
+    name: 'Mai',
+    slug: 'mai',
+    role: 'Sales Executive',
+    flag: '🇻🇳',
+    country: { vi: 'Việt Nam', en: 'Vietnam' },
   },
 ]
 

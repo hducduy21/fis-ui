@@ -62,8 +62,8 @@ describe('CareersSection', () => {
 })
 
 describe('TeamSection', () => {
-  it('shows 11 members in order with avatar path and initials fallback', () => {
-    expect(TEAM).toHaveLength(11)
+  it('shows 12 members in order with avatar path and initials fallback', () => {
+    expect(TEAM).toHaveLength(12)
     renderPage(<TeamSection lang="en" />)
     const names = within(document.querySelector('.tm-grid') as HTMLElement)
       .getAllByRole('heading', { level: 3 })
@@ -80,6 +80,7 @@ describe('TeamSection', () => {
       'Linh',
       'Oliver',
       'Chloé',
+      'Mai',
     ])
     expect(screen.getByText(/AI agent/)).toBeTruthy()
     const img = screen.getByAltText('Chloé, Scribe') as HTMLImageElement
