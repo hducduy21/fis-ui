@@ -101,6 +101,15 @@ describe('ScreenNewProject currency', () => {
   })
   afterEach(cleanup)
 
+  it('lays out the budget row: amount grows, currency select is compact (not width:100%)', () => {
+    fillEntity('')
+    submitRest()
+    const amount = screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') })
+    const select = screen.getByRole('combobox', { name: t('money.currency') })
+    expect(amount.className).toContain('v2-input-grow')
+    expect(select.className).toContain('v2-input-auto')
+  })
+
   it('sends VND by default, even without a budget', () => {
     fillEntity('')
     submitRest()

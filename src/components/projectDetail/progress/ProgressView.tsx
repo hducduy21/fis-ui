@@ -47,7 +47,7 @@ export function ProgressView({ progress, base, t, v2 }: Props) {
               <select
                 value={active}
                 onChange={(e) => setScope(e.target.value)}
-                className="v2-input w-auto"
+                className="v2-input v2-input-auto"
               >
                 <option value={ALL}>{t('progressView.scopeAll')}</option>
                 <option value={CONTRACT}>{t('progressView.scopeContract')}</option>

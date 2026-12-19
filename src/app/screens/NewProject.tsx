@@ -407,11 +407,11 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   <div className="v2-field">
                     {lbl('entityPhone', <>{t('newp_extra.entityPhoneLabel')}</>)}
                     <div className="flex gap-2">
-                      <select value={phonePrefix} aria-label={t('projectErrors.phonePrefix')} className="v2-input flex-none" style={{ width: 'auto', maxWidth: '45%' }}
+                      <select value={phonePrefix} aria-label={t('projectErrors.phonePrefix')} className="v2-input v2-input-auto flex-none" style={{ maxWidth: '45%' }}
                         onChange={(e) => { setPhonePrefix(e.target.value); clear('entityPhone') }}>
                         {PHONE_PREFIXES.map((p) => (<option key={p.code} value={p.code}>{p.label}</option>))}
                       </select>
-                      <input type="tel" {...fieldProps('entityPhone')} className="v2-input min-w-0 flex-1" style={{ width: 0 }} value={entityPhone}
+                      <input type="tel" {...fieldProps('entityPhone')} className="v2-input v2-input-grow" value={entityPhone}
                         maxLength={(maxLengthOf('entityPhone') ?? 20) - phonePrefix.length}
                         onChange={(e) => { setEntityPhone(e.target.value); clear('entityPhone') }} placeholder="901 234 567" />
                     </div>
@@ -494,10 +494,10 @@ export function ScreenNewProject({ t }: { t: TFn }) {
               {lbl('budget', <>{t('newp_extra.budgetLabel')}</>)}
               <span className="v2-hint">{t('newp_extra.budgetHint')}</span>
               <div className="flex gap-2.5">
-                <input type="text" inputMode="decimal" value={budget} {...fieldProps('budget')} className="v2-input min-w-0 flex-1" aria-label={t('newp_extra.budgetLabel')}
+                <input type="text" inputMode="decimal" value={budget} {...fieldProps('budget')} className="v2-input v2-input-grow" aria-label={t('newp_extra.budgetLabel')}
                   onChange={(e) => { setBudget(formatMoneyInput(e.target.value, currency, budget)); clear('budget') }}
                   placeholder={currency === 'VND' ? t('newp_extra.budgetPh') : t('money.usdPlaceholder')} />
-                <select value={currency} aria-label={t('money.currency')} className="v2-input w-auto flex-none font-semibold"
+                <select value={currency} aria-label={t('money.currency')} className="v2-input v2-input-auto flex-none font-semibold"
                   aria-invalid={serverErrors.budgetCurrency ? true : undefined}
                   aria-describedby={serverErrors.budgetCurrency ? errId('budgetCurrency') : undefined}
                   onChange={(e) => {
