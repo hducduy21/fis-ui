@@ -88,7 +88,6 @@ export type LandingCopy = {
   after: {
     eyebrow: string
     title: string
-    sub: string
     items: { t: string; p: string; d: string }[]
   }
   final: {
@@ -310,7 +309,6 @@ const vi: LandingCopy = {
   after: {
     eyebrow: 'Sau bàn giao',
     title: 'Lên sóng rồi, vẫn có chúng tôi',
-    sub: 'Chúng tôi không biến mất sau bàn giao. Source code và tài liệu thuộc về bạn.',
     items: [
       {
         t: 'Bảo hành bug 1 năm',
@@ -540,7 +538,6 @@ const en: LandingCopy = {
   after: {
     eyebrow: 'After handover',
     title: 'Live, and we are still here',
-    sub: 'We do not disappear after handover. The source code and documents belong to you.',
     items: [
       {
         t: '1-year bug warranty',

@@ -30,6 +30,7 @@ const EXTRUDE =
 const AUDIENCE_SHADOW =
   '1px 1px 0 #2e5cff, 2px 2px 0 #2e5cff, 3px 3px 0 #0b5fff, 4px 4px 0 #0b5fff, 5px 5px 0 #0a4acc, 6px 6px 0 #0a4acc, 7px 7px 0 #083a9e, 8px 8px 0 #083a9e, 20px 26px 40px rgba(17,24,39,.25)'
 const STAGE_COLORS = ['#8b5cf6', '#f59e0b', '#2e5cff', '#10b981']
+const SERVICE_HREFS = ['#quy-trinh', '#cong-du-an', '#bang-gia', '#bao-hanh']
 const ZS = ['0px', '50px', '100px']
 
 function Icon({ d, size = 22 }: { d: string; size?: number }) {
@@ -852,7 +853,6 @@ export function LandingPage({
             >
               {c.after.title}
             </h2>
-            <p style={{ margin: 0, fontSize: 17, color: '#4b5563' }}>{c.after.sub}</p>
           </div>
           <div
             style={{
@@ -1099,7 +1099,7 @@ export function LandingPage({
               {c.footer.tagline}
             </p>
           </div>
-          {c.footer.cols.map((col) => (
+          {c.footer.cols.map((col, ci) => (
             <div key={col.h} style={{ flex: '0 1 160px' }}>
               <div
                 className="muted"
@@ -1114,8 +1114,8 @@ export function LandingPage({
                 {col.h}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
-                {col.items.map((it) => (
-                  <a key={it} href="#top" style={{ color: '#d1d5db', minHeight: 24 }}>
+                {col.items.map((it, ii) => (
+                  <a key={it} href={ci === 0 ? SERVICE_HREFS[ii] : '#top'} style={{ color: '#d1d5db', minHeight: 24 }}>
                     {it}
                   </a>
                 ))}
