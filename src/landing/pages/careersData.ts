@@ -13,8 +13,6 @@ interface Card {
   text: string
 }
 export interface CareersCopy {
-  heroTitle: string
-  heroText: string
   whyTitle: string
   groups: { heading: string; cards: Card[] }[]
   openTitle: string
@@ -24,9 +22,6 @@ export interface CareersCopy {
 
 export const CAREERS_COPY: Record<Lang, CareersCopy> = {
   vi: {
-    heroTitle: 'Cùng xây Orivo',
-    heroText:
-      'Orivo là studio outsource web theo hướng AI-native. Chúng tôi tin vào quy trình rõ ràng, giao tiếp thẳng thắn và sản phẩm làm ra phải dùng được.',
     whyTitle: 'Vì sao nên cùng chúng tôi',
     groups: [
       {
@@ -75,9 +70,6 @@ export const CAREERS_COPY: Record<Lang, CareersCopy> = {
       'Nếu bạn thấy mình phù hợp, hãy gửi CV cho chúng tôi. Kênh nhận hồ sơ sẽ được công bố ngay tại trang này khi sẵn sàng.',
   },
   en: {
-    heroTitle: 'Build Orivo with us',
-    heroText:
-      'Orivo is an AI-native web outsourcing studio. We believe in a clear process, direct communication and shipping things that actually work.',
     whyTitle: 'Why join us',
     groups: [
       {

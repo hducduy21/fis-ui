@@ -16,12 +16,6 @@ export function CareersSection({
       <h2 id="careers-h" className="pg-h2">
         {PAGE_LABEL[lang].careers}
       </h2>
-      <section aria-labelledby="careers-hero" className="pg-section">
-        <h3 id="careers-hero" className="pg-h3">
-          {c.heroTitle}
-        </h3>
-        <p className="muted pg-lead">{c.heroText}</p>
-      </section>
       <section aria-labelledby="careers-why" className="pg-section">
         <h3 id="careers-why" className="pg-h3">
           {c.whyTitle}
