@@ -126,9 +126,9 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     if (s === 0) {
       if (!entityType) return t('newp_extra.errorEntityType')
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
-      if (!entityPhone.trim()) return t('newp_extra.errorEntityPhone')
-      if (!isValidPhone(entityPhone)) return t('common.invalidPhone')
-      if (isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
+      if (entityType !== 'individual' && !entityAddress.trim()) return t('newp_extra.errorEntityAddress')
+      if (entityPhone.trim() && !isValidPhone(entityPhone)) return t('common.invalidPhone')
+      if (entityType !== 'individual' && isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
     }
     if (s === 1) {
       if (!name.trim()) return t('newp_extra.errorRequired')
@@ -153,8 +153,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (!entityType) out.entityType = t('projectErrors.field.entityType')
       else {
         if (!entityName.trim()) out.entityName = t('projectErrors.field.entityName')
-        if (!entityPhone.trim()) out.entityPhone = t('newp_extra.errorEntityPhone')
-        else if (!isValidPhone(entityPhone)) out.entityPhone = t('common.invalidPhone')
+        if (entityType !== 'individual' && !entityAddress.trim()) out.entityAddress = t('newp_extra.errorEntityAddress')
+        if (entityPhone.trim() && !isValidPhone(entityPhone)) out.entityPhone = t('common.invalidPhone')
         if (entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
       }
     }
@@ -184,7 +184,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   function goNext() {
     const invalid = invalidFields(step)
     const keys = Object.keys(invalid)
-    const positionBad = step === 0 && !!entityType && isEntityPositionTooLong(entityUserPosition)
+    const positionBad = step === 0 && !!entityType && entityType !== 'individual' && isEntityPositionTooLong(entityUserPosition)
     if (keys.length > 0) setServerErrors((prev) => ({ ...prev, ...invalid }))
     const err = validateStep(step) || (keys.length > 0 ? t('projectErrors.summary') : '')
     if (err) {
@@ -255,7 +255,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(entityEmail ? { entityEmail } : {}),
           ...(entityTaxId ? { entityTaxId } : {}),
           ...(entityTimezone ? { entityTimezone } : {}),
-          ...(entityUserPosition.trim() ? { entityUserPosition: entityUserPosition.trim() } : {}),
+          ...(entityType !== 'individual' && entityUserPosition.trim() ? { entityUserPosition: entityUserPosition.trim() } : {}),
           ...(timeline ? { timeline: timeline as ProjectTimeline } : {}),
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
@@ -290,7 +290,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
-  const shownPositionError = isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : serverErrors.entityUserPosition ?? ''
+  const shownPositionError = entityType === 'individual' ? '' : isEntityPositionTooLong(entityUserPosition) ? t('newp_extra.entityPositionTooLong') : serverErrors.entityUserPosition ?? ''
 
   /** Editing a field drops its server error. */
   const clearServerError = (field: string) =>
@@ -329,7 +329,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   }
 
   const req = <span className="text-(--v2-redink)"> *</span>
-  const ifAny = <span className="font-normal text-(--v2-ink3)"> {t('newp_extra.ifAny')}</span>
   const err = (field: string) =>
     serverErrors[field] ? (
       <div id={errId(field)} className="v2-error">{serverErrors[field]}</div>
@@ -390,41 +389,43 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   <input {...fieldProps('entityName')} className="v2-input" value={entityName} maxLength={maxLengthOf('entityName')} onChange={(e) => { setEntityName(e.target.value); clear('entityName') }} placeholder={t(`newp_extra.entityTypes.${entityType}.namePh`)} />
                   {err('entityName')}
                 </div>
+                {entityType !== 'individual' && (
                 <div className="v2-field">
-                  <label htmlFor="entity-position" className="v2-label">{t('newp_extra.entityPositionLabel')}{ifAny}</label>
+                  <label htmlFor="entity-position" className="v2-label">{t('newp_extra.entityPositionLabel')}</label>
                   <input id="entity-position" className="v2-input" value={entityUserPosition} placeholder={t('newp_extra.entityPositionPlaceholder')}
                     onChange={(e) => { setEntityUserPosition(e.target.value); clear('entityUserPosition'); setStepError('') }}
                     aria-invalid={!!shownPositionError} aria-describedby={shownPositionError ? 'entity-position-error' : undefined} />
                   {shownPositionError && <div id="entity-position-error" role="alert" className="v2-error">{shownPositionError}</div>}
                 </div>
+                )}
                 <div className="v2-field">
-                  {lbl('entityAddress', <>{t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){ifAny}</>)}
+                  {lbl('entityAddress', <>{t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){entityType !== 'individual' && req}</>)}
                   <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" />
                   {err('entityAddress')}
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="v2-field">
-                    {lbl('entityPhone', <>{t('newp_extra.entityPhoneLabel')}{req}</>)}
+                    {lbl('entityPhone', <>{t('newp_extra.entityPhoneLabel')}</>)}
                     <div className="flex gap-2">
-                      <select value={phonePrefix} aria-label={t('projectErrors.phonePrefix')} className="v2-input w-auto flex-none"
+                      <select value={phonePrefix} aria-label={t('projectErrors.phonePrefix')} className="v2-input flex-none" style={{ width: 'auto', maxWidth: '45%' }}
                         onChange={(e) => { setPhonePrefix(e.target.value); clear('entityPhone') }}>
                         {PHONE_PREFIXES.map((p) => (<option key={p.code} value={p.code}>{p.label}</option>))}
                       </select>
-                      <input type="tel" {...fieldProps('entityPhone')} className="v2-input min-w-0 flex-1" value={entityPhone}
+                      <input type="tel" {...fieldProps('entityPhone')} className="v2-input min-w-0 flex-1" style={{ width: 0 }} value={entityPhone}
                         maxLength={(maxLengthOf('entityPhone') ?? 20) - phonePrefix.length}
                         onChange={(e) => { setEntityPhone(e.target.value); clear('entityPhone') }} placeholder="901 234 567" />
                     </div>
                     {err('entityPhone')}
                   </div>
                   <div className="v2-field">
-                    {lbl('entityEmail', <>{t('newp_extra.entityEmailLabel')}{ifAny}</>)}
+                    {lbl('entityEmail', <>{t('newp_extra.entityEmailLabel')}</>)}
                     <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder="vd. lien@congty.com" />
                     {err('entityEmail')}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="v2-field">
-                    {lbl('entityTaxId', <>{t('newp_extra.entityTaxLabel')}{ifAny}</>)}
+                    {lbl('entityTaxId', <>{t('newp_extra.entityTaxLabel')}</>)}
                     <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder="vd. 0123456789" />
                     {err('entityTaxId')}
                   </div>
@@ -490,7 +491,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
               {err('type')}
             </div>
             <div className="v2-field">
-              {lbl('budget', <>{t('newp_extra.budgetLabel')}{ifAny}</>)}
+              {lbl('budget', <>{t('newp_extra.budgetLabel')}</>)}
               <span className="v2-hint">{t('newp_extra.budgetHint')}</span>
               <div className="flex gap-2.5">
                 <input type="text" inputMode="decimal" value={budget} {...fieldProps('budget')} className="v2-input min-w-0 flex-1" aria-label={t('newp_extra.budgetLabel')}
@@ -534,36 +535,36 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             {showDetails && (
               <>
                 <div className="v2-field">
-                  {lbl('currentWebsiteUrl', <>{t('newp_extra.currentWebsiteLabel2')}{ifAny}</>)}
+                  {lbl('currentWebsiteUrl', <>{t('newp_extra.currentWebsiteLabel2')}</>)}
                   <input type="url" {...fieldProps('currentWebsiteUrl')} className="v2-input" value={currentWebsiteUrl} maxLength={maxLengthOf('currentWebsiteUrl')} onChange={(e) => { setCurrentWebsiteUrl(e.target.value); clear('currentWebsiteUrl') }} placeholder={t('newp_extra.currentWebsitePh')} />
                   {err('currentWebsiteUrl')}
                 </div>
                 <div className="flex flex-col gap-3">
                   <div className="text-[14px] font-semibold text-(--v2-ink)">{t('newp_extra.styleTitle')}</div>
                   <div className="v2-field">
-                    {lbl('styleDescription', <>{t('newp_extra.styleDescLabel')}{ifAny}</>)}
+                    {lbl('styleDescription', <>{t('newp_extra.styleDescLabel')}</>)}
                     <textarea {...fieldProps('styleDescription')} className="v2-input" value={styleDescription} maxLength={maxLengthOf('styleDescription')} onChange={(e) => { setStyleDescription(e.target.value); clear('styleDescription') }} placeholder={t('newp_extra.styleDescPh')} rows={3} />
                     {err('styleDescription')}
                   </div>
                   <div className="v2-field">
-                    {lbl('styleReferenceUrl', <>{t('newp_extra.styleRefLabel')}{ifAny}</>)}
+                    {lbl('styleReferenceUrl', <>{t('newp_extra.styleRefLabel')}</>)}
                     <input type="url" {...fieldProps('styleReferenceUrl')} className="v2-input" value={styleReferenceUrl} maxLength={maxLengthOf('styleReferenceUrl')} onChange={(e) => { setStyleReferenceUrl(e.target.value); clear('styleReferenceUrl') }} placeholder={t('newp_extra.inspirationPh')} />
                     {err('styleReferenceUrl')}
                   </div>
                 </div>
                 <div className="v2-field">
-                  {lbl('features', <>{t('newp_extra.featuresNeeded')}{ifAny}</>)}
+                  {lbl('features', <>{t('newp_extra.featuresNeeded')}</>)}
                   <FeaturePicker value={features} onChange={(next) => { setFeatures(next); clear('features') }} t={t}
                     inputId="newp-features" errorId={serverErrors.features ? errId('features') : undefined} />
                   {err('features')}
                 </div>
                 <div className="v2-field">
-                  {lbl('expectedUsers', <>{t('newp_extra.expectedUsersLabel')}{ifAny}</>)}
+                  {lbl('expectedUsers', <>{t('newp_extra.expectedUsersLabel')}</>)}
                   <input {...fieldProps('expectedUsers')} className="v2-input" value={expectedUsers} maxLength={maxLengthOf('expectedUsers')} onChange={(e) => { setExpectedUsers(e.target.value); clear('expectedUsers') }} placeholder={t('newp_extra.expectedUsersPh')} />
                   {err('expectedUsers')}
                 </div>
                 <div className="v2-field">
-                  <label className="v2-label">{t('newp_extra.uploadLabel')}{ifAny}</label>
+                  <label className="v2-label">{t('newp_extra.uploadLabel')}</label>
                   <span className="v2-hint">{t('newp_extra.uploadHint')}</span>
                   <input ref={fileInputRef} type="file" multiple accept=".png,.jpg,.jpeg,.pdf" className="hidden" onChange={(e) => addFiles(e.target.files)} />
                   <div
