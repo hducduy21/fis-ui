@@ -189,7 +189,7 @@ export function LandingPage({
             </h1>
             <p
               className="muted"
-              style={{ margin: '0 0 36px', maxWidth: 560, fontSize: 19, lineHeight: 1.55 }}
+              style={{ margin: '0 0 36px', fontSize: 19, lineHeight: 1.55 }}
             >
               {c.hero.sub}
             </p>
@@ -338,7 +338,6 @@ export function LandingPage({
             className="orivo-display rv"
             style={{
               margin: '0 0 64px',
-              maxWidth: 920,
               fontSize: 60,
               lineHeight: 1.04,
               fontWeight: 800,
@@ -457,7 +456,7 @@ export function LandingPage({
             <h2 className="sec-h" style={{ margin: '0 0 14px', color: '#fff' }}>
               {c.process.title}
             </h2>
-            <p className="muted" style={{ margin: 0, maxWidth: 560, fontSize: 17 }}>
+            <p className="muted" style={{ margin: 0, fontSize: 17 }}>
               {c.process.sub}
             </p>
           </div>
@@ -509,7 +508,6 @@ export function LandingPage({
                   <p
                     style={{
                       margin: 0,
-                      maxWidth: 460,
                       fontSize: 18,
                       lineHeight: 1.6,
                       color: '#d1d5db',
