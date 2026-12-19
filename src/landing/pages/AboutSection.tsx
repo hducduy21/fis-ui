@@ -1,22 +1,21 @@
-import type { AppLang } from '../../data/i18n'
 import type { Lang } from '../../data/copy'
-import { PublicPageLayout } from './PublicPageLayout'
 import { PAGE_LABEL } from './publicRoutes'
 import { TIMELINE, sortedTimeline } from './aboutData'
 import type { TimelineEntry } from './aboutData'
 
-export function AboutPage({
+export function AboutSection({
   lang,
-  setLang,
   entries = TIMELINE,
 }: {
   lang: Lang
-  setLang: (l: AppLang) => void
   entries?: TimelineEntry[]
 }) {
   const title = PAGE_LABEL[lang].about
   return (
-    <PublicPageLayout lang={lang} setLang={setLang} title={title}>
+    <section id="about" aria-labelledby="about-h" className="pg-anchor">
+      <h2 id="about-h" className="pg-h2">
+        {title}
+      </h2>
       <ol className="tl" aria-label={title}>
         {sortedTimeline(entries).map((e) => (
           <li key={`${e.year}-${e.title.en}`} className="tl-item">
@@ -29,6 +28,6 @@ export function AboutPage({
           </li>
         ))}
       </ol>
-    </PublicPageLayout>
+    </section>
   )
 }

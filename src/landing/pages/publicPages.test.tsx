@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
-import { AboutPage } from './AboutPage'
-import { CareersPage } from './CareersPage'
-import { TeamPage } from './TeamPage'
+import { AboutSection } from './AboutSection'
+import { CareersSection } from './CareersSection'
+import { TeamSection } from './TeamSection'
+import { CompanyPage } from './CompanyPage'
 import { TEAM } from './teamData'
 import { sortedTimeline } from './aboutData'
 import { LandingFooter } from '../LandingFooter'
@@ -29,9 +30,9 @@ describe('LandingFooter', () => {
   })
 })
 
-describe('AboutPage', () => {
+describe('AboutSection', () => {
   it('renders the single 2027 entry', () => {
-    renderPage(<AboutPage lang="vi" setLang={setLang} />)
+    renderPage(<AboutSection lang="vi" />)
     expect(screen.getByText('2027')).toBeTruthy()
     expect(screen.getByText('Chúng tôi bắt đầu tại đây')).toBeTruthy()
   })
@@ -42,7 +43,7 @@ describe('AboutPage', () => {
       '2028',
       '2029',
     ])
-    renderPage(<AboutPage lang="en" setLang={setLang} entries={[e('2028'), e('2027')]} />)
+    renderPage(<AboutSection lang="en" entries={[e('2028'), e('2027')]} />)
     const list = screen.getByRole('list', { name: 'About' })
     expect(
       within(list)
@@ -52,20 +53,20 @@ describe('AboutPage', () => {
   })
 })
 
-describe('CareersPage', () => {
+describe('CareersSection', () => {
   it('shows empty state and no form/contact', () => {
-    renderPage(<CareersPage lang="en" setLang={setLang} />)
+    renderPage(<CareersSection lang="en" />)
     expect(screen.getByText('No open positions yet')).toBeTruthy()
     expect(document.querySelector('form, input[type=file]')).toBeNull()
   })
 })
 
-describe('TeamPage', () => {
+describe('TeamSection', () => {
   it('shows 11 members in order with avatar path and initials fallback', () => {
     expect(TEAM).toHaveLength(11)
-    renderPage(<TeamPage lang="en" setLang={setLang} />)
+    renderPage(<TeamSection lang="en" />)
     const names = within(document.querySelector('.tm-grid') as HTMLElement)
-      .getAllByRole('heading', { level: 2 })
+      .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent)
     expect(names).toEqual([
       'Sam',
@@ -88,8 +89,21 @@ describe('TeamPage', () => {
     expect(screen.queryByAltText('Chloé, Scribe')).toBeNull()
   })
   it('drops initials once the image loads', () => {
-    renderPage(<TeamPage lang="en" setLang={setLang} />)
+    renderPage(<TeamSection lang="en" />)
     fireEvent.load(screen.getByAltText('Sam, Scrum Master / Orchestrator'))
     expect(screen.queryByText('S', { selector: '.tm-initial' })).toBeNull()
+  })
+})
+
+describe('CompanyPage', () => {
+  it('renders About, Team, Careers in order with anchors', () => {
+    renderPage(<CompanyPage lang="en" setLang={setLang} />)
+    const ids = Array.from(document.querySelectorAll('section.pg-anchor')).map((n) => n.id)
+    expect(ids).toEqual(['about', 'team', 'careers'])
+  })
+  it('footer links point to the company anchors', () => {
+    renderPage(<LandingFooter lang="en" />)
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(expect.arrayContaining(['/company#about', '/company#team', '/company#careers']))
   })
 })

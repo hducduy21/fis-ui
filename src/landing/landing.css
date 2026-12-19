@@ -496,3 +496,10 @@
   display: grid;
   gap: 8px;
 }
+.lp3-page .pg-anchor {
+  scroll-margin-top: 96px;
+  margin-bottom: 64px;
+}
+html:has(.lp3-page) {
+  scroll-behavior: smooth;
+}

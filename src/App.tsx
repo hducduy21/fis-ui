@@ -38,9 +38,7 @@ import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
-import { AboutPage } from './landing/pages/AboutPage'
-import { CareersPage } from './landing/pages/CareersPage'
-import { TeamPage } from './landing/pages/TeamPage'
+import { CompanyPage } from './landing/pages/CompanyPage'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
 
@@ -271,9 +269,10 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/about" element={<AboutPage lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/careers" element={<CareersPage lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/team" element={<TeamPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/company" element={<CompanyPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/about" element={<Navigate to="/company#about" replace />} />
+        <Route path="/team" element={<Navigate to="/company#team" replace />} />
+        <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
         <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
         <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />

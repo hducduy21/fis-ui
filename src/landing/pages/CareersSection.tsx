@@ -1,35 +1,34 @@
-import type { AppLang } from '../../data/i18n'
 import type { Lang } from '../../data/copy'
-import { PublicPageLayout } from './PublicPageLayout'
 import { PAGE_LABEL } from './publicRoutes'
 import { CAREERS_COPY, OPEN_POSITIONS } from './careersData'
 import type { JobOpening } from './careersData'
 
-export function CareersPage({
+export function CareersSection({
   lang,
-  setLang,
   positions = OPEN_POSITIONS,
 }: {
   lang: Lang
-  setLang: (l: AppLang) => void
   positions?: JobOpening[]
 }) {
   const c = CAREERS_COPY[lang]
   return (
-    <PublicPageLayout lang={lang} setLang={setLang} title={PAGE_LABEL[lang].careers}>
+    <section id="careers" aria-labelledby="careers-h" className="pg-anchor">
+      <h2 id="careers-h" className="pg-h2">
+        {PAGE_LABEL[lang].careers}
+      </h2>
       <section aria-labelledby="careers-hero" className="pg-section">
-        <h2 id="careers-hero" className="pg-h2">
+        <h3 id="careers-hero" className="pg-h3">
           {c.heroTitle}
-        </h2>
+        </h3>
         <p className="muted pg-lead">{c.heroText}</p>
       </section>
       <section aria-labelledby="careers-why" className="pg-section">
-        <h2 id="careers-why" className="pg-h2">
+        <h3 id="careers-why" className="pg-h3">
           {c.whyTitle}
-        </h2>
+        </h3>
         {c.groups.map((g) => (
           <div key={g.heading} style={{ marginBottom: 28 }}>
-            <h3 className="pg-h3">{g.heading}</h3>
+            <h4 className="pg-h3">{g.heading}</h4>
             <ul className="pg-cards">
               {g.cards.map((card) => (
                 <li key={card.title} className="glass">
@@ -44,9 +43,9 @@ export function CareersPage({
         ))}
       </section>
       <section aria-labelledby="careers-open" className="pg-section">
-        <h2 id="careers-open" className="pg-h2">
+        <h3 id="careers-open" className="pg-h3">
           {c.openTitle}
-        </h2>
+        </h3>
         {positions.length === 0 ? (
           <div className="glass" data-testid="careers-empty">
             <div className="pg-card-t">{c.emptyTitle}</div>
@@ -64,6 +63,6 @@ export function CareersPage({
           </ul>
         )}
       </section>
-    </PublicPageLayout>
+    </section>
   )
 }

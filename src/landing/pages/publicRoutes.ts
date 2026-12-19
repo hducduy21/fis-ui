@@ -7,12 +7,14 @@ export type PublicPageId =
   | 'team'
 
 export const PUBLIC_PATH: Record<PublicPageId, string> = {
-  about: '/about',
-  careers: '/careers',
-  team: '/team',
+  about: '/company#about',
+  careers: '/company#careers',
+  team: '/company#team',
 }
 
-export const COMPANY_PAGES: PublicPageId[] = ['about', 'careers', 'team']
+export const COMPANY_PAGES: PublicPageId[] = ['about', 'team', 'careers']
+
+export const COMPANY_PATH = '/company'
 
 export const PAGE_LABEL: Record<Lang, Record<PublicPageId, string>> = {
   vi: {
