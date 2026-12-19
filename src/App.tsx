@@ -38,6 +38,14 @@ import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
+import { AboutPage } from './landing/pages/AboutPage'
+import { CareersPage } from './landing/pages/CareersPage'
+import { TeamPage } from './landing/pages/TeamPage'
+import { LegalDocPage } from './landing/pages/LegalDocPage'
+import { TERMS } from './landing/pages/legalTerms'
+import { PRIVACY } from './landing/pages/legalPrivacy'
+import { PAYMENTS } from './landing/pages/legalPayments'
+import { COOKIES } from './landing/pages/legalCookies'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
 
@@ -268,6 +276,13 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/about" element={<AboutPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/careers" element={<CareersPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/team" element={<TeamPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/terms" element={<LegalDocPage lang={lang as Lang} setLang={setLang} docs={TERMS} />} />
+        <Route path="/privacy" element={<LegalDocPage lang={lang as Lang} setLang={setLang} docs={PRIVACY} />} />
+        <Route path="/payments-policy" element={<LegalDocPage lang={lang as Lang} setLang={setLang} docs={PAYMENTS} />} />
+        <Route path="/cookies" element={<LegalDocPage lang={lang as Lang} setLang={setLang} docs={COOKIES} />} />
         <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
         <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />

@@ -13,6 +13,7 @@ import type { Lang } from '../data/copy'
 import { HeroVisual } from './HeroVisual'
 import { ProcessCube } from './ProcessCube'
 import { LANDING_COPY } from './landingCopy'
+import { LandingFooter } from './LandingFooter'
 import './landing.css'
 
 const TECH = ['React', 'Next.js', 'Vercel', 'Tailwind', 'Postgres', 'Supabase', 'Stripe']
@@ -30,7 +31,6 @@ const EXTRUDE =
 const AUDIENCE_SHADOW =
   '1px 1px 0 #2e5cff, 2px 2px 0 #2e5cff, 3px 3px 0 #0b5fff, 4px 4px 0 #0b5fff, 5px 5px 0 #0a4acc, 6px 6px 0 #0a4acc, 7px 7px 0 #083a9e, 8px 8px 0 #083a9e, 20px 26px 40px rgba(17,24,39,.25)'
 const STAGE_COLORS = ['#8b5cf6', '#f59e0b', '#2e5cff', '#10b981']
-const SERVICE_HREFS = ['#quy-trinh', '#cong-du-an', '#bang-gia', '#bao-hanh']
 const ZS = ['0px', '50px', '100px']
 
 function Icon({ d, size = 22 }: { d: string; size?: number }) {
@@ -1079,54 +1079,7 @@ export function LandingPage({
         </div>
       </section>
 
-      <footer
-        style={{
-          padding: '56px 24px 40px',
-          borderTop: '1px solid rgba(255,255,255,.08)',
-          background: '#05070f',
-        }}
-      >
-        <div
-          className="w"
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 48, justifyContent: 'space-between' }}
-        >
-          <div style={{ flex: '1 1 280px' }}>
-            <OrivoLockup dark height={30} />
-            <p
-              className="muted"
-              style={{ margin: '14px 0 0', maxWidth: 280, fontSize: 13, lineHeight: 1.6 }}
-            >
-              {c.footer.tagline}
-            </p>
-          </div>
-          {c.footer.cols.map((col, ci) => (
-            <div key={col.h} style={{ flex: '0 1 160px' }}>
-              <div
-                className="muted"
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  letterSpacing: '.06em',
-                  textTransform: 'uppercase',
-                  marginBottom: 14,
-                }}
-              >
-                {col.h}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
-                {col.items.map((it, ii) => (
-                  <a key={it} href={ci === 0 ? SERVICE_HREFS[ii] : '#top'} style={{ color: '#d1d5db', minHeight: 24 }}>
-                    {it}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="w muted" style={{ marginTop: 40, fontSize: 12 }}>
-          {c.footer.copy}
-        </div>
-      </footer>
+      <LandingFooter lang={lang} onLanding />
     </div>
   )
 }

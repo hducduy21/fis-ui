@@ -339,11 +339,7 @@ const vi: LandingCopy = {
   },
   footer: {
     tagline: 'Outsource AI studio',
-    cols: [
-      { h: 'Dịch vụ', items: ['Quy trình', 'Cổng dự án', 'Bảng giá', 'Bảo hành'] },
-      { h: 'Công ty', items: ['Giới thiệu', 'Đội ngũ', 'Tuyển dụng', 'Liên hệ'] },
-      { h: 'Pháp lý', items: ['Điều khoản dịch vụ', 'Quyền riêng tư', 'NDA'] },
-    ],
+    cols: [{ h: 'Dịch vụ', items: ['Quy trình', 'Cổng dự án', 'Bảng giá', 'Bảo hành'] }],
     copy: '© 2026 Orivo',
   },
 }
@@ -568,11 +564,7 @@ const en: LandingCopy = {
   },
   footer: {
     tagline: 'Outsource AI studio',
-    cols: [
-      { h: 'Services', items: ['Process', 'Project portal', 'Pricing', 'Warranty'] },
-      { h: 'Company', items: ['About', 'Team', 'Careers', 'Contact'] },
-      { h: 'Legal', items: ['Terms of service', 'Privacy', 'NDA'] },
-    ],
+    cols: [{ h: 'Services', items: ['Process', 'Project portal', 'Pricing', 'Warranty'] }],
     copy: '© 2026 Orivo',
   },
 }
