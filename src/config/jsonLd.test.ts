@@ -28,7 +28,7 @@ describe('landing JSON-LD (index.html)', () => {
     expect(text).not.toContain('%SITE_URL%')
     const org = data['@graph'].find((n) => n['@type'] === 'Organization')!
     expect(org.url).toBe('https://orivo.vn/')
-    expect(org.logo).toBe('https://orivo.vn/logo/orivo-app-icon.svg')
+    expect(org.logo).toBe('https://orivo.vn/logo/orivo-app-icon-512.png')
     for (const n of data['@graph']) expect(() => new URL(n.url)).not.toThrow()
   })
   it('contains no invented data', () => {
