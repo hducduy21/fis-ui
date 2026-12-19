@@ -134,6 +134,7 @@ Add Vitest + RTL tests (co-located `*.test.ts(x)`) for new logic and components;
 | `VITE_API_BASE_URL` | axios baseURL and SockJS host |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth sign-in URL |
 `.env` is git-ignored (local only): set up with `cp .env.example .env` and fill in values; `.env.example` is the tracked template. Never put secrets in `VITE_*` vars (they ship to the browser).
+`SITE_URL` (build-time, optional, not `VITE_`; US-98): public origin for canonical/OG/sitemap, default `https://orivo.cloud`, normalized by `src/config/siteUrl.ts` (trailing slash stripped, invalid/empty -> default + `[seo]` warning). A Vite plugin replaces `%SITE_URL%` in `index.html` (static VI meta/OG/Twitter); `public/og-image.png` is a placeholder until the user supplies the real 1200x630 image.
 Both vars are required (BUG-070): `vite build` throws `[env-check] Missing or empty required env var(s): ...` when one is missing/empty/`<placeholder>`; `vite` dev only warns; vitest (own `vitest.config.ts`) is unaffected. Logic in `src/config/envCheck.ts` (unit-tested), called from `vite.config.ts` with `loadEnv` (process env / Docker build args override `.env`). Add new required vars to `REQUIRED_ENV_VARS`.
 
 ## Boundaries
