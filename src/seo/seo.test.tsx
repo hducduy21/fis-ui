@@ -9,7 +9,7 @@ import { RouteMeta } from './RouteMeta'
 const q = (sel: string) => document.head.querySelector(sel)
 
 beforeEach(() => {
-  document.head.innerHTML = `<title>Base</title><meta name="description" content="base desc"><link rel="canonical" href="https://orivo.cloud/"><meta property="og:url" content="https://orivo.cloud/">`
+  document.head.innerHTML = `<title>Base</title><meta name="description" content="base desc"><link rel="canonical" href="https://orivo.asia/"><meta property="og:url" content="https://orivo.asia/">`
   document.documentElement.setAttribute('lang', 'vi')
   document.title = 'Base'
 })
@@ -21,7 +21,7 @@ describe('applyPageMeta', () => {
     expect(q('meta[name="description"]')?.getAttribute('content')).toBe(LANDING_META.en.description)
     expect(q('meta[property="og:title"]')?.getAttribute('content')).toBe(LANDING_META.en.title)
     expect(q('meta[property="og:locale"]')?.getAttribute('content')).toBe('en_US')
-    expect(q('link[rel="canonical"]')?.getAttribute('href')).toBe('https://orivo.cloud/')
+    expect(q('link[rel="canonical"]')?.getAttribute('href')).toBe('https://orivo.asia/')
     expect(document.documentElement.lang).toBe('en')
     restore()
     expect(document.title).toBe('Base')
@@ -36,7 +36,7 @@ describe('applyPageMeta', () => {
     expect(q('link[rel="canonical"]')).toBeNull()
     restore()
     expect(q('meta[name="robots"]')).toBeNull()
-    expect(q('link[rel="canonical"]')?.getAttribute('href')).toBe('https://orivo.cloud/')
+    expect(q('link[rel="canonical"]')?.getAttribute('href')).toBe('https://orivo.asia/')
   })
 })
 
