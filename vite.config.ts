@@ -11,7 +11,7 @@ export default defineConfig(({ command, mode }) => {
   // loadEnv merges .env files with process.env (Docker build args), process.env wins.
   checkRequiredEnv(loadEnv(mode, process.cwd(), 'VITE_'), command)
 
-  // US-98: one normalized origin (SITE_URL, default https://orivo.cloud); invalid/empty warns, never fails.
+  // US-98: one normalized origin (SITE_URL, default https://orivo.asia); invalid/empty warns, never fails.
   const site = normalizeSiteUrl(process.env.SITE_URL ?? loadEnv(mode, process.cwd(), '').SITE_URL)
   if (site.warning) console.warn(`[seo] ${site.warning}`)
 

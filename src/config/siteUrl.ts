@@ -2,7 +2,7 @@
  * Public site origin (US-98). Build-time `SITE_URL`, shared by the index.html
  * transform and the sitemap/robots generator (US-100). Node-importable: no DOM/Vite imports.
  */
-export const DEFAULT_SITE_URL = 'https://orivo.cloud'
+export const DEFAULT_SITE_URL = 'https://orivo.asia'
 
 export interface SiteUrlResult {
   url: string

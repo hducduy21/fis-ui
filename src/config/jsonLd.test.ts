@@ -18,7 +18,7 @@ function jsonLd(siteUrl: string): { '@graph': LdNode[] } {
 
 describe('landing JSON-LD (index.html)', () => {
   it('parses as JSON with Organization and WebSite', () => {
-    const graph = jsonLd('https://orivo.cloud')['@graph']
+    const graph = jsonLd('https://orivo.asia')['@graph']
     expect(graph.map((n) => n['@type']).sort()).toEqual(['Organization', 'WebSite'])
     expect(graph.every((n) => n.name === 'Orivo')).toBe(true)
   })
@@ -32,7 +32,7 @@ describe('landing JSON-LD (index.html)', () => {
     for (const n of data['@graph']) expect(() => new URL(n.url)).not.toThrow()
   })
   it('contains no invented data', () => {
-    const text = JSON.stringify(jsonLd('https://orivo.cloud'))
+    const text = JSON.stringify(jsonLd('https://orivo.asia'))
     expect(text).not.toMatch(/aggregateRating|address|telephone|review/i)
   })
 })
