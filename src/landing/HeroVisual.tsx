@@ -38,7 +38,7 @@ export function HeroVisual({ c }: { c: LandingCopy }) {
     ...s,
   })
   return (
-    <div role="img" aria-label={c.hero.pill} className="hero-visual">
+    <div role="img" aria-label={c.hero.visualAlt} className="hero-visual">
       <div
         className="p3"
         style={{
