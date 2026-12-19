@@ -12,7 +12,7 @@ const t = makeT('en')
 /** Option cards include a description in their accessible name, so match on the label inside it. */
 const click = (label: string) =>
   fireEvent.click(screen.getByRole('button', { name: (name) => name.includes(label) }))
-const entity = ENTITY_TYPE_KEYS[0]
+const entity = ENTITY_TYPE_KEYS.find((k) => k !== 'individual') ?? ENTITY_TYPE_KEYS[1]
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } })
 const position = () => screen.getByLabelText(t('newp_extra.entityPositionLabel'), { exact: false })
 
@@ -24,6 +24,7 @@ function fillEntity(value: string) {
   )
   click(t(`newp_extra.entityTypes.${entity}.l`))
   type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+  type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
   type(screen.getByPlaceholderText('901 234 567'), '901234567')
   type(position(), value)
   click(t('common.continue'))
@@ -99,6 +100,18 @@ describe('ScreenNewProject currency', () => {
     vi.mocked(projectsApi.create).mockResolvedValue({ success: false, message: 'no', data: null })
   })
   afterEach(cleanup)
+
+  it('lays out the budget row: amount grows, currency select is compact (not width:100%)', () => {
+    fillEntity('')
+    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
+    click(t('newp_extra.timelines.URGENT.l'))
+    click(t('newp.types.website.l'))
+    const amount = screen.getByRole('textbox', { name: t('newp_extra.budgetLabel') })
+    const select = screen.getByRole('combobox', { name: t('money.currency') })
+    expect(amount.className).toContain('v2-input-grow')
+    expect(select.className).toContain('v2-input-auto')
+  })
 
   it('sends VND by default, even without a budget', () => {
     fillEntity('')
@@ -289,6 +302,7 @@ describe('ScreenNewProject accessibility and server field errors (BUG-062)', () 
     )
     click(vi_(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(vi_(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
     click(vi_('common.continue'))
     type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
@@ -362,6 +376,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     expect(screen.getByRole('list', { name: t('newProject.stepperLabel') }).querySelectorAll('li')).toHaveLength(4)
     click(t(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
     click(t('common.continue'))
     fireEvent.click(screen.getByRole('button', { name: t('common.back') }))
@@ -410,15 +425,15 @@ describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)
     )
   }
 
-  it('step 1 focuses the first invalid field and marks the empty name and phone', () => {
+  it('step 1 focuses the first invalid field and marks the empty name and address', () => {
     renderWizard()
     click(t(`newp_extra.entityTypes.${entity}.l`))
     click(t('common.continue'))
     const name = screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`))
-    const phone = screen.getByPlaceholderText('901 234 567')
+    const address = screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM')
     expect(document.activeElement).toBe(name)
     expect(name.getAttribute('aria-invalid')).toBe('true')
-    expect(phone.getAttribute('aria-invalid')).toBe('true')
+    expect(address.getAttribute('aria-invalid')).toBe('true')
   })
 
   it('step 2 focuses the name and also marks a whitespace-only description', () => {
@@ -442,5 +457,38 @@ describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)
     expect(document.activeElement).toBe(
       document.querySelector('[aria-labelledby="newp-label-timeline"] button'),
     )
+  })
+})
+
+describe('ScreenNewProject entity type rules', () => {
+  beforeEach(() => {
+    window.scrollTo = vi.fn()
+  })
+  afterEach(cleanup)
+
+  it('hides the position for an individual and does not require phone or address', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t('newp_extra.entityTypes.individual.l'))
+    expect(screen.queryByLabelText(t('newp_extra.entityPositionLabel'), { exact: false })).toBeNull()
+    type(screen.getByPlaceholderText(t('newp_extra.entityTypes.individual.namePh')), 'Acme')
+    click(t('common.continue'))
+    expect(screen.queryByPlaceholderText('vd. Website bán hàng Orivo Studio')).not.toBeNull()
+  })
+
+  it('requires the address and shows no phone error when the phone is empty for a business', () => {
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    click(t('common.continue'))
+    expect(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByPlaceholderText('901 234 567').getAttribute('aria-invalid')).not.toBe('true')
   })
 })

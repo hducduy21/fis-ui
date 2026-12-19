@@ -225,6 +225,15 @@
   background: var(--v2-surface);
   color: var(--v2-ink);
 }
+.v2 .v2-input.v2-input-auto {
+  width: auto;
+}
+/* Fills the rest of a flex row next to a .v2-input-auto sibling (width:100% would force a wrap/squeeze). */
+.v2 .v2-input.v2-input-grow {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0%;
+}
 .v2 .v2-input::placeholder {
   color: var(--v2-ink3);
 }
@@ -570,17 +579,24 @@
   border-radius: 16px;
   box-shadow: var(--v2-shadow-pop);
 }
+.v2.v2-overlay,
 .v2 .v2-overlay {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: rgba(10, 14, 26, 0.55);
-  padding: 15vh 16px 40px;
+  padding: 24px 16px;
   overflow-y: auto;
 }
 .v2 .v2-dialog {
+  width: 100%;
   max-width: 480px;
-  margin: 0 auto;
+  max-height: 100%;
+  overflow-y: auto;
+  margin: auto;
   background: var(--v2-surface);
   color: var(--v2-ink);
   border-radius: 20px;
